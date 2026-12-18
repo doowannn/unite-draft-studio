@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DraftBoard } from './components/DraftBoard';
 import { Navbar, type ActiveTab } from './components/Navbar';
 import { RivalNotesPage } from './components/RivalNotesPage';
@@ -7,6 +7,7 @@ import { ScoreCalculatorPage } from './components/ScoreCalculatorPage';
 import type { SavedDraft } from './types/draft';
 import type { RivalTeam } from './types/rival';
 import type { ScoreMatchState } from './types/score';
+import { fetchCloudState, pushCloudState, type CloudSyncStatus } from './utils/cloudSync';
 import {
   loadRivalTeams,
   loadSavedDrafts,
@@ -22,10 +23,69 @@ export function App() {
   const [savedDrafts, setSavedDrafts] = useState<SavedDraft[]>(() => loadSavedDrafts());
   const [scoreMatch, setScoreMatch] = useState<ScoreMatchState>(() => loadScoreMatch());
 
+  const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>('loading');
+  const cloudReadyRef = useRef(false);
+  const skipNextPushRef = useRef(false);
+
   const [drawerRivalId, setDrawerRivalId] = useState<string | null>(null);
   const [loadedDraft, setLoadedDraft] = useState<SavedDraft | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  const notify = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => {
+      setToast((curr) => (curr === msg ? null : curr));
+    }, 3200);
+  }, []);
+
+  const hydrateFromCloud = useCallback(
+    async (showToast = false) => {
+      setSyncStatus('loading');
+      const res = await fetchCloudState();
+      if (!res.available) {
+        cloudReadyRef.current = false;
+        setSyncStatus('local');
+        if (showToast) notify('Mode lokal aktif (Cloud API hanya berjalan di Vercel).');
+        return;
+      }
+
+      cloudReadyRef.current = true;
+
+      if (res.exists && res.data) {
+        skipNextPushRef.current = true;
+        if (Array.isArray(res.data.rivalTeams) && res.data.rivalTeams.length > 0) {
+          setRivalTeams(res.data.rivalTeams);
+          saveRivalTeams(res.data.rivalTeams);
+        }
+        if (Array.isArray(res.data.savedDrafts)) {
+          setSavedDrafts(res.data.savedDrafts);
+          saveSavedDrafts(res.data.savedDrafts);
+        }
+        if (res.data.scoreMatch && res.data.scoreMatch.left && res.data.scoreMatch.right) {
+          setScoreMatch(res.data.scoreMatch);
+          saveScoreMatch(res.data.scoreMatch);
+        }
+        setSyncStatus('synced');
+        if (showToast) notify('Data terbaru dari Cloud berhasil dimuat.');
+      } else {
+        // First time ever: seed cloud with current local state
+        const ok = await pushCloudState({
+          rivalTeams: loadRivalTeams(),
+          savedDrafts: loadSavedDrafts(),
+          scoreMatch: loadScoreMatch(),
+        });
+        setSyncStatus(ok ? 'synced' : 'local');
+      }
+    },
+    [notify]
+  );
+
+  // Initial cloud sync on mount
+  useEffect(() => {
+    void hydrateFromCloud(false);
+  }, [hydrateFromCloud]);
+
+  // Always mirror to localStorage immediately
   useEffect(() => {
     saveRivalTeams(rivalTeams);
   }, [rivalTeams]);
@@ -38,12 +98,22 @@ export function App() {
     saveScoreMatch(scoreMatch);
   }, [scoreMatch]);
 
-  const notify = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => {
-      setToast((curr) => (curr === msg ? null : curr));
-    }, 3200);
-  };
+  // Debounced auto-save to Vercel Blob cloud whenever Notes, Drafts, or Score changes
+  useEffect(() => {
+    if (!cloudReadyRef.current) return;
+    if (skipNextPushRef.current) {
+      skipNextPushRef.current = false;
+      return;
+    }
+
+    setSyncStatus('saving');
+    const timer = window.setTimeout(async () => {
+      const ok = await pushCloudState({ rivalTeams, savedDrafts, scoreMatch });
+      setSyncStatus(ok ? 'synced' : 'local');
+    }, 600);
+
+    return () => window.clearTimeout(timer);
+  }, [rivalTeams, savedDrafts, scoreMatch]);
 
   const handleSaveDraft = (draft: SavedDraft) => {
     setSavedDrafts((prev) => {
@@ -72,6 +142,8 @@ export function App() {
         activeTab={activeTab}
         onChangeTab={setActiveTab}
         rivalCount={rivalTeams.length}
+        syncStatus={syncStatus}
+        onRefreshCloud={() => void hydrateFromCloud(true)}
       />
 
       <main className="flex-1 pb-12">

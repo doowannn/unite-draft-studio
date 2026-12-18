@@ -12,6 +12,7 @@
     "sync-pokemon": "node scripts/sync-unite-db.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.0",
     "html-to-image": "^1.11.13",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
