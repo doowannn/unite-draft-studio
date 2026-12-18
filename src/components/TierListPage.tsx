@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, RotateCcw, Search, X } from 'lucide-react';
+import { GripVertical, Plus, RotateCcw, Search, X } from 'lucide-react';
 import { POKEMON_BY_SLUG, POKEMON_LIST, ROLE_META } from '../data/pokemonCatalog';
 import type { PokemonRole } from '../types/pokemon';
 import { TIER_META, TIER_ORDER, type CustomTierList, type TierRank } from '../types/tierlist';
@@ -29,6 +29,10 @@ export function TierListPage({ tierList, onChangeTierList, onNotify }: TierListP
   const [pickerTier, setPickerTier] = useState<TierRank | null>(null);
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
 
+  // Drag-and-drop state
+  const [draggingSlug, setDraggingSlug] = useState<string | null>(null);
+  const [dragOverTier, setDragOverTier] = useState<TierRank | 'UNRANKED' | null>(null);
+
   const matchesFilter = (slug: string) => {
     const p = POKEMON_BY_SLUG[slug];
     if (!p) return false;
@@ -51,7 +55,11 @@ export function TierListPage({ tierList, onChangeTierList, onNotify }: TierListP
     [assignedSet, search, roleFilter]
   );
 
-  const movePokemonToTier = (slug: string, targetTier: TierRank | null) => {
+  const movePokemonToTier = (
+    slug: string,
+    targetTier: TierRank | null,
+    beforeSlug?: string
+  ) => {
     const next: CustomTierList = {
       SSS: tierList.SSS.filter((s) => s !== slug),
       S: tierList.S.filter((s) => s !== slug),
@@ -60,7 +68,18 @@ export function TierListPage({ tierList, onChangeTierList, onNotify }: TierListP
       C: tierList.C.filter((s) => s !== slug),
     };
     if (targetTier) {
-      next[targetTier] = [...next[targetTier], slug];
+      const list = [...next[targetTier]];
+      if (beforeSlug && beforeSlug !== slug) {
+        const idx = list.indexOf(beforeSlug);
+        if (idx >= 0) {
+          list.splice(idx, 0, slug);
+          next[targetTier] = list;
+        } else {
+          next[targetTier] = [...list, slug];
+        }
+      } else {
+        next[targetTier] = [...list, slug];
+      }
     }
     onChangeTierList(next);
     setActiveSlug(null);
@@ -84,6 +103,33 @@ export function TierListPage({ tierList, onChangeTierList, onNotify }: TierListP
     onNotify('Tier List dikembalikan ke default Unite-DB.');
   };
 
+  const handleDragStart = (e: React.DragEvent, slug: string) => {
+    setDraggingSlug(slug);
+    setActiveSlug(null);
+    e.dataTransfer.setData('text/plain', slug);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragEnd = () => {
+    setDraggingSlug(null);
+    setDragOverTier(null);
+  };
+
+  const handleDropOnTier = (
+    e: React.DragEvent,
+    targetTier: TierRank | null,
+    beforeSlug?: string
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const slug = e.dataTransfer.getData('text/plain') || draggingSlug;
+    if (slug && POKEMON_BY_SLUG[slug]) {
+      movePokemonToTier(slug, targetTier, beforeSlug);
+    }
+    setDraggingSlug(null);
+    setDragOverTier(null);
+  };
+
   return (
     <div className="max-w-[1440px] mx-auto px-4 py-5 space-y-4">
       {/* Header & Filters */}
@@ -93,7 +139,7 @@ export function TierListPage({ tierList, onChangeTierList, onNotify }: TierListP
             Tier List Meta — Acuan Umum Saran Ban &amp; Pick
           </h1>
           <p className="text-xs text-slate-400">
-            Edit tier SSS, S, A, B, C sesuai meta Singkong Keju. Klik Pokémon untuk pindah tier cepat, atau klik + Tambah di tiap baris.
+            Drag &amp; drop Pokémon antar baris tier (SSS, S, A, B, C) untuk mengubah tier atau urutan, atau klik Pokémon untuk pindah cepat.
           </p>
         </div>
 
@@ -137,16 +183,32 @@ export function TierListPage({ tierList, onChangeTierList, onNotify }: TierListP
         </div>
       </div>
 
-      {/* 5 Tier Rows: SSS, S, A, B, C */}
+      {/* 5 Tier Rows: SSS, S, A, B, C (Drop Targets) */}
       <div className="space-y-3">
         {TIER_ORDER.map((rank) => {
           const meta = TIER_META[rank];
           const slugs = (tierList[rank] || []).filter(matchesFilter);
+          const isOver = dragOverTier === rank;
 
           return (
             <div
               key={rank}
-              className={`rounded-xl border ${meta.rowBorder} bg-[#13161d] overflow-hidden flex flex-col sm:flex-row`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (dragOverTier !== rank) setDragOverTier(rank);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                  setDragOverTier((curr) => (curr === rank ? null : curr));
+                }
+              }}
+              onDrop={(e) => handleDropOnTier(e, rank)}
+              className={`rounded-xl border transition-all overflow-hidden flex flex-col sm:flex-row ${
+                isOver
+                  ? 'border-purple-400 ring-2 ring-purple-400/50 bg-[#1a1f2b]'
+                  : `${meta.rowBorder} bg-[#13161d]`
+              }`}
             >
               {/* Left Tier Label Column */}
               <div className="sm:w-36 shrink-0 p-3.5 bg-[#0c0e12] border-b sm:border-b-0 sm:border-r border-[#232836] flex sm:flex-col items-center justify-between sm:justify-center gap-2 text-center">
@@ -170,33 +232,50 @@ export function TierListPage({ tierList, onChangeTierList, onNotify }: TierListP
                 </button>
               </div>
 
-              {/* Pokemon Chips */}
+              {/* Draggable Pokemon Chips */}
               <div className="flex-1 p-3 flex flex-wrap items-start content-start gap-2 min-h-[96px]">
                 {slugs.length === 0 ? (
                   <span className="text-xs text-slate-500 self-center">
-                    Belum ada Pokémon di Tier {rank}. Klik <strong>+ Tambah</strong> untuk memasukkan.
+                    {isOver
+                      ? `Lepas di sini untuk memindahkan ke Tier ${rank}`
+                      : `Seret Pokémon ke sini atau klik + Tambah untuk mengisi Tier ${rank}.`}
                   </span>
                 ) : (
                   slugs.map((slug) => {
                     const p = POKEMON_BY_SLUG[slug];
                     if (!p) return null;
                     const isOpen = activeSlug === slug;
+                    const isDragging = draggingSlug === slug;
+
                     return (
-                      <div key={slug} className="relative">
+                      <div
+                        key={slug}
+                        className="relative"
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = 'move';
+                        }}
+                        onDrop={(e) => handleDropOnTier(e, rank, slug)}
+                      >
                         <button
                           type="button"
+                          draggable
+                          onDragStart={(e) => handleDragStart(e, slug)}
+                          onDragEnd={handleDragEnd}
                           onClick={() => setActiveSlug(isOpen ? null : slug)}
-                          className={`flex items-center gap-2 pr-2.5 pl-1.5 py-1.5 rounded-lg border transition cursor-pointer ${
-                            isOpen
+                          className={`flex items-center gap-1.5 pr-2.5 pl-1 py-1.5 rounded-lg border transition select-none cursor-grab active:cursor-grabbing ${
+                            isDragging
+                              ? 'opacity-35 scale-95'
+                              : isOpen
                               ? `${ROLE_META[p.role].tile} ring-2 ring-white/70`
                               : ROLE_META[p.role].tile
                           }`}
                         >
+                          <GripVertical className="w-3 h-3 text-slate-300/60 shrink-0" />
                           <PokemonAvatar slug={slug} size="sm" showRoleBorder={false} />
                           <span className="text-xs font-semibold text-white">{p.displayName}</span>
                         </button>
 
-                        {/* Quick Re-tier Popover */}
                         {isOpen && (
                           <div className="absolute left-0 top-full mt-1.5 z-30 p-1.5 rounded-lg bg-[#0c0e12] border border-[#2d3548] shadow-xl flex items-center gap-1">
                             {TIER_ORDER.map((t) => (
@@ -233,43 +312,66 @@ export function TierListPage({ tierList, onChangeTierList, onNotify }: TierListP
         })}
       </div>
 
-      {/* Unranked Pool */}
-      {unranked.length > 0 && (
-        <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4 space-y-2.5">
+      {/* Unranked Drop Zone (visible when dragging or when unranked items exist) */}
+      {(unranked.length > 0 || draggingSlug) && (
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            if (dragOverTier !== 'UNRANKED') setDragOverTier('UNRANKED');
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+              setDragOverTier((curr) => (curr === 'UNRANKED' ? null : curr));
+            }
+          }}
+          onDrop={(e) => handleDropOnTier(e, null)}
+          className={`rounded-xl border p-4 space-y-2.5 transition-all ${
+            dragOverTier === 'UNRANKED'
+              ? 'border-red-400 ring-2 ring-red-400/40 bg-red-950/20'
+              : 'border-[#232836] bg-[#13161d]'
+          }`}
+        >
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Belum Masuk Tier ({unranked.length}) — Klik untuk masukkan ke tier
+            Belum Masuk Tier ({unranked.length}) — Seret ke sini untuk keluarkan dari tier
           </div>
-          <div className="flex flex-wrap gap-2">
-            {unranked.map((p) => {
-              const isOpen = activeSlug === p.slug;
-              return (
-                <div key={p.slug} className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setActiveSlug(isOpen ? null : p.slug)}
-                    className={`flex items-center gap-2 pr-2.5 pl-1.5 py-1.5 rounded-lg border cursor-pointer ${ROLE_META[p.role].tile}`}
-                  >
-                    <PokemonAvatar slug={p.slug} size="sm" showRoleBorder={false} />
-                    <span className="text-xs font-semibold text-white">{p.displayName}</span>
-                  </button>
-                  {isOpen && (
-                    <div className="absolute left-0 top-full mt-1.5 z-30 p-1.5 rounded-lg bg-[#0c0e12] border border-[#2d3548] shadow-xl flex items-center gap-1">
-                      {TIER_ORDER.map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          onClick={() => movePokemonToTier(p.slug, t)}
-                          className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${TIER_META[t].badgeBg}`}
-                        >
-                          {t}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          {unranked.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {unranked.map((p) => {
+                const isOpen = activeSlug === p.slug;
+                return (
+                  <div key={p.slug} className="relative">
+                    <button
+                      type="button"
+                      draggable
+                      onDragStart={(e) => handleDragStart(e, p.slug)}
+                      onDragEnd={handleDragEnd}
+                      onClick={() => setActiveSlug(isOpen ? null : p.slug)}
+                      className={`flex items-center gap-1.5 pr-2.5 pl-1 py-1.5 rounded-lg border select-none cursor-grab active:cursor-grabbing ${ROLE_META[p.role].tile}`}
+                    >
+                      <GripVertical className="w-3 h-3 text-slate-300/60 shrink-0" />
+                      <PokemonAvatar slug={p.slug} size="sm" showRoleBorder={false} />
+                      <span className="text-xs font-semibold text-white">{p.displayName}</span>
+                    </button>
+                    {isOpen && (
+                      <div className="absolute left-0 top-full mt-1.5 z-30 p-1.5 rounded-lg bg-[#0c0e12] border border-[#2d3548] shadow-xl flex items-center gap-1">
+                        {TIER_ORDER.map((t) => (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => movePokemonToTier(p.slug, t)}
+                            className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${TIER_META[t].badgeBg}`}
+                          >
+                            {t}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
