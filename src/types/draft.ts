@@ -1,0 +1,42 @@
+export type DraftMode = 'normal' | 'fearless';
+export type BanCount = 2 | 3;
+export type TeamSide = 'left' | 'right';
+
+export interface PickSetup {
+  move1?: string;
+  move2?: string;
+  heldItems: [string, string, string];
+  battleItem?: string;
+}
+
+export interface DraftSet {
+  id: string;
+  name: string;
+  leftBans: (string | null)[];
+  rightBans: (string | null)[];
+  leftPicks: (string | null)[];
+  rightPicks: (string | null)[];
+  setups: Record<string, PickSetup>; // key: `${side}-${pickIndex}`
+}
+
+export interface SavedDraft {
+  id: string;
+  draftName: string;
+  mode: DraftMode;
+  banCount: BanCount;
+  leftTeamName: string;
+  rightTeamName: string;
+  leftRivalId?: string;
+  rightRivalId?: string;
+  linkedRivalId?: string;
+  sets: DraftSet[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DraftTurn {
+  phase: 'ban' | 'pick';
+  side: TeamSide;
+  index: number;
+  label: string;
+}

@@ -1,0 +1,1154 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { toPng } from 'html-to-image';
+import {
+  AlertCircle,
+  ArrowLeftRight,
+  Ban,
+  BookOpen,
+  Check,
+  Copy,
+  Download,
+  FolderOpen,
+  Lightbulb,
+  Plus,
+  RotateCcw,
+  Save,
+  Search,
+  Settings,
+  Trash2,
+  Undo2,
+  X,
+} from 'lucide-react';
+import { BATTLE_ITEMS, HELD_ITEMS } from '../data/items';
+import { POKEMON_BY_SLUG, POKEMON_LIST, ROLE_META } from '../data/pokemonCatalog';
+import type { BanCount, DraftMode, DraftSet, PickSetup, SavedDraft, TeamSide } from '../types/draft';
+import type { AttackRange, DamageType, PokemonRole, RouteName } from '../types/pokemon';
+import type { RivalTeam } from '../types/rival';
+import { analyzeTeam, getDraftHelperRecommendations } from '../utils/analyzer';
+import {
+  createEmptySet,
+  getFearlessLockedSlugs,
+  getNextDraftTurn,
+  getTakenInSet,
+} from '../utils/draftOrder';
+import { formatDraftForDiscord } from '../utils/storage';
+import { RoleIcon } from './BrandAssets';
+import { DraftAnalysisPanel } from './DraftAnalysisPanel';
+import { PokemonAvatar } from './PokemonAvatar';
+
+interface DraftBoardProps {
+  rivalTeams: RivalTeam[];
+  savedDrafts: SavedDraft[];
+  onSaveDraft: (draft: SavedDraft) => void;
+  onDeleteDraft: (id: string) => void;
+  onOpenRivalDrawer: (rivalId: string) => void;
+  loadedDraft?: SavedDraft | null;
+  onClearLoadedDraft: () => void;
+  onNotify: (msg: string) => void;
+}
+
+const ROLES: (PokemonRole | 'All')[] = [
+  'All',
+  'Attacker',
+  'All-Rounder',
+  'Speedster',
+  'Defender',
+  'Supporter',
+];
+
+export function DraftBoard({
+  rivalTeams,
+  savedDrafts,
+  onSaveDraft,
+  onDeleteDraft,
+  onOpenRivalDrawer,
+  loadedDraft,
+  onClearLoadedDraft,
+  onNotify,
+}: DraftBoardProps) {
+  const [draftId, setDraftId] = useState<string>(() => `draft-${Date.now()}`);
+  const [draftName, setDraftName] = useState('LCQ Prep - Game 1');
+  const [mode, setMode] = useState<DraftMode>('normal');
+  const [banCount, setBanCount] = useState<BanCount>(3);
+  const [leftTeamName, setLeftTeamName] = useState('Tim Ungu');
+  const [rightTeamName, setRightTeamName] = useState('Tim Oren');
+  const [leftRivalId, setLeftRivalId] = useState<string>('');
+  const [rightRivalId, setRightRivalId] = useState<string>('');
+
+  const [sets, setSets] = useState<DraftSet[]>(() => [createEmptySet(0, 3)]);
+  const [activeSetIdx, setActiveSetIdx] = useState(0);
+  const [history, setHistory] = useState<DraftSet[][]>([]);
+  const [manualSlot, setManualSlot] = useState<{
+    phase: 'ban' | 'pick';
+    side: TeamSide;
+    index: number;
+  } | null>(null);
+  const [openSetupKey, setOpenSetupKey] = useState<string | null>(null);
+
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState<PokemonRole | 'All'>('All');
+  const [damageFilter, setDamageFilter] = useState<DamageType | 'All'>('All');
+  const [rangeFilter, setRangeFilter] = useState<AttackRange | 'All'>('All');
+
+  const [showHelper, setShowHelper] = useState(false);
+  const [helperSide, setHelperSide] = useState<TeamSide>('left');
+  const [helperRoute, setHelperRoute] = useState<RouteName | 'All'>('All');
+
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const boardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!loadedDraft) return;
+    setDraftId(loadedDraft.id);
+    setDraftName(loadedDraft.draftName);
+    setMode(loadedDraft.mode);
+    setBanCount(loadedDraft.banCount);
+    setLeftTeamName(loadedDraft.leftTeamName);
+    setRightTeamName(loadedDraft.rightTeamName);
+    setLeftRivalId(loadedDraft.leftRivalId || '');
+    setRightRivalId(loadedDraft.rightRivalId || '');
+    setSets(loadedDraft.sets.length > 0 ? loadedDraft.sets : [createEmptySet(0, loadedDraft.banCount)]);
+    setActiveSetIdx(0);
+    setHistory([]);
+    setManualSlot(null);
+    onClearLoadedDraft();
+  }, [loadedDraft, onClearLoadedDraft]);
+
+  const activeSet = sets[activeSetIdx] || sets[0];
+  const nextTurn = useMemo(() => getNextDraftTurn(activeSet, banCount), [activeSet, banCount]);
+  const isDraftComplete = nextTurn === null;
+
+  const takenInSet = useMemo(() => getTakenInSet(activeSet), [activeSet]);
+  const fearlessLocked = useMemo(
+    () => (mode === 'fearless' ? getFearlessLockedSlugs(sets, activeSetIdx) : new Set<string>()),
+    [mode, sets, activeSetIdx]
+  );
+
+  const leftAnalysis = useMemo(() => analyzeTeam(activeSet.leftPicks), [activeSet.leftPicks]);
+  const rightAnalysis = useMemo(() => analyzeTeam(activeSet.rightPicks), [activeSet.rightPicks]);
+
+  const rivalHighlights = useMemo(() => {
+    const mustBan = new Set<string>();
+    const priority = new Set<string>();
+
+    const applyTeam = (rid: string, banSource: 'first' | 'second') => {
+      const team = rivalTeams.find((t) => t.id === rid);
+      if (!team) return;
+      const sideBans = banSource === 'first' ? team.firstPickBans || [] : team.secondPickBans || [];
+      for (const b of [...(team.targetBans || []), ...sideBans]) mustBan.add(b);
+      for (const pl of team.players) {
+        for (const mb of pl.priorityPicks.mustBan) mustBan.add(mb);
+        for (const pr of pl.priorityPicks.primary) priority.add(pr);
+      }
+    };
+
+    // If rival is on Right (Oren), we are First Pick (Ungu) -> highlight firstPickBans
+    if (rightRivalId) applyTeam(rightRivalId, 'first');
+    // If rival is on Left (Ungu), we are Second Pick (Oren) -> highlight secondPickBans
+    if (leftRivalId) applyTeam(leftRivalId, 'second');
+
+    return { mustBan, priority };
+  }, [leftRivalId, rightRivalId, rivalTeams]);
+
+  const filteredPokemon = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return POKEMON_LIST.filter((p) => {
+      if (roleFilter !== 'All' && p.role !== roleFilter) return false;
+      if (damageFilter !== 'All' && p.damageType !== damageFilter) return false;
+      if (rangeFilter !== 'All' && p.range !== rangeFilter) return false;
+      if (
+        q &&
+        !p.displayName.toLowerCase().includes(q) &&
+        !p.slug.includes(q) &&
+        !String(p.pokedexNumber).includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [search, roleFilter, damageFilter, rangeFilter]);
+
+  const helperRecs = useMemo(() => {
+    const unavailable = new Set([...takenInSet, ...fearlessLocked]);
+    const ally = helperSide === 'left' ? activeSet.leftPicks : activeSet.rightPicks;
+    const enemy = helperSide === 'left' ? activeSet.rightPicks : activeSet.leftPicks;
+    return getDraftHelperRecommendations(ally, enemy, unavailable, roleFilter, helperRoute, 6);
+  }, [takenInSet, fearlessLocked, helperSide, activeSet, roleFilter, helperRoute]);
+
+  const pushSets = (updater: (prev: DraftSet[]) => DraftSet[]) => {
+    setHistory((h) => [...h.slice(-25), sets]);
+    setSets(updater);
+  };
+
+  const handleSelectPokemon = (slug: string) => {
+    const target = manualSlot || nextTurn;
+    if (!target) {
+      onNotify('Semua slot di set ini sudah terisi. Klik slot tertentu untuk mengganti.');
+      return;
+    }
+
+    if (takenInSet.has(slug)) return;
+    if (target.phase === 'pick' && fearlessLocked.has(slug)) {
+      onNotify('Pokemon terkunci di mode All-Star (Fearless) karena sudah dipilih di set sebelumnya.');
+      return;
+    }
+
+    pushSets((prev) =>
+      prev.map((s, idx) => {
+        if (idx !== activeSetIdx) return s;
+        const copy: DraftSet = {
+          ...s,
+          leftBans: [...s.leftBans],
+          rightBans: [...s.rightBans],
+          leftPicks: [...s.leftPicks],
+          rightPicks: [...s.rightPicks],
+          setups: { ...s.setups },
+        };
+        if (target.phase === 'ban') {
+          if (target.side === 'left') copy.leftBans[target.index] = slug;
+          else copy.rightBans[target.index] = slug;
+        } else {
+          if (target.side === 'left') copy.leftPicks[target.index] = slug;
+          else copy.rightPicks[target.index] = slug;
+          const p = POKEMON_BY_SLUG[slug];
+          const setupKey = `${target.side}-${target.index}`;
+          if (p && !copy.setups[setupKey]) {
+            copy.setups[setupKey] = {
+              move1: p.moves.slot1[0] || '',
+              move2: p.moves.slot2[0] || '',
+              heldItems: [
+                p.defaultBuild?.heldItems[0] || '',
+                p.defaultBuild?.heldItems[1] || '',
+                p.defaultBuild?.heldItems[2] || '',
+              ],
+              battleItem: p.defaultBuild?.battleItem || 'Eject Button',
+            };
+          }
+        }
+        return copy;
+      })
+    );
+    setManualSlot(null);
+  };
+
+  const handleClearSlot = (phase: 'ban' | 'pick', side: TeamSide, index: number) => {
+    pushSets((prev) =>
+      prev.map((s, idx) => {
+        if (idx !== activeSetIdx) return s;
+        const copy: DraftSet = {
+          ...s,
+          leftBans: [...s.leftBans],
+          rightBans: [...s.rightBans],
+          leftPicks: [...s.leftPicks],
+          rightPicks: [...s.rightPicks],
+          setups: { ...s.setups },
+        };
+        if (phase === 'ban') {
+          if (side === 'left') copy.leftBans[index] = null;
+          else copy.rightBans[index] = null;
+        } else {
+          if (side === 'left') copy.leftPicks[index] = null;
+          else copy.rightPicks[index] = null;
+          delete copy.setups[`${side}-${index}`];
+        }
+        return copy;
+      })
+    );
+  };
+
+  const handleUpdateSetup = (key: string, partial: Partial<PickSetup>) => {
+    setSets((prev) =>
+      prev.map((s, idx) => {
+        if (idx !== activeSetIdx) return s;
+        const existing: PickSetup = s.setups[key] || {
+          heldItems: ['', '', ''],
+          battleItem: 'Eject Button',
+        };
+        return {
+          ...s,
+          setups: {
+            ...s.setups,
+            [key]: { ...existing, ...partial },
+          },
+        };
+      })
+    );
+  };
+
+  const handleUndo = () => {
+    if (history.length === 0) return;
+    const last = history[history.length - 1];
+    setHistory((h) => h.slice(0, -1));
+    setSets(last);
+    setManualSlot(null);
+  };
+
+  const handleResetSet = () => {
+    pushSets((prev) =>
+      prev.map((s, idx) => (idx === activeSetIdx ? createEmptySet(idx, banCount) : s))
+    );
+    setManualSlot(null);
+    setOpenSetupKey(null);
+  };
+
+  const handleSwapSides = () => {
+    setLeftTeamName(rightTeamName);
+    setRightTeamName(leftTeamName);
+    setLeftRivalId(rightRivalId);
+    setRightRivalId(leftRivalId);
+    pushSets((prev) =>
+      prev.map((s, idx) => {
+        if (idx !== activeSetIdx) return s;
+        const newSetups: Record<string, PickSetup> = {};
+        for (const [k, v] of Object.entries(s.setups)) {
+          if (k.startsWith('left-')) newSetups[k.replace('left-', 'right-')] = v;
+          else if (k.startsWith('right-')) newSetups[k.replace('right-', 'left-')] = v;
+        }
+        return {
+          ...s,
+          leftBans: [...s.rightBans],
+          rightBans: [...s.leftBans],
+          leftPicks: [...s.rightPicks],
+          rightPicks: [...s.leftPicks],
+          setups: newSetups,
+        };
+      })
+    );
+  };
+
+  const handleChangeBanCount = (count: BanCount) => {
+    setBanCount(count);
+    setSets((prev) =>
+      prev.map((s) => ({
+        ...s,
+        leftBans: Array.from({ length: count }, (_, i) => s.leftBans[i] ?? null),
+        rightBans: Array.from({ length: count }, (_, i) => s.rightBans[i] ?? null),
+      }))
+    );
+    setManualSlot(null);
+  };
+
+  const handleAddSet = () => {
+    const nextIdx = sets.length;
+    setSets((prev) => [...prev, createEmptySet(nextIdx, banCount)]);
+    setActiveSetIdx(nextIdx);
+    setManualSlot(null);
+  };
+
+  const handleDeleteSet = () => {
+    if (sets.length <= 1) return;
+    setSets((prev) => prev.filter((_, idx) => idx !== activeSetIdx));
+    setActiveSetIdx((i) => Math.max(0, i - 1));
+  };
+
+  const handleSaveCurrentDraft = () => {
+    const linkedRivalId = rightRivalId || leftRivalId || undefined;
+    const payload: SavedDraft = {
+      id: draftId,
+      draftName: draftName.trim() || 'Simulasi Draft',
+      mode,
+      banCount,
+      leftTeamName,
+      rightTeamName,
+      leftRivalId: leftRivalId || undefined,
+      rightRivalId: rightRivalId || undefined,
+      linkedRivalId,
+      sets,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    onSaveDraft(payload);
+    onNotify(`Draft "${payload.draftName}" tersimpan.`);
+  };
+
+  const handleCopyDiscord = async () => {
+    const text = formatDraftForDiscord({
+      draftName,
+      setName: activeSet.name,
+      leftTeamName,
+      rightTeamName,
+      leftBans: activeSet.leftBans,
+      rightBans: activeSet.rightBans,
+      leftPicks: activeSet.leftPicks,
+      rightPicks: activeSet.rightPicks,
+      leftAnalysis,
+      rightAnalysis,
+    });
+    await navigator.clipboard.writeText(text);
+    onNotify('Ringkasan draft disalin ke clipboard.');
+  };
+
+  const handleDownloadPng = async () => {
+    if (!boardRef.current) return;
+    try {
+      const dataUrl = await toPng(boardRef.current, {
+        backgroundColor: '#0c0e12',
+        pixelRatio: 2,
+        cacheBust: true,
+      });
+      const a = document.createElement('a');
+      a.download = `${draftName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${activeSet.name.toLowerCase().replace(/\s+/g, '')}.png`;
+      a.href = dataUrl;
+      a.click();
+      onNotify('Gambar draft diunduh.');
+    } catch {
+      onNotify('Gagal export PNG. Gunakan tombol Salin.');
+    }
+  };
+
+  const handlePickRivalForSide = (side: TeamSide, rid: string) => {
+    const found = rivalTeams.find((t) => t.id === rid);
+    if (side === 'left') {
+      setLeftRivalId(rid);
+      if (found) setLeftTeamName(found.name);
+    } else {
+      setRightRivalId(rid);
+      if (found) setRightTeamName(found.name);
+    }
+  };
+
+  const renderTeamColumn = (side: TeamSide) => {
+    const isLeft = side === 'left';
+    const teamName = isLeft ? leftTeamName : rightTeamName;
+    const setTeamName = isLeft ? setLeftTeamName : setRightTeamName;
+    const rivalId = isLeft ? leftRivalId : rightRivalId;
+    const bans = isLeft ? activeSet.leftBans : activeSet.rightBans;
+    const picks = isLeft ? activeSet.leftPicks : activeSet.rightPicks;
+    const analysis = isLeft ? leftAnalysis : rightAnalysis;
+
+    const topBar = isLeft ? 'bg-purple-500' : 'bg-orange-500';
+    const labelColor = isLeft ? 'text-purple-400' : 'text-orange-400';
+    const activeBorder = isLeft
+      ? 'border-purple-400 bg-purple-500/10'
+      : 'border-orange-400 bg-orange-500/10';
+
+    return (
+      <div className="rounded-xl border border-[#232836] bg-[#13161d] overflow-hidden flex flex-col">
+        <div className={`h-1 w-full ${topBar}`} />
+        <div className="p-3.5 flex flex-col gap-3">
+          {/* Header */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className={`text-[11px] font-bold uppercase tracking-wider ${labelColor}`}>
+                {isLeft ? 'Tim Ungu · First Pick' : 'Tim Oren · Second Pick'}
+              </span>
+              {rivalId && (
+                <button
+                  type="button"
+                  onClick={() => onOpenRivalDrawer(rivalId)}
+                  className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-[#1a1f2b] text-slate-200 hover:bg-[#232938] border border-[#2a3142] cursor-pointer"
+                >
+                  <BookOpen className="w-3 h-3" /> Notes
+                </button>
+              )}
+            </div>
+
+            <input
+              type="text"
+              value={teamName}
+              onChange={(e) => setTeamName(e.target.value)}
+              className="w-full px-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-sm font-display font-bold text-white focus:outline-none focus:border-slate-500"
+              placeholder={isLeft ? 'Tim Ungu' : 'Tim Oren'}
+            />
+
+            <select
+              value={rivalId}
+              onChange={(e) => handlePickRivalForSide(side, e.target.value)}
+              className="w-full px-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#232836] text-xs text-slate-300 focus:outline-none focus:border-slate-500"
+            >
+              <option value="">Muat Tim LCQ...</option>
+              {rivalTeams.map((t) => (
+                <option key={t.id} value={t.id}>
+                  [{t.tag}] {t.name}
+                </option>
+              ))}
+            </select>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+              <span className="px-1.5 py-0.5 rounded bg-[#0c0e12] border border-[#232836] text-slate-300">
+                M:{analysis.meleeCount} R:{analysis.rangedCount}
+              </span>
+              <span className="px-1.5 py-0.5 rounded bg-[#0c0e12] border border-[#232836] text-slate-300">
+                Phys:{analysis.physicalCount} Sp:{analysis.specialCount}
+              </span>
+              {analysis.pokemon.length >= 2 && analysis.roleCounts.Defender === 0 && (
+                <span className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
+                  <AlertCircle className="w-3 h-3" /> No Defender
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Bans */}
+          <div>
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+              <Ban className="w-3 h-3 text-slate-400" /> Bans ({bans.filter(Boolean).length}/{banCount})
+            </div>
+            <div className={`grid gap-2 ${banCount === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+              {bans.map((slug, idx) => {
+                const isTargeted =
+                  (manualSlot?.phase === 'ban' &&
+                    manualSlot.side === side &&
+                    manualSlot.index === idx) ||
+                  (!manualSlot &&
+                    nextTurn?.phase === 'ban' &&
+                    nextTurn.side === side &&
+                    nextTurn.index === idx);
+                const p = slug ? POKEMON_BY_SLUG[slug] : null;
+                return (
+                  <div
+                    key={idx}
+                    onClick={() => setManualSlot({ phase: 'ban', side, index: idx })}
+                    className={`relative h-16 rounded-lg border flex flex-col items-center justify-center p-1 cursor-pointer transition ${
+                      isTargeted
+                        ? activeBorder
+                        : 'border-[#232836] bg-[#0c0e12] hover:border-slate-600'
+                    }`}
+                  >
+                    {p ? (
+                      <>
+                        <PokemonAvatar slug={p.slug} size="sm" className="grayscale opacity-75" />
+                        <span className="text-[10px] text-slate-300 truncate max-w-full mt-0.5">
+                          {p.displayName}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleClearSlot('ban', side, idx);
+                          }}
+                          className="absolute top-1 right-1 p-0.5 rounded bg-[#0c0e12]/90 text-slate-400 hover:text-red-400 cursor-pointer"
+                          title="Hapus ban"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </>
+                    ) : (
+                      <span className="text-[10px] text-slate-500">Ban {idx + 1}</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Picks */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <Check className="w-3 h-3 text-slate-400" /> Picks ({picks.filter(Boolean).length}/5)
+            </div>
+            {picks.map((slug, idx) => {
+              const isTargeted =
+                (manualSlot?.phase === 'pick' &&
+                  manualSlot.side === side &&
+                  manualSlot.index === idx) ||
+                (!manualSlot &&
+                  nextTurn?.phase === 'pick' &&
+                  nextTurn.side === side &&
+                  nextTurn.index === idx);
+              const p = slug ? POKEMON_BY_SLUG[slug] : null;
+              const setupKey = `${side}-${idx}`;
+              const setup = activeSet.setups[setupKey];
+              const isSetupOpen = openSetupKey === setupKey;
+
+              return (
+                <div key={idx} className="space-y-1.5">
+                  <div
+                    onClick={() => setManualSlot({ phase: 'pick', side, index: idx })}
+                    className={`relative flex items-center gap-2.5 p-2 rounded-lg border cursor-pointer transition ${
+                      isTargeted
+                        ? activeBorder
+                        : 'border-[#232836] bg-[#0c0e12] hover:border-slate-600'
+                    }`}
+                  >
+                    {p ? (
+                      <>
+                        <PokemonAvatar slug={p.slug} size="md" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-bold text-white truncate">
+                              {p.displayName}
+                            </span>
+                            <RoleIcon role={p.role} className="w-3.5 h-3.5 shrink-0" />
+                          </div>
+                          <div className="text-[10px] text-slate-400 truncate mt-0.5">
+                            {setup?.move1 || setup?.move2
+                              ? `${setup.move1 || '-'} / ${setup.move2 || '-'}`
+                              : `${p.role} · ${p.damageType}`}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenSetupKey(isSetupOpen ? null : setupKey);
+                            }}
+                            className={`p-1.5 rounded-md border cursor-pointer ${
+                              isSetupOpen
+                                ? 'bg-[#232938] border-slate-500 text-white'
+                                : 'bg-[#13161d] border-[#262c3a] text-slate-400 hover:text-white'
+                            }`}
+                            title="Atur Moves & Items"
+                          >
+                            <Settings className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleClearSlot('pick', side, idx);
+                            }}
+                            className="p-1.5 rounded-md bg-[#13161d] border border-[#262c3a] text-slate-400 hover:text-red-400 cursor-pointer"
+                            title="Hapus pick"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="h-11 w-full flex items-center justify-between px-2 text-xs text-slate-500">
+                        <span>Pick {idx + 1}</span>
+                        {isTargeted && (
+                          <span className={`text-[10px] font-semibold ${labelColor}`}>
+                            Giliran Pilih
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {p && isSetupOpen && (
+                    <div className="p-2.5 rounded-lg bg-[#0c0e12] border border-[#2d3548] space-y-2 text-xs">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[10px] text-slate-400 block mb-0.5">Move 1</label>
+                          <select
+                            value={setup?.move1 || ''}
+                            onChange={(e) => handleUpdateSetup(setupKey, { move1: e.target.value })}
+                            className="w-full px-2 py-1 rounded bg-[#13161d] border border-[#262c3a] text-slate-200 text-[11px]"
+                          >
+                            <option value="">Move 1</option>
+                            {p.moves.slot1.map((m) => (
+                              <option key={m} value={m}>
+                                {m}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-slate-400 block mb-0.5">Move 2</label>
+                          <select
+                            value={setup?.move2 || ''}
+                            onChange={(e) => handleUpdateSetup(setupKey, { move2: e.target.value })}
+                            className="w-full px-2 py-1 rounded bg-[#13161d] border border-[#262c3a] text-slate-200 text-[11px]"
+                          >
+                            <option value="">Move 2</option>
+                            {p.moves.slot2.map((m) => (
+                              <option key={m} value={m}>
+                                {m}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-[10px] text-slate-400 block mb-0.5">Held Items</label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {[0, 1, 2].map((itemIdx) => (
+                            <select
+                              key={itemIdx}
+                              value={setup?.heldItems[itemIdx] || ''}
+                              onChange={(e) => {
+                                const nextItems: [string, string, string] = [
+                                  setup?.heldItems[0] || '',
+                                  setup?.heldItems[1] || '',
+                                  setup?.heldItems[2] || '',
+                                ];
+                                nextItems[itemIdx] = e.target.value;
+                                handleUpdateSetup(setupKey, { heldItems: nextItems });
+                              }}
+                              className="w-full px-1.5 py-1 rounded bg-[#13161d] border border-[#262c3a] text-slate-200 text-[10px]"
+                            >
+                              <option value="">Item {itemIdx + 1}</option>
+                              {HELD_ITEMS.map((it) => (
+                                <option key={it} value={it}>
+                                  {it}
+                                </option>
+                              ))}
+                            </select>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-[10px] text-slate-400 block mb-0.5">Battle Item</label>
+                        <select
+                          value={setup?.battleItem || ''}
+                          onChange={(e) => handleUpdateSetup(setupKey, { battleItem: e.target.value })}
+                          className="w-full px-2 py-1 rounded bg-[#13161d] border border-[#262c3a] text-slate-200 text-[11px]"
+                        >
+                          <option value="">Battle Item</option>
+                          {BATTLE_ITEMS.map((bi) => (
+                            <option key={bi} value={bi}>
+                              {bi}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="max-w-[1520px] mx-auto px-4 py-5">
+      {/* Toolbar */}
+      <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3 mb-4 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={draftName}
+              onChange={(e) => setDraftName(e.target.value)}
+              placeholder="Nama draft..."
+              className="px-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs font-medium text-white w-52 focus:outline-none focus:border-slate-500"
+            />
+
+            <select
+              value={mode}
+              onChange={(e) => setMode(e.target.value as DraftMode)}
+              className="px-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-200"
+            >
+              <option value="normal">Normal Draft</option>
+              <option value="fearless">All-Star (Fearless)</option>
+            </select>
+
+            <div className="flex items-center rounded-md bg-[#0c0e12] border border-[#262c3a] p-0.5 text-xs">
+              {([3, 2] as const).map((cnt) => (
+                <button
+                  key={cnt}
+                  type="button"
+                  onClick={() => handleChangeBanCount(cnt)}
+                  className={`px-2.5 py-0.5 rounded text-xs font-medium cursor-pointer ${
+                    banCount === cnt ? 'bg-[#232938] text-white' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {cnt} Ban
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleSwapSides}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" /> Tukar Sisi
+            </button>
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={history.length === 0}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] disabled:opacity-40 text-xs text-slate-200 border border-[#2a3142] cursor-pointer"
+            >
+              <Undo2 className="w-3.5 h-3.5" /> Undo
+            </button>
+            <button
+              type="button"
+              onClick={handleResetSet}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-red-950/60 hover:text-red-300 text-xs text-slate-200 border border-[#2a3142] cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Reset
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveCurrentDraft}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-purple-600 hover:bg-purple-500 text-xs font-medium text-white cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" /> Simpan
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowHistoryModal(true)}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer"
+            >
+              <FolderOpen className="w-3.5 h-3.5" /> Riwayat ({savedDrafts.length})
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyDiscord}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer"
+            >
+              <Copy className="w-3.5 h-3.5" /> Salin
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadPng}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" /> PNG
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#232836]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {sets.map((s, idx) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => {
+                  setActiveSetIdx(idx);
+                  setManualSlot(null);
+                }}
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
+                  idx === activeSetIdx
+                    ? 'bg-[#232938] text-white border border-slate-500'
+                    : 'bg-[#0c0e12] text-slate-400 border border-[#232836] hover:text-white'
+                }`}
+              >
+                {s.name}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={handleAddSet}
+              className="flex items-center gap-1 px-2 py-1 rounded-md bg-[#0c0e12] hover:bg-[#1a1f2b] text-xs text-slate-300 border border-[#232836] cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> Set
+            </button>
+            {sets.length > 1 && (
+              <button
+                type="button"
+                onClick={handleDeleteSet}
+                className="p-1 rounded-md bg-[#0c0e12] hover:bg-red-950/60 text-slate-400 hover:text-red-300 border border-[#232836] cursor-pointer"
+                title="Hapus set"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div
+            className={`px-3 py-1 rounded-md text-xs font-semibold border ${
+              isDraftComplete
+                ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
+                : manualSlot
+                ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
+                : nextTurn?.side === 'left'
+                ? 'bg-purple-500/10 border-purple-500/40 text-purple-300'
+                : 'bg-orange-500/10 border-orange-500/40 text-orange-300'
+            }`}
+          >
+            {isDraftComplete
+              ? 'Draft Selesai — Lihat hasil analisis Tim Ungu vs Tim Oren di bawah'
+              : manualSlot
+              ? `Edit Manual: ${manualSlot.side === 'left' ? leftTeamName : rightTeamName} ${
+                  manualSlot.phase === 'ban' ? 'Ban' : 'Pick'
+                } ${manualSlot.index + 1}`
+              : `Giliran: ${nextTurn.side === 'left' ? leftTeamName : rightTeamName} ${
+                  nextTurn.phase === 'ban' ? 'Ban' : 'Pick'
+                } ${nextTurn.index + 1}`}
+          </div>
+        </div>
+      </div>
+
+      {/* Main 3-Column Draft Board */}
+      <div
+        ref={boardRef}
+        className="grid grid-cols-1 lg:grid-cols-[290px_1fr_290px] xl:grid-cols-[310px_1fr_310px] gap-4 items-start"
+      >
+        {renderTeamColumn('left')}
+
+        {/* Center 5-Column Pokédex Roster */}
+        <div className="space-y-3">
+          <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3.5">
+            <div className="space-y-2 mb-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[180px]">
+                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Cari Pokemon atau No. Pokedex (mis. 025)..."
+                    className="w-full pl-8 pr-3 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-white focus:outline-none focus:border-slate-500"
+                  />
+                </div>
+
+                <select
+                  value={damageFilter}
+                  onChange={(e) => setDamageFilter(e.target.value as DamageType | 'All')}
+                  className="px-2 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-300"
+                >
+                  <option value="All">Damage: Semua</option>
+                  <option value="Physical">Physical</option>
+                  <option value="Special">Special</option>
+                </select>
+
+                <select
+                  value={rangeFilter}
+                  onChange={(e) => setRangeFilter(e.target.value as AttackRange | 'All')}
+                  className="px-2 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-300"
+                >
+                  <option value="All">Jarak: Semua</option>
+                  <option value="Melee">Melee</option>
+                  <option value="Ranged">Ranged</option>
+                </select>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1">
+                  {ROLES.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setRoleFilter(r)}
+                      className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer border ${
+                        roleFilter === r
+                          ? 'bg-[#232938] border-slate-500 text-white'
+                          : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {r !== 'All' && <RoleIcon role={r} className="w-3 h-3" />}
+                      {r === 'All' ? 'Semua' : r}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-[10px] text-slate-500">Urut No. Pokedex</span>
+              </div>
+            </div>
+
+            {/* Strictly 5 Columns Grid */}
+            <div className="grid grid-cols-5 gap-2 max-h-[500px] overflow-y-auto pr-1">
+              {filteredPokemon.map((p) => {
+                const isTaken = takenInSet.has(p.slug);
+                const isFearless = fearlessLocked.has(p.slug);
+                const isMustBan = rivalHighlights.mustBan.has(p.slug);
+                const isPriority = rivalHighlights.priority.has(p.slug);
+                const disabled =
+                  isTaken || (isFearless && (manualSlot?.phase ?? nextTurn?.phase) === 'pick');
+
+                return (
+                  <button
+                    key={p.slug}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => handleSelectPokemon(p.slug)}
+                    className={`relative flex flex-col items-center p-2 rounded-lg border transition text-center ${
+                      disabled
+                        ? 'opacity-30 grayscale cursor-not-allowed border-[#1e2330] bg-[#0c0e12]'
+                        : `cursor-pointer ${ROLE_META[p.role].tile}`
+                    }`}
+                  >
+                    <span className="absolute top-1 left-1.5 text-[9px] font-mono text-slate-200/80">
+                      #{String(p.pokedexNumber).padStart(3, '0')}
+                    </span>
+                    {isMustBan && !disabled && (
+                      <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold bg-red-600 text-white">
+                        BAN
+                      </span>
+                    )}
+                    {!isMustBan && isPriority && !disabled && (
+                      <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold bg-orange-500 text-slate-950">
+                        PRIO
+                      </span>
+                    )}
+                    <div className="mt-2.5">
+                      <PokemonAvatar slug={p.slug} size="lg" />
+                    </div>
+                    <span className="mt-1.5 text-[11px] font-medium text-slate-200 leading-tight line-clamp-1">
+                      {p.displayName}
+                    </span>
+                    {isFearless && !isTaken && (
+                      <span className="text-[8px] text-amber-400 font-semibold">Fearless</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Collapsible Live Draft Helper */}
+          <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setShowHelper((v) => !v)}
+                className="flex items-center gap-2 text-xs font-display font-bold text-slate-200 cursor-pointer"
+              >
+                <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
+                Live Draft Helper
+                <span className="text-[11px] text-slate-500 font-normal">
+                  {showHelper ? '(Sembunyikan)' : '(Tampilkan rekomendasi pick)'}
+                </span>
+              </button>
+
+              {showHelper && (
+                <div className="flex items-center gap-1.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setHelperSide('left')}
+                    className={`px-2 py-0.5 rounded text-[11px] cursor-pointer ${
+                      helperSide === 'left'
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-[#0c0e12] text-slate-400 border border-[#232836]'
+                    }`}
+                  >
+                    {leftTeamName}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHelperSide('right')}
+                    className={`px-2 py-0.5 rounded text-[11px] cursor-pointer ${
+                      helperSide === 'right'
+                        ? 'bg-orange-600 text-white'
+                        : 'bg-[#0c0e12] text-slate-400 border border-[#232836]'
+                    }`}
+                  >
+                    {rightTeamName}
+                  </button>
+                  <select
+                    value={helperRoute}
+                    onChange={(e) => setHelperRoute(e.target.value as RouteName | 'All')}
+                    className="px-2 py-0.5 rounded bg-[#0c0e12] border border-[#232836] text-[11px] text-slate-300"
+                  >
+                    <option value="All">Semua Route</option>
+                    <option value="Upper Route">Upper Route</option>
+                    <option value="Jungle">Jungle</option>
+                    <option value="Lower Route">Lower Route</option>
+                  </select>
+                </div>
+              )}
+            </div>
+
+            {showHelper && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 mt-3">
+                {helperRecs.map((rec) => (
+                  <button
+                    key={rec.pokemon.slug}
+                    type="button"
+                    onClick={() => handleSelectPokemon(rec.pokemon.slug)}
+                    className="flex items-start gap-2 p-2 rounded-lg bg-[#0c0e12] border border-[#232836] hover:border-slate-500 text-left cursor-pointer"
+                  >
+                    <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-semibold text-white truncate">
+                          {rec.pokemon.displayName}
+                        </span>
+                        <span className="text-[10px] font-semibold text-emerald-400">
+                          +{rec.score}
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-slate-400 line-clamp-2 mt-0.5">
+                        {rec.reasons.length > 0
+                          ? rec.reasons.join(' · ')
+                          : `${ROLE_META[rec.pokemon.role].label} · Tier ${rec.pokemon.tier}`}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {renderTeamColumn('right')}
+      </div>
+
+      {/* Post-Draft Analysis */}
+      <DraftAnalysisPanel
+        leftTeamName={leftTeamName}
+        rightTeamName={rightTeamName}
+        leftAnalysis={leftAnalysis}
+        rightAnalysis={rightAnalysis}
+        isComplete={isDraftComplete}
+        onCopySummary={handleCopyDiscord}
+      />
+
+      {/* Saved Drafts Modal */}
+      {showHistoryModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl rounded-xl bg-[#13161d] border border-[#262c3a] p-5 max-h-[80vh] flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-[#232836]">
+              <h3 className="font-display font-bold text-base text-white">
+                Riwayat Draft Tersimpan ({savedDrafts.length})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowHistoryModal(false)}
+                className="p-1 rounded-md text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto mt-3 space-y-2 flex-1">
+              {savedDrafts.length === 0 ? (
+                <p className="text-xs text-slate-400 text-center py-8">
+                  Belum ada draft tersimpan.
+                </p>
+              ) : (
+                savedDrafts.map((d) => (
+                  <div
+                    key={d.id}
+                    className="flex items-center justify-between gap-3 p-3 rounded-lg bg-[#0c0e12] border border-[#232836]"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-white truncate">{d.draftName}</div>
+                      <div className="text-xs text-slate-400">
+                        {d.leftTeamName} vs {d.rightTeamName} · {d.sets.length} Set ·{' '}
+                        {d.mode === 'fearless' ? 'All-Star Fearless' : 'Normal'}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftId(d.id);
+                          setDraftName(d.draftName);
+                          setMode(d.mode);
+                          setBanCount(d.banCount);
+                          setLeftTeamName(d.leftTeamName);
+                          setRightTeamName(d.rightTeamName);
+                          setLeftRivalId(d.leftRivalId || '');
+                          setRightRivalId(d.rightRivalId || '');
+                          setSets(d.sets);
+                          setActiveSetIdx(0);
+                          setShowHistoryModal(false);
+                          onNotify(`Draft "${d.draftName}" dimuat.`);
+                        }}
+                        className="px-3 py-1 rounded-md bg-purple-600 hover:bg-purple-500 text-xs font-medium text-white cursor-pointer"
+                      >
+                        Muat
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteDraft(d.id)}
+                        className="p-1.5 rounded-md bg-[#1a1f2b] hover:bg-red-950/60 text-slate-400 hover:text-red-400 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

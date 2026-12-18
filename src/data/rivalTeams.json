@@ -1,0 +1,118 @@
+[
+  {
+    "id": "rival-bocchi",
+    "name": "Bocchi",
+    "tag": "BOC",
+    "stage": "LCQ",
+    "threatLevel": "High",
+    "players": [
+      {
+        "id": "boc-p1",
+        "slotNumber": 1,
+        "ign": "Player 1",
+        "role": "Supporter",
+        "priorityPicks": { "mustBan": [], "primary": [], "comfort": [] },
+        "playerNotes": ""
+      },
+      {
+        "id": "boc-p2",
+        "slotNumber": 2,
+        "ign": "Player 2",
+        "role": "Top Lane",
+        "priorityPicks": { "mustBan": [], "primary": [], "comfort": [] },
+        "playerNotes": ""
+      },
+      {
+        "id": "boc-p3",
+        "slotNumber": 3,
+        "ign": "Player 3",
+        "role": "Jungle",
+        "priorityPicks": { "mustBan": [], "primary": [], "comfort": [] },
+        "playerNotes": ""
+      },
+      {
+        "id": "boc-p4",
+        "slotNumber": 4,
+        "ign": "Player 4",
+        "role": "Bottom Lane",
+        "priorityPicks": { "mustBan": [], "primary": [], "comfort": [] },
+        "playerNotes": ""
+      },
+      {
+        "id": "boc-p5",
+        "slotNumber": 5,
+        "ign": "Player 5",
+        "role": "Defender",
+        "priorityPicks": { "mustBan": [], "primary": [], "comfort": [] },
+        "playerNotes": ""
+      }
+    ],
+    "targetBans": [],
+    "firstPickBans": [],
+    "secondPickBans": [],
+    "draftHabits": "",
+    "inGameHabits": "",
+    "firstPickPlan": "",
+    "secondPickPlan": "",
+    "counterPlan": "",
+    "updatedAt": "2026-12-18T00:00:00.000Z"
+  },
+  {
+    "id": "rival-markgods",
+    "name": "Markgods",
+    "tag": "MRK",
+    "stage": "LCQ",
+    "threatLevel": "High",
+    "players": [
+      {
+        "id": "mrk-p1",
+        "slotNumber": 1,
+        "ign": "Player 1",
+        "role": "Supporter",
+        "priorityPicks": { "mustBan": [], "primary": [], "comfort": [] },
+        "playerNotes": ""
+      },
+      {
+        "id": "mrk-p2",
+        "slotNumber": 2,
+        "ign": "Player 2",
+        "role": "Top Lane",
+        "priorityPicks": { "mustBan": [], "primary": [], "comfort": [] },
+        "playerNotes": ""
+      },
+      {
+        "id": "mrk-p3",
+        "slotNumber": 3,
+        "ign": "Player 3",
+        "role": "Jungle",
+        "priorityPicks": { "mustBan": [], "primary": [], "comfort": [] },
+        "playerNotes": ""
+      },
+      {
+        "id": "mrk-p4",
+        "slotNumber": 4,
+        "ign": "Player 4",
+        "role": "Bottom Lane",
+        "priorityPicks": { "mustBan": [], "primary": [], "comfort": [] },
+        "playerNotes": ""
+      },
+      {
+        "id": "mrk-p5",
+        "slotNumber": 5,
+        "ign": "Player 5",
+        "role": "Defender",
+        "priorityPicks": { "mustBan": [], "primary": [], "comfort": [] },
+        "playerNotes": ""
+      }
+    ],
+    "targetBans": [],
+    "firstPickBans": [],
+    "secondPickBans": [],
+    "draftHabits": "",
+    "inGameHabits": "",
+    "firstPickPlan": "",
+    "secondPickPlan": "",
+    "counterPlan": "",
+    "updatedAt": "2026-12-18T00:00:00.000Z"
+  }
+]

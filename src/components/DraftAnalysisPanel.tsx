@@ -1,0 +1,444 @@
+import {
+  AlertTriangle,
+  BarChart3,
+  CheckCircle2,
+  Copy,
+  ShieldAlert,
+} from 'lucide-react';
+import type { PokemonRole, PokemonStats } from '../types/pokemon';
+import { analyzeMatchupAgainst, type TeamAnalysis } from '../utils/analyzer';
+import { RoleIcon } from './BrandAssets';
+import { PokemonAvatar } from './PokemonAvatar';
+
+interface DraftAnalysisPanelProps {
+  leftTeamName: string;
+  rightTeamName: string;
+  leftAnalysis: TeamAnalysis;
+  rightAnalysis: TeamAnalysis;
+  isComplete: boolean;
+  onCopySummary: () => void;
+}
+
+const STAT_META: { key: keyof PokemonStats; label: string }[] = [
+  { key: 'attack', label: 'Attack Power' },
+  { key: 'durability', label: 'Durability' },
+  { key: 'cc', label: 'CC (Hindrance)' },
+  { key: 'mobility', label: 'Mobility' },
+  { key: 'objectives', label: 'Objectives' },
+  { key: 'teamfight', label: 'Teamfight' },
+];
+
+const ROLES: PokemonRole[] = ['Attacker', 'All-Rounder', 'Defender', 'Speedster', 'Supporter'];
+
+function ScoreGauge({
+  score,
+  label,
+  teamName,
+  side,
+  count,
+}: {
+  score: number;
+  label: string;
+  teamName: string;
+  side: 'left' | 'right';
+  count: number;
+}) {
+  const radius = 32;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (score / 100) * circumference;
+  const stroke = side === 'left' ? '#a855f7' : '#f97316';
+
+  return (
+    <div className="flex items-center gap-4 p-4 rounded-xl border border-[#232836] bg-[#0c0e12]">
+      <div className="relative w-18 h-18 shrink-0">
+        <svg className="w-18 h-18 -rotate-90" viewBox="0 0 76 76">
+          <circle
+            cx="38"
+            cy="38"
+            r={radius}
+            stroke="#232836"
+            strokeWidth="6"
+            fill="none"
+          />
+          <circle
+            cx="38"
+            cy="38"
+            r={radius}
+            stroke={stroke}
+            strokeWidth="6"
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+            className="transition-all duration-500"
+          />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-lg font-display font-bold text-white tabular-nums">{score}</span>
+          <span className="text-[9px] text-slate-500">/100</span>
+        </div>
+      </div>
+
+      <div className="min-w-0">
+        <div
+          className={`text-[11px] font-bold uppercase tracking-wider ${
+            side === 'left' ? 'text-purple-400' : 'text-orange-400'
+          }`}
+        >
+          {side === 'left' ? 'Tim Ungu · First Pick' : 'Tim Oren · Second Pick'}
+        </div>
+        <div className="text-base font-display font-bold text-white truncate">{teamName}</div>
+        <div className="text-xs text-slate-400 mt-0.5">
+          {label} · {count}/5 Pick
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TeamDetailColumn({
+  teamName,
+  side,
+  analysis,
+  enemyAnalysis,
+}: {
+  teamName: string;
+  side: 'left' | 'right';
+  analysis: TeamAnalysis;
+  enemyAnalysis: TeamAnalysis;
+}) {
+  const matchupInsights = analyzeMatchupAgainst(enemyAnalysis);
+  const headerColor = side === 'left' ? 'text-purple-400' : 'text-orange-400';
+
+  if (analysis.pokemon.length === 0) {
+    return (
+      <div className="p-6 rounded-xl border border-[#232836] bg-[#0c0e12] text-center text-xs text-slate-500">
+        Belum ada pick untuk <strong className="text-slate-300">{teamName}</strong>.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 p-4 rounded-xl border border-[#232836] bg-[#0c0e12]">
+      <div className="flex items-center justify-between border-b border-[#232836] pb-2.5">
+        <h3 className={`font-display font-bold text-sm ${headerColor}`}>{teamName}</h3>
+        <span className="text-xs text-slate-400 font-medium">Skor {analysis.overallScore}/100</span>
+      </div>
+
+      {/* Routes */}
+      <div>
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+          Rekomendasi Route
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {(['Upper Route', 'Jungle', 'Lower Route'] as const).map((route) => (
+            <div key={route} className="p-2 rounded-lg bg-[#13161d] border border-[#232836]">
+              <div className="text-[10px] font-semibold text-slate-400 mb-1.5">{route}</div>
+              <div className="flex flex-wrap gap-1.5">
+                {analysis.routes[route].length > 0 ? (
+                  analysis.routes[route].map((p) => (
+                    <div key={p.slug} className="flex items-center gap-1.5">
+                      <PokemonAvatar slug={p.slug} size="xs" />
+                      <span className="text-[11px] text-slate-200 truncate max-w-[72px]">
+                        {p.displayName}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <span className="text-[11px] text-slate-600">-</span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Roles + Style */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="p-2.5 rounded-lg bg-[#13161d] border border-[#232836]">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Role
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {ROLES.map((role) => (
+              <span
+                key={role}
+                className={`flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded border ${
+                  analysis.roleCounts[role] > 0
+                    ? 'bg-[#1a1f2b] border-[#2d3548] text-slate-100'
+                    : 'bg-[#0c0e12] border-[#1e2330] text-slate-600'
+                }`}
+              >
+                <RoleIcon role={role} className="w-3 h-3" />
+                {analysis.roleCounts[role]}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="p-2.5 rounded-lg bg-[#13161d] border border-[#232836]">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Attack Style & Damage
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs text-slate-300">
+            <span>
+              Melee <strong className="text-white">{analysis.meleeCount}</strong>
+            </span>
+            <span>
+              Ranged <strong className="text-white">{analysis.rangedCount}</strong>
+            </span>
+            <span className="text-slate-600">|</span>
+            <span>
+              Phys <strong className="text-white">{analysis.physicalCount}</strong>
+            </span>
+            <span>
+              Sp.Atk <strong className="text-white">{analysis.specialCount}</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Strengths & Weaknesses */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="p-3 rounded-lg bg-[#13161d] border border-[#232836]">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400 mb-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5" /> Kelebihan
+          </div>
+          {analysis.strengths.length > 0 ? (
+            <ul className="space-y-1 text-xs text-slate-300">
+              {analysis.strengths.map((s, idx) => (
+                <li key={idx}>• {s}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-slate-500">Tambahkan pick untuk melihat kelebihan.</p>
+          )}
+        </div>
+
+        <div className="p-3 rounded-lg bg-[#13161d] border border-[#232836]">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 mb-1.5">
+            <AlertTriangle className="w-3.5 h-3.5" /> Area Perbaikan
+          </div>
+          {analysis.weaknesses.length > 0 ? (
+            <ul className="space-y-1 text-xs text-slate-300">
+              {analysis.weaknesses.map((w, idx) => (
+                <li key={idx}>• {w}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-emerald-400">Tidak ada kelemahan mayor.</p>
+          )}
+        </div>
+      </div>
+
+      {/* 13 Traits */}
+      <div>
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+          13 Trait Tim
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {analysis.traits.map((t) => (
+            <div
+              key={t.key}
+              title={t.desc}
+              className={`text-[11px] px-2 py-0.5 rounded border flex items-center gap-1.5 ${
+                t.count > 0
+                  ? 'bg-[#1a1f2b] border-[#2d3548] text-slate-200'
+                  : 'bg-[#13161d] border-[#1e2330] text-slate-600'
+              }`}
+            >
+              <span>{t.label}</span>
+              <span className="font-bold">{t.count}</span>
+              {t.strongCount > 0 && (
+                <span className="text-[9px] text-emerald-400 font-semibold">
+                  Strong {t.strongCount}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Matchup Insights */}
+      {enemyAnalysis.pokemon.length > 0 && (
+        <div className="p-3 rounded-lg bg-[#13161d] border border-[#232836]">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-200 mb-1.5">
+            <ShieldAlert className="w-3.5 h-3.5 text-slate-400" /> Catatan Matchup vs Lawan
+          </div>
+          <div className="space-y-1.5">
+            {matchupInsights.map((ins, idx) => (
+              <div key={idx} className="text-xs">
+                <div className="font-semibold text-slate-200">{ins.title}</div>
+                <div className="text-slate-400">{ins.detail}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Breakdown by Pokemon */}
+      <div>
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+          Per Pokemon
+        </div>
+        <div className="space-y-1.5">
+          {analysis.pokemon.map((p) => (
+            <div
+              key={p.slug}
+              className="flex items-center gap-2.5 p-2 rounded-lg bg-[#13161d] border border-[#232836]"
+            >
+              <PokemonAvatar slug={p.slug} size="sm" />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-semibold text-white">{p.displayName}</span>
+                  <RoleIcon role={p.role} className="w-3 h-3" />
+                  <span className="text-[10px] text-slate-400">
+                    {p.range} · {p.damageType} · {p.routes.join('/')}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {p.traits.slice(0, 5).map((tr) => (
+                    <span
+                      key={tr}
+                      className="text-[10px] px-1.5 py-0.2 rounded bg-[#0c0e12] text-slate-400"
+                    >
+                      {tr}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function DraftAnalysisPanel({
+  leftTeamName,
+  rightTeamName,
+  leftAnalysis,
+  rightAnalysis,
+  isComplete,
+  onCopySummary,
+}: DraftAnalysisPanelProps) {
+  return (
+    <section
+      id="draft-analysis-section"
+      className="mt-5 rounded-xl border border-[#232836] bg-[#13161d] p-4 sm:p-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div className="flex items-center gap-2.5">
+          <BarChart3 className="w-5 h-5 text-slate-300" />
+          <div>
+            <h2 className="font-display font-bold text-base sm:text-lg text-white">
+              Analisis Draft — {leftTeamName} vs {rightTeamName}
+            </h2>
+            <p className="text-xs text-slate-400">
+              {isComplete
+                ? 'Draft selesai. Perbandingan skor, 6 metrik, route, 13 trait, dan matchup.'
+                : 'Analisis live terupdate otomatis setiap pick.'}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onCopySummary}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs font-medium text-slate-200 border border-[#2a3142] cursor-pointer"
+        >
+          <Copy className="w-3.5 h-3.5" /> Salin Ringkasan
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+        <ScoreGauge
+          score={leftAnalysis.overallScore}
+          label={leftAnalysis.ratingLabel}
+          teamName={leftTeamName}
+          side="left"
+          count={leftAnalysis.pokemon.length}
+        />
+        <ScoreGauge
+          score={rightAnalysis.overallScore}
+          label={rightAnalysis.ratingLabel}
+          teamName={rightTeamName}
+          side="right"
+          count={rightAnalysis.pokemon.length}
+        />
+      </div>
+
+      {/* 6 Stat Comparison */}
+      <div className="p-4 rounded-xl bg-[#0c0e12] border border-[#232836] mb-5">
+        <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3">
+          <span className="text-purple-400">{leftTeamName}</span>
+          <span>6 Metrik Utama</span>
+          <span className="text-orange-400">{rightTeamName}</span>
+        </div>
+
+        <div className="space-y-2.5">
+          {STAT_META.map(({ key, label }) => {
+            const lv = leftAnalysis.stats[key];
+            const rv = rightAnalysis.stats[key];
+            return (
+              <div
+                key={key}
+                className="grid grid-cols-[1fr_120px_1fr] sm:grid-cols-[1fr_150px_1fr] items-center gap-3"
+              >
+                <div className="flex items-center gap-2 justify-end">
+                  <span
+                    className={`text-xs font-semibold tabular-nums ${
+                      lv >= rv && lv > 0 ? 'text-purple-300' : 'text-slate-500'
+                    }`}
+                  >
+                    {lv}
+                  </span>
+                  <div className="w-full h-2 rounded-full bg-[#1a1f2b] overflow-hidden flex justify-end">
+                    <div
+                      className="h-full bg-purple-500 rounded-full transition-all duration-300"
+                      style={{ width: `${lv}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="text-center text-xs text-slate-300 truncate">{label}</div>
+
+                <div className="flex items-center gap-2">
+                  <div className="w-full h-2 rounded-full bg-[#1a1f2b] overflow-hidden">
+                    <div
+                      className="h-full bg-orange-500 rounded-full transition-all duration-300"
+                      style={{ width: `${rv}%` }}
+                    />
+                  </div>
+                  <span
+                    className={`text-xs font-semibold tabular-nums ${
+                      rv >= lv && rv > 0 ? 'text-orange-300' : 'text-slate-500'
+                    }`}
+                  >
+                    {rv}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <TeamDetailColumn
+          teamName={leftTeamName}
+          side="left"
+          analysis={leftAnalysis}
+          enemyAnalysis={rightAnalysis}
+        />
+        <TeamDetailColumn
+          teamName={rightTeamName}
+          side="right"
+          analysis={rightAnalysis}
+          enemyAnalysis={leftAnalysis}
+        />
+      </div>
+    </section>
+  );
+}

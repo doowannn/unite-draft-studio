@@ -1,0 +1,5509 @@
+[
+  {
+    "id": 97,
+    "pokedexNumber": 3,
+    "slug": "venusaur",
+    "name": "Venusaur",
+    "displayName": "Venusaur",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/venusaur.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/venusaur.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "B",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Sludge Bomb",
+        "Giga Drain"
+      ],
+      "slot2": [
+        "Solar Beam",
+        "Petal Dance"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Energy Amplifier",
+        "Slick Spoon",
+        "Curse Incense"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 90,
+      "durability": 41,
+      "cc": 55,
+      "mobility": 56,
+      "objectives": 84,
+      "teamfight": 86
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Recovery",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 13,
+    "pokedexNumber": 6,
+    "slug": "charizard",
+    "name": "Charizard",
+    "displayName": "Charizard",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/charizard.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/charizard.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Novice",
+    "tier": "C",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Flamethrower",
+        "Fire Punch"
+      ],
+      "slot2": [
+        "Fire Blast",
+        "Flare Blitz"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Scope Lens",
+        "Attack Weight",
+        "Accel Bracer"
+      ],
+      "battleItem": "X Speed"
+    },
+    "stats": {
+      "attack": 86,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 66,
+      "objectives": 82,
+      "teamfight": 84
+    },
+    "traits": [
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 14,
+    "pokedexNumber": 6,
+    "slug": "mega-charizard-x",
+    "name": "Mega-Charizard-X",
+    "displayName": "Mega Charizard X",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/mega-charizard-x.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/mega-charizard-x.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Novice",
+    "tier": "B+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Fire Punch"
+      ],
+      "slot2": [
+        "Flare Blitz"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Charizardite X",
+        "Scope Lens",
+        "Attack Weight"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 84,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 66,
+      "objectives": 80,
+      "teamfight": 80
+    },
+    "traits": [
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Frontline durability",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 15,
+    "pokedexNumber": 6,
+    "slug": "mega-charizard-y",
+    "name": "Mega-Charizard-Y",
+    "displayName": "Mega Charizard Y",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/mega-charizard-y.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/mega-charizard-y.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Novice",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Flamethrower"
+      ],
+      "slot2": [
+        "Fire Blast"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Charizardite Y",
+        "Attack Weight",
+        "Curse Bangle"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 86,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 66,
+      "objectives": 84,
+      "teamfight": 86
+    },
+    "traits": [
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Frontline durability",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 7,
+    "pokedexNumber": 9,
+    "slug": "blastoise",
+    "name": "Blastoise",
+    "displayName": "Blastoise",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/blastoise.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/blastoise.webp",
+    "role": "Defender",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "S",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Hydro Pump",
+        "Water Spout"
+      ],
+      "slot2": [
+        "Surf",
+        "Rapid Spin"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Focus Band",
+        "Energy Amplifier",
+        "Resonant Guard"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 57,
+      "durability": 92,
+      "cc": 92,
+      "mobility": 66,
+      "objectives": 67,
+      "teamfight": 98
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Ranged Poke",
+      "Mobility",
+      "Hindrance",
+      "Frontline durability",
+      "Shield",
+      "Disengage"
+    ],
+    "strongTraits": [
+      "Teamfight initiation",
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 71,
+    "pokedexNumber": 25,
+    "slug": "pikachu",
+    "name": "Pikachu",
+    "displayName": "Pikachu",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/pikachu.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/pikachu.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "B",
+    "routes": [
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Electro Ball",
+        "Thunder"
+      ],
+      "slot2": [
+        "Volt Tackle",
+        "Thunderbolt"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Energy Amplifier",
+        "Curse Incense",
+        "Drive Lens"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 92,
+      "durability": 36,
+      "cc": 74,
+      "mobility": 56,
+      "objectives": 88,
+      "teamfight": 91
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Hindrance"
+    ],
+    "strongTraits": [
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 74,
+    "pokedexNumber": 26,
+    "slug": "raichu",
+    "name": "Raichu",
+    "displayName": "Raichu",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/raichu.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/raichu.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "B+",
+    "routes": [
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Stored Power",
+        "Electro Ball"
+      ],
+      "slot2": [
+        "Thunderbolt",
+        "Psychic"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Wise Glasses",
+        "Drive Lens",
+        "Shell Bell"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 92,
+      "durability": 36,
+      "cc": 68,
+      "mobility": 56,
+      "objectives": 90,
+      "teamfight": 92
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Hindrance",
+      "Late-game scaling"
+    ],
+    "strongTraits": [
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 17,
+    "pokedexNumber": 36,
+    "slug": "clefable",
+    "name": "Clefable",
+    "displayName": "Clefable",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/clefable.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/clefable.webp",
+    "role": "Supporter",
+    "range": "Melee",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "B+",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Moonlight",
+        "Draining Kiss"
+      ],
+      "slot2": [
+        "Gravity",
+        "Follow Me"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Exp Share",
+        "Sp. Atk Specs",
+        "Buddy Barrier"
+      ],
+      "battleItem": "X Speed"
+    },
+    "stats": {
+      "attack": 42,
+      "durability": 85,
+      "cc": 90,
+      "mobility": 60,
+      "objectives": 50,
+      "teamfight": 98
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Sustained fighting",
+      "Hindrance",
+      "Recovery",
+      "Shield",
+      "Disengage"
+    ],
+    "strongTraits": [
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 68,
+    "pokedexNumber": 38,
+    "slug": "ninetales",
+    "name": "Ninetales",
+    "displayName": "Ninetales",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/ninetales.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/ninetales.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "B",
+    "routes": [
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Avalanche",
+        "Dazzling Gleam"
+      ],
+      "slot2": [
+        "Blizzard",
+        "Aurora Veil"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Slick Spoon",
+        "Wise Glasses",
+        "Drive Lens"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 90,
+      "durability": 36,
+      "cc": 62,
+      "mobility": 56,
+      "objectives": 84,
+      "teamfight": 89
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Hindrance",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 98,
+    "pokedexNumber": 40,
+    "slug": "wigglytuff",
+    "name": "Wigglytuff",
+    "displayName": "Wigglytuff",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/wigglytuff.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/wigglytuff.webp",
+    "role": "Supporter",
+    "range": "Melee",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "B",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Double Slap",
+        "Dazzling Gleam"
+      ],
+      "slot2": [
+        "Rollout",
+        "Sing"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Focus Band",
+        "Resonant Guard",
+        "Muscle Band"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 44,
+      "durability": 80,
+      "cc": 90,
+      "mobility": 60,
+      "objectives": 52,
+      "teamfight": 98
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Hindrance",
+      "Shield",
+      "Disengage"
+    ],
+    "strongTraits": [
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 58,
+    "pokedexNumber": 52,
+    "slug": "meowth",
+    "name": "Meowth",
+    "displayName": "Meowth",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/meowth.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/meowth.webp",
+    "role": "Speedster",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Pay Day",
+        "Fury Swipes"
+      ],
+      "slot2": [
+        "Feint Attack",
+        "Assurance"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Razor Claw",
+        "Accel Bracer"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 96,
+      "durability": 46,
+      "cc": 50,
+      "mobility": 98,
+      "objectives": 86,
+      "teamfight": 70
+    },
+    "traits": [
+      "Burst damage",
+      "Objective Secure",
+      "Mobility",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 72,
+    "pokedexNumber": 54,
+    "slug": "psyduck",
+    "name": "Psyduck",
+    "displayName": "Psyduck",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/psyduck.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/psyduck.webp",
+    "role": "Supporter",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "S",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Surf",
+        "Bubble Beam"
+      ],
+      "slot2": [
+        "Disable",
+        "Psychic"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Resonant Guard",
+        "Buddy Barrier",
+        "Exp Share"
+      ],
+      "battleItem": "Potion"
+    },
+    "stats": {
+      "attack": 47,
+      "durability": 66,
+      "cc": 98,
+      "mobility": 60,
+      "objectives": 59,
+      "teamfight": 98
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Ranged Poke",
+      "Objective Secure",
+      "Hindrance",
+      "Disengage"
+    ],
+    "strongTraits": [
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 54,
+    "pokedexNumber": 68,
+    "slug": "machamp",
+    "name": "Machamp",
+    "displayName": "Machamp",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/machamp.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/machamp.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Close Combat",
+        "Cross Chop"
+      ],
+      "slot2": [
+        "Dynamic Punch",
+        "Submission"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Razor Claw",
+        "Attack Weight",
+        "Accel Bracer"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 80,
+      "durability": 76,
+      "cc": 72,
+      "mobility": 66,
+      "objectives": 74,
+      "teamfight": 81
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Sustained fighting",
+      "Objective Secure",
+      "Hindrance",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 75,
+    "pokedexNumber": 78,
+    "slug": "rapidash",
+    "name": "Rapidash",
+    "displayName": "Rapidash",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/rapidash.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/rapidash.webp",
+    "role": "Speedster",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "B+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Dazzling Gleam",
+        "Fairy Wind"
+      ],
+      "slot2": [
+        "Smart Strike",
+        "Agility"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Wise Glasses",
+        "Shell Bell",
+        "Sp. Atk Specs"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 98,
+      "durability": 38,
+      "cc": 50,
+      "mobility": 90,
+      "objectives": 88,
+      "teamfight": 76
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 82,
+    "pokedexNumber": 80,
+    "slug": "slowbro",
+    "name": "Slowbro",
+    "displayName": "Slowbro",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/slowbro.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/slowbro.webp",
+    "role": "Defender",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Scald",
+        "Surf"
+      ],
+      "slot2": [
+        "Amnesia",
+        "Telekinesis"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Exp Share",
+        "Resonant Guard",
+        "Focus Band"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 50,
+      "durability": 97,
+      "cc": 98,
+      "mobility": 52,
+      "objectives": 60,
+      "teamfight": 98
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Sustained fighting",
+      "Hindrance",
+      "Frontline durability",
+      "Recovery",
+      "Shield",
+      "Disengage"
+    ],
+    "strongTraits": [
+      "Teamfight initiation",
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 25,
+    "pokedexNumber": 85,
+    "slug": "dodrio",
+    "name": "Dodrio",
+    "displayName": "Dodrio",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/dodrio.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/dodrio.webp",
+    "role": "Speedster",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Expert",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Tri Attack",
+        "Drill Peck"
+      ],
+      "slot2": [
+        "Agility",
+        "Jump Kick"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Razor Claw",
+        "Charging Charm"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 90,
+      "durability": 52,
+      "cc": 54,
+      "mobility": 98,
+      "objectives": 78,
+      "teamfight": 70
+    },
+    "traits": [
+      "Ally protection",
+      "Burst damage",
+      "Objective Secure",
+      "Mobility",
+      "Hindrance",
+      "Shield",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 37,
+    "pokedexNumber": 94,
+    "slug": "gengar",
+    "name": "Gengar",
+    "displayName": "Gengar",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/gengar.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/gengar.webp",
+    "role": "Speedster",
+    "range": "Melee",
+    "damageType": "Special",
+    "difficulty": "Expert",
+    "tier": "A",
+    "routes": [
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Shadow Ball",
+        "Sludge Bomb"
+      ],
+      "slot2": [
+        "Dream Eater",
+        "Hex"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Wise Glasses",
+        "Drive Lens",
+        "Choice Specs"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 92,
+      "durability": 46,
+      "cc": 60,
+      "mobility": 98,
+      "objectives": 80,
+      "teamfight": 73
+    },
+    "traits": [
+      "Burst damage",
+      "Objective Secure",
+      "Mobility",
+      "Hindrance",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 67,
+    "pokedexNumber": 122,
+    "slug": "mr-mime",
+    "name": "Mr.Mime",
+    "displayName": "Mr. Mime",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/mr-mime.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/mr-mime.webp",
+    "role": "Supporter",
+    "range": "Melee",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "B+",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Confusion",
+        "Psychic"
+      ],
+      "slot2": [
+        "Barrier",
+        "Power Swap"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Resonant Guard",
+        "Focus Band",
+        "Exp Share"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 44,
+      "durability": 74,
+      "cc": 93,
+      "mobility": 60,
+      "objectives": 52,
+      "teamfight": 98
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Hindrance",
+      "Disengage"
+    ],
+    "strongTraits": [
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 79,
+    "pokedexNumber": 123,
+    "slug": "scyther",
+    "name": "Scyther",
+    "displayName": "Scyther",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/scyther.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/scyther.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Dual Wingbeat"
+      ],
+      "slot2": [
+        "Double Hit",
+        "Swords Dance"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Accel Bracer",
+        "Attack Weight",
+        "Energy Amplifier"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 84,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 80,
+      "objectives": 82,
+      "teamfight": 82
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 42,
+    "pokedexNumber": 130,
+    "slug": "gyarados",
+    "name": "Gyarados",
+    "displayName": "Gyarados",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/gyarados.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/gyarados.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "B+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Dragon Breath",
+        "Aqua Tail"
+      ],
+      "slot2": [
+        "Waterfall",
+        "Bounce"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Accel Bracer",
+        "Energy Amplifier"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 78,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 87,
+      "objectives": 72,
+      "teamfight": 76
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Sustained fighting",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 43,
+    "pokedexNumber": 130,
+    "slug": "mega-gyarados",
+    "name": "Mega-Gyarados",
+    "displayName": "Mega Gyarados",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/mega-gyarados.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/mega-gyarados.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Dragon Breath"
+      ],
+      "slot2": [
+        "Waterfall"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Gyaradosite",
+        "Attack Weight",
+        "Accel Bracer"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 80,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 80,
+      "objectives": 74,
+      "teamfight": 78
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 48,
+    "pokedexNumber": 131,
+    "slug": "lapras",
+    "name": "Lapras",
+    "displayName": "Lapras",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/lapras.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/lapras.webp",
+    "role": "Defender",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "C",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Water Pulse",
+        "Perish Song"
+      ],
+      "slot2": [
+        "Bubble Beam",
+        "Ice Beam"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Slick Spoon",
+        "Curse Incense",
+        "Sp. Atk Specs"
+      ],
+      "battleItem": "X Speed"
+    },
+    "stats": {
+      "attack": 54,
+      "durability": 86,
+      "cc": 82,
+      "mobility": 59,
+      "objectives": 64,
+      "teamfight": 96
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Ranged Poke",
+      "Mobility",
+      "Hindrance",
+      "Frontline durability"
+    ],
+    "strongTraits": [
+      "Teamfight initiation",
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 96,
+    "pokedexNumber": 134,
+    "slug": "vaporeon",
+    "name": "Vaporeon",
+    "displayName": "Vaporeon",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/vaporeon.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/vaporeon.webp",
+    "role": "Defender",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "S",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Hydro Pump",
+        "Muddy Water"
+      ],
+      "slot2": [
+        "Aqua Ring",
+        "Flip Turn"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Resonant Guard",
+        "Curse Incense",
+        "Buddy Barrier"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 57,
+      "durability": 91,
+      "cc": 82,
+      "mobility": 59,
+      "objectives": 67,
+      "teamfight": 97
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Sustained fighting",
+      "Ranged Poke",
+      "Mobility",
+      "Hindrance",
+      "Frontline durability",
+      "Recovery"
+    ],
+    "strongTraits": [
+      "Teamfight initiation",
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 47,
+    "pokedexNumber": 135,
+    "slug": "jolteon",
+    "name": "Jolteon",
+    "displayName": "Jolteon",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/jolteon.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/jolteon.webp",
+    "role": "Speedster",
+    "range": "Melee",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "TBD",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Pin Missile"
+      ],
+      "slot2": [
+        "Volt Switch"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Sp. Atk Specs",
+        "Energy Amplifier",
+        "Wise Glasses"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 90,
+      "durability": 46,
+      "cc": 50,
+      "mobility": 98,
+      "objectives": 78,
+      "teamfight": 68
+    },
+    "traits": [
+      "Burst damage",
+      "Objective Secure",
+      "Mobility",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 34,
+    "pokedexNumber": 136,
+    "slug": "flareon",
+    "name": "Flareon",
+    "displayName": "Flareon",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/flareon.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/flareon.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "TBD",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Fire Blast"
+      ],
+      "slot2": [
+        "Flare Blitz"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Razor Claw",
+        "Weakness Policy"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 82,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 80,
+      "objectives": 76,
+      "teamfight": 84
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 83,
+    "pokedexNumber": 143,
+    "slug": "snorlax",
+    "name": "Snorlax",
+    "displayName": "Snorlax",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/snorlax.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/snorlax.webp",
+    "role": "Defender",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Novice",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Heavy Slam",
+        "Flail"
+      ],
+      "slot2": [
+        "Block",
+        "Yawn"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Exp Share",
+        "Resonant Guard",
+        "Buddy Barrier"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 50,
+      "durability": 98,
+      "cc": 98,
+      "mobility": 66,
+      "objectives": 60,
+      "teamfight": 92
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Sustained fighting",
+      "Mobility",
+      "Hindrance",
+      "Frontline durability",
+      "Recovery",
+      "Disengage"
+    ],
+    "strongTraits": [
+      "Teamfight initiation",
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 5,
+    "pokedexNumber": 144,
+    "slug": "articuno",
+    "name": "Articuno",
+    "displayName": "Articuno",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/articuno.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/articuno.webp",
+    "role": "Defender",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Blizzard"
+      ],
+      "slot2": [
+        "Ice Beam"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Resonant Guard",
+        "Vanguard Bell",
+        "Curse Incense"
+      ],
+      "battleItem": "X Speed"
+    },
+    "stats": {
+      "attack": 58,
+      "durability": 86,
+      "cc": 82,
+      "mobility": 52,
+      "objectives": 68,
+      "teamfight": 98
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Ranged Poke",
+      "Hindrance",
+      "Frontline durability"
+    ],
+    "strongTraits": [
+      "Teamfight initiation",
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 101,
+    "pokedexNumber": 145,
+    "slug": "zapdos",
+    "name": "Zapdos",
+    "displayName": "Zapdos",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/zapdos.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/zapdos.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "S",
+    "routes": [
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Thunderbolt"
+      ],
+      "slot2": [
+        "Zap Cannon"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Energy Amplifier",
+        "Drive Lens",
+        "Wise Glasses"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 97,
+      "durability": 36,
+      "cc": 52,
+      "mobility": 56,
+      "objectives": 95,
+      "teamfight": 91
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 65,
+    "pokedexNumber": 146,
+    "slug": "moltres",
+    "name": "Moltres",
+    "displayName": "Moltres",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/moltres.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/moltres.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "S",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Sky Attack"
+      ],
+      "slot2": [
+        "Heat Wave"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Sp. Atk Specs",
+        "Curse Incense",
+        "Focus Band"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 89,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 80,
+      "objectives": 83,
+      "teamfight": 93
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 27,
+    "pokedexNumber": 149,
+    "slug": "dragonite",
+    "name": "Dragonite",
+    "displayName": "Dragonite",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/dragonite.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/dragonite.webp",
+    "role": "All-Rounder",
+    "range": "Ranged",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "C",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Dragon Dance",
+        "Extreme Speed"
+      ],
+      "slot2": [
+        "Hyper Beam",
+        "Outrage"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Muscle Band",
+        "Scope Lens",
+        "Razor Claw"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 80,
+      "durability": 68,
+      "cc": 72,
+      "mobility": 83,
+      "objectives": 74,
+      "teamfight": 83
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Hindrance",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 61,
+    "pokedexNumber": 150,
+    "slug": "mewtwox",
+    "name": "MewtwoX",
+    "displayName": "Mega Mewtwo X",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/mewtwox.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/mewtwox.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Novice",
+    "tier": "B+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Future Sight",
+        "Psystrike"
+      ],
+      "slot2": [
+        "Recover",
+        "Teleport"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Mewtwonite X",
+        "Attack Weight",
+        "Weakness Policy"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 86,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 73,
+      "objectives": 80,
+      "teamfight": 80
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 62,
+    "pokedexNumber": 150,
+    "slug": "mewtwoy",
+    "name": "MewtwoY",
+    "displayName": "Mega Mewtwo Y",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/mewtwoy.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/mewtwoy.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "A",
+    "routes": [
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Future Sight",
+        "Psystrike"
+      ],
+      "slot2": [
+        "Recover",
+        "Teleport"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Mewtwonite Y",
+        "Muscle Band",
+        "Rapid Fire Scarf"
+      ],
+      "battleItem": "X Attack"
+    },
+    "stats": {
+      "attack": 94,
+      "durability": 36,
+      "cc": 52,
+      "mobility": 63,
+      "objectives": 88,
+      "teamfight": 80
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 60,
+    "pokedexNumber": 151,
+    "slug": "mew",
+    "name": "Mew",
+    "displayName": "Mew",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/mew.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/mew.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Expert",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Solar Beam",
+        "Surf"
+      ],
+      "slot2": [
+        "Light Screen",
+        "Agility"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Choice Specs",
+        "Wise Glasses",
+        "Drive Lens"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 92,
+      "durability": 36,
+      "cc": 62,
+      "mobility": 63,
+      "objectives": 90,
+      "teamfight": 87
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Hindrance",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 56,
+    "pokedexNumber": 154,
+    "slug": "meganium",
+    "name": "Meganium",
+    "displayName": "Meganium",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/meganium.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/meganium.webp",
+    "role": "Supporter",
+    "range": "Melee",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Grass Knot"
+      ],
+      "slot2": [
+        "Petal Blizzard"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Buddy Barrier",
+        "Sp. Atk Specs",
+        "Resonant Guard"
+      ],
+      "battleItem": "X Speed"
+    },
+    "stats": {
+      "attack": 42,
+      "durability": 79,
+      "cc": 84,
+      "mobility": 60,
+      "objectives": 50,
+      "teamfight": 91
+    },
+    "traits": [
+      "Ally protection",
+      "Sustained fighting",
+      "Hindrance",
+      "Recovery",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 92,
+    "pokedexNumber": 157,
+    "slug": "typhlosion",
+    "name": "Typhlosion",
+    "displayName": "Typhlosion",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/typhlosion.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/typhlosion.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Eruption"
+      ],
+      "slot2": [
+        "Flame Wheel"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Sp. Atk Specs",
+        "Wise Glasses",
+        "Slick Spoon"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 88,
+      "durability": 36,
+      "cc": 52,
+      "mobility": 70,
+      "objectives": 82,
+      "teamfight": 80
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 33,
+    "pokedexNumber": 160,
+    "slug": "feraligatr",
+    "name": "Feraligatr",
+    "displayName": "Feraligatr",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/feraligatr.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/feraligatr.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "S",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Crunch"
+      ],
+      "slot2": [
+        "Waterfall"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Razor Claw",
+        "Attack Weight",
+        "Accel Bracer"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 83,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 80,
+      "objectives": 77,
+      "teamfight": 81
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 6,
+    "pokedexNumber": 184,
+    "slug": "azumarill",
+    "name": "Azumarill",
+    "displayName": "Azumarill",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/azumarill.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/azumarill.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Novice",
+    "tier": "D",
+    "routes": [
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Play Rough",
+        "Water Pulse"
+      ],
+      "slot2": [
+        "Whirlpool",
+        "Aqua Tail"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Scope Lens",
+        "Accel Bracer"
+      ],
+      "battleItem": "X Speed"
+    },
+    "stats": {
+      "attack": 84,
+      "durability": 82,
+      "cc": 66,
+      "mobility": 73,
+      "objectives": 82,
+      "teamfight": 88
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Hindrance",
+      "Frontline durability",
+      "Shield",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 31,
+    "pokedexNumber": 196,
+    "slug": "espeon",
+    "name": "Espeon",
+    "displayName": "Espeon",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/espeon.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/espeon.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "A+",
+    "routes": [
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Psyshock",
+        "Stored Power"
+      ],
+      "slot2": [
+        "Psybeam",
+        "Future Sight"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Slick Spoon",
+        "Wise Glasses",
+        "Drive Lens"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 94,
+      "durability": 36,
+      "cc": 52,
+      "mobility": 59,
+      "objectives": 88,
+      "teamfight": 80
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 94,
+    "pokedexNumber": 197,
+    "slug": "umbreon",
+    "name": "Umbreon",
+    "displayName": "Umbreon",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/umbreon.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/umbreon.webp",
+    "role": "Defender",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Novice",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Mean Look",
+        "Foul Play"
+      ],
+      "slot2": [
+        "Wish",
+        "Snarl"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Resonant Guard",
+        "Focus Band",
+        "Buddy Barrier"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 52,
+      "durability": 98,
+      "cc": 98,
+      "mobility": 59,
+      "objectives": 62,
+      "teamfight": 93
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Sustained fighting",
+      "Mobility",
+      "Hindrance",
+      "Frontline durability",
+      "Recovery"
+    ],
+    "strongTraits": [
+      "Teamfight initiation",
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 78,
+    "pokedexNumber": 212,
+    "slug": "scizor",
+    "name": "Scizor",
+    "displayName": "Scizor",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/scizor.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/scizor.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "B",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Bullet Punch"
+      ],
+      "slot2": [
+        "Double Hit",
+        "Swords Dance"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Accel Bracer",
+        "Attack Weight",
+        "Energy Amplifier"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 80,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 80,
+      "objectives": 78,
+      "teamfight": 76
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 9,
+    "pokedexNumber": 242,
+    "slug": "blissey",
+    "name": "Blissey",
+    "displayName": "Blissey",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/blissey.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/blissey.webp",
+    "role": "Supporter",
+    "range": "Melee",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Egg Bomb",
+        "Helping Hand"
+      ],
+      "slot2": [
+        "Soft-Boiled",
+        "Safeguard"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Exp Share",
+        "Buddy Barrier",
+        "Energy Amplifier"
+      ],
+      "battleItem": "X Speed"
+    },
+    "stats": {
+      "attack": 42,
+      "durability": 85,
+      "cc": 78,
+      "mobility": 60,
+      "objectives": 50,
+      "teamfight": 92
+    },
+    "traits": [
+      "Ally protection",
+      "Sustained fighting",
+      "Hindrance",
+      "Recovery",
+      "Shield",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 85,
+    "pokedexNumber": 245,
+    "slug": "suicune",
+    "name": "Suicune",
+    "displayName": "Suicune",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/suicune.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/suicune.webp",
+    "role": "All-Rounder",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Whirlpool",
+        "Surf"
+      ],
+      "slot2": [
+        "Ice Beam",
+        "Icy Wind"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Drive Lens",
+        "Shell Bell",
+        "Energy Amplifier"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 86,
+      "durability": 68,
+      "cc": 84,
+      "mobility": 66,
+      "objectives": 80,
+      "teamfight": 98
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Ranged Poke",
+      "Objective Secure",
+      "Hindrance"
+    ],
+    "strongTraits": [
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 93,
+    "pokedexNumber": 248,
+    "slug": "tyranitar",
+    "name": "Tyranitar",
+    "displayName": "Tyranitar",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/tyranitar.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/tyranitar.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "C",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Dark Pulse",
+        "Stone Edge"
+      ],
+      "slot2": [
+        "Ancient Power",
+        "Sand Tomb"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Muscle Band",
+        "Focus Band"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 82,
+      "durability": 76,
+      "cc": 72,
+      "mobility": 73,
+      "objectives": 76,
+      "teamfight": 87
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Hindrance",
+      "Frontline durability"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 44,
+    "pokedexNumber": 250,
+    "slug": "ho-oh",
+    "name": "Ho-Oh",
+    "displayName": "Ho-Oh",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/ho-oh.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/ho-oh.webp",
+    "role": "Defender",
+    "range": "Ranged",
+    "damageType": "Physical",
+    "difficulty": "Novice",
+    "tier": "B",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Sacred Fire",
+        "Fire Spin"
+      ],
+      "slot2": [
+        "Flamethrower",
+        "Sky Attack"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Resonant Guard",
+        "Curse Bangle",
+        "Exp Share"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 48,
+      "durability": 86,
+      "cc": 82,
+      "mobility": 66,
+      "objectives": 58,
+      "teamfight": 84
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Mobility",
+      "Hindrance",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": [
+      "Teamfight initiation",
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 8,
+    "pokedexNumber": 257,
+    "slug": "blaziken",
+    "name": "Blaziken",
+    "displayName": "Blaziken",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/blaziken.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/blaziken.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Expert",
+    "tier": "A+",
+    "routes": [
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Fire Punch",
+        "Overheat"
+      ],
+      "slot2": [
+        "Focus Blast",
+        "Blaze Kick"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Aeos Cookie",
+        "Weakness Policy"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 84,
+      "durability": 76,
+      "cc": 72,
+      "mobility": 80,
+      "objectives": 78,
+      "teamfight": 89
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Hindrance",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 36,
+    "pokedexNumber": 282,
+    "slug": "gardevoir",
+    "name": "Gardevoir",
+    "displayName": "Gardevoir",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/gardevoir.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/gardevoir.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "B",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Psychic",
+        "Moonblast"
+      ],
+      "slot2": [
+        "Psyshock",
+        "Future Sight"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Drive Lens",
+        "Wise Glasses",
+        "Choice Specs"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 88,
+      "durability": 36,
+      "cc": 62,
+      "mobility": 63,
+      "objectives": 82,
+      "teamfight": 85
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Hindrance",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 77,
+    "pokedexNumber": 302,
+    "slug": "sableye",
+    "name": "Sableye",
+    "displayName": "Sableye",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/sableye.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/sableye.webp",
+    "role": "Supporter",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "B+",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Knock Off",
+        "Shadow Sneak"
+      ],
+      "slot2": [
+        "Feint Attack",
+        "Confuse Ray"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Float Stone",
+        "Resonant Guard",
+        "Exp Share"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 44,
+      "durability": 74,
+      "cc": 96,
+      "mobility": 67,
+      "objectives": 52,
+      "teamfight": 98
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Mobility",
+      "Hindrance",
+      "Disengage"
+    ],
+    "strongTraits": [
+      "Teamfight initiation",
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 1,
+    "pokedexNumber": 359,
+    "slug": "absol",
+    "name": "Absol",
+    "displayName": "Absol",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/absol.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/absol.webp",
+    "role": "Speedster",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Expert",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Night Slash",
+        "Pursuit"
+      ],
+      "slot2": [
+        "Psycho Cut",
+        "Sucker Punch"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Razor Claw",
+        "Scope Lens",
+        "Accel Bracer"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 94,
+      "durability": 52,
+      "cc": 54,
+      "mobility": 98,
+      "objectives": 86,
+      "teamfight": 74
+    },
+    "traits": [
+      "Ally protection",
+      "Burst damage",
+      "Objective Secure",
+      "Mobility",
+      "Hindrance",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 59,
+    "pokedexNumber": 376,
+    "slug": "metagross",
+    "name": "Metagross",
+    "displayName": "Metagross",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/metagross.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/metagross.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "B+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Meteor Mash",
+        "Gyro Ball"
+      ],
+      "slot2": [
+        "Zen Headbutt",
+        "Magnet Rise"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Accel Bracer",
+        "Weakness Policy"
+      ],
+      "battleItem": "X Speed"
+    },
+    "stats": {
+      "attack": 78,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 87,
+      "objectives": 72,
+      "teamfight": 76
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Sustained fighting",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 49,
+    "pokedexNumber": 380,
+    "slug": "latias",
+    "name": "Latias",
+    "displayName": "Latias",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/latias.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/latias.webp",
+    "role": "Supporter",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Mist Ball",
+        "Dragon Cheer"
+      ],
+      "slot2": [
+        "Dragon Pulse",
+        "Dragon Breath"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Shell Bell",
+        "Curse Incense",
+        "Drive Lens"
+      ],
+      "battleItem": "Potion"
+    },
+    "stats": {
+      "attack": 48,
+      "durability": 66,
+      "cc": 74,
+      "mobility": 60,
+      "objectives": 60,
+      "teamfight": 96
+    },
+    "traits": [
+      "Ally protection",
+      "Ranged Poke",
+      "Objective Secure",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 50,
+    "pokedexNumber": 381,
+    "slug": "latios",
+    "name": "Latios",
+    "displayName": "Latios",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/latios.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/latios.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "B+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Luster Purge",
+        "Telekinesis"
+      ],
+      "slot2": [
+        "Dragon Pulse",
+        "Draco Meteor"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Slick Spoon",
+        "Wise Glasses",
+        "Drive Lens"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 86,
+      "durability": 36,
+      "cc": 52,
+      "mobility": 63,
+      "objectives": 80,
+      "teamfight": 78
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 30,
+    "pokedexNumber": 395,
+    "slug": "empoleon",
+    "name": "Empoleon",
+    "displayName": "Empoleon",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/empoleon.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/empoleon.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Hydro Cannon",
+        "Whirlpool"
+      ],
+      "slot2": [
+        "Metal Claw",
+        "Aqua Jet"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Sp. Atk Specs",
+        "Curse Incense",
+        "Wise Glasses"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 80,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 94,
+      "objectives": 74,
+      "teamfight": 78
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 35,
+    "pokedexNumber": 445,
+    "slug": "garchomp",
+    "name": "Garchomp",
+    "displayName": "Garchomp",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/garchomp.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/garchomp.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Dig",
+        "Dragon Rush"
+      ],
+      "slot2": [
+        "Earthquake",
+        "Dragon Claw"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Scope Lens",
+        "Choice Scarf",
+        "Rapid Fire Scarf"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 84,
+      "durability": 76,
+      "cc": 69,
+      "mobility": 80,
+      "objectives": 78,
+      "teamfight": 86
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Hindrance",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 52,
+    "pokedexNumber": 448,
+    "slug": "lucario",
+    "name": "Lucario",
+    "displayName": "Lucario",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/lucario.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/lucario.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Expert",
+    "tier": "B+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Extreme Speed",
+        "Power-Up Punch"
+      ],
+      "slot2": [
+        "Bone Rush",
+        "Close Combat"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Weakness Policy",
+        "Razor Claw"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 78,
+      "durability": 82,
+      "cc": 66,
+      "mobility": 87,
+      "objectives": 72,
+      "teamfight": 80
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Sustained fighting",
+      "Mobility",
+      "Hindrance",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 53,
+    "pokedexNumber": 448,
+    "slug": "mega-lucario",
+    "name": "Mega-Lucario",
+    "displayName": "Mega Lucario",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/mega-lucario.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/mega-lucario.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Expert",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Power-Up Punch"
+      ],
+      "slot2": [
+        "Close Combat"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Lucarionite",
+        "Attack Weight",
+        "Weakness Policy"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 80,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 73,
+      "objectives": 74,
+      "teamfight": 78
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 51,
+    "pokedexNumber": 470,
+    "slug": "leafeon",
+    "name": "Leafeon",
+    "displayName": "Leafeon",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/leafeon.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/leafeon.webp",
+    "role": "Speedster",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Razor Leaf",
+        "Solar Blade"
+      ],
+      "slot2": [
+        "Aerial Ace",
+        "Leaf Blade"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Razor Claw",
+        "Energy Amplifier",
+        "Attack Weight"
+      ],
+      "battleItem": "X Attack"
+    },
+    "stats": {
+      "attack": 92,
+      "durability": 46,
+      "cc": 50,
+      "mobility": 98,
+      "objectives": 84,
+      "teamfight": 66
+    },
+    "traits": [
+      "Burst damage",
+      "Objective Secure",
+      "Mobility",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 38,
+    "pokedexNumber": 471,
+    "slug": "glaceon",
+    "name": "Glaceon",
+    "displayName": "Glaceon",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/glaceon.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/glaceon.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "B+",
+    "routes": [
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Icicle Spear",
+        "Icy Wind"
+      ],
+      "slot2": [
+        "Ice Shard",
+        "Freeze Dry"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Wise Glasses",
+        "Curse Incense",
+        "Slick Spoon"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 90,
+      "durability": 36,
+      "cc": 52,
+      "mobility": 63,
+      "objectives": 86,
+      "teamfight": 78
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 55,
+    "pokedexNumber": 473,
+    "slug": "mamoswine",
+    "name": "Mamoswine",
+    "displayName": "Mamoswine",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/mamoswine.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/mamoswine.webp",
+    "role": "Defender",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Icicle Crash",
+        "Ice Fang"
+      ],
+      "slot2": [
+        "High Horsepower",
+        "Earthquake"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Focus Band",
+        "Resonant Guard",
+        "Exp Share"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 54,
+      "durability": 94,
+      "cc": 98,
+      "mobility": 73,
+      "objectives": 64,
+      "teamfight": 98
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Mobility",
+      "Hindrance",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": [
+      "Teamfight initiation",
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 69,
+    "pokedexNumber": 484,
+    "slug": "palkia",
+    "name": "Palkia",
+    "displayName": "Palkia",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/palkia.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/palkia.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "TBD",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Aura Sphere"
+      ],
+      "slot2": [
+        "Dragon Claw"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Sp. Atk Specs",
+        "Wise Glasses",
+        "Drive Lens"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 82,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 80,
+      "objectives": 76,
+      "teamfight": 84
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 21,
+    "pokedexNumber": 491,
+    "slug": "darkrai",
+    "name": "Darkrai",
+    "displayName": "Darkrai",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/darkrai.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/darkrai.webp",
+    "role": "Speedster",
+    "range": "Melee",
+    "damageType": "Special",
+    "difficulty": "Expert",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Dark Void",
+        "Shadow Claw"
+      ],
+      "slot2": [
+        "Nasty Plot",
+        "Dark Pulse"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Slick Spoon",
+        "Drive Lens",
+        "Wise Glasses"
+      ],
+      "battleItem": "Potion"
+    },
+    "stats": {
+      "attack": 98,
+      "durability": 46,
+      "cc": 50,
+      "mobility": 97,
+      "objectives": 88,
+      "teamfight": 74
+    },
+    "traits": [
+      "Burst damage",
+      "Objective Secure",
+      "Mobility"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 20,
+    "pokedexNumber": 558,
+    "slug": "crustle",
+    "name": "Crustle",
+    "displayName": "Crustle",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/crustle.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/crustle.webp",
+    "role": "Defender",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Rock Tomb",
+        "Shell Smash"
+      ],
+      "slot2": [
+        "Stealth Rock",
+        "X-Scissor"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Resonant Guard",
+        "Focus Band",
+        "Exp Share"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 52,
+      "durability": 98,
+      "cc": 98,
+      "mobility": 52,
+      "objectives": 62,
+      "teamfight": 98
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Hindrance",
+      "Frontline durability",
+      "Shield",
+      "Disengage"
+    ],
+    "strongTraits": [
+      "Teamfight initiation",
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 103,
+    "pokedexNumber": 571,
+    "slug": "zoroark",
+    "name": "Zoroark",
+    "displayName": "Zoroark",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/zoroark.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/zoroark.webp",
+    "role": "Speedster",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Expert",
+    "tier": "B+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Shadow Claw",
+        "Cut"
+      ],
+      "slot2": [
+        "Night Slash",
+        "Feint Attack"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Weakness Policy",
+        "Accel Bracer"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 90,
+      "durability": 46,
+      "cc": 50,
+      "mobility": 98,
+      "objectives": 78,
+      "teamfight": 68
+    },
+    "traits": [
+      "Burst damage",
+      "Objective Secure",
+      "Mobility",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 12,
+    "pokedexNumber": 609,
+    "slug": "chandelure",
+    "name": "Chandelure",
+    "displayName": "Chandelure",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/chandelure.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/chandelure.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "C",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Flamethrower",
+        "Overheat"
+      ],
+      "slot2": [
+        "Poltergeist",
+        "Imprison"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Slick Spoon",
+        "Curse Incense",
+        "Drive Lens"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 92,
+      "durability": 36,
+      "cc": 62,
+      "mobility": 56,
+      "objectives": 86,
+      "teamfight": 93
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Hindrance"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 76,
+    "pokedexNumber": 643,
+    "slug": "reshiram",
+    "name": "Reshiram",
+    "displayName": "Reshiram",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/reshiram.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/reshiram.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "TBD",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Blue Flare"
+      ],
+      "slot2": [
+        "Dragon Dance"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Slick Spoon",
+        "Drive Lens",
+        "Energy Amplifier"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 90,
+      "durability": 36,
+      "cc": 52,
+      "mobility": 70,
+      "objectives": 84,
+      "teamfight": 86
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 23,
+    "pokedexNumber": 655,
+    "slug": "delphox",
+    "name": "Delphox",
+    "displayName": "Delphox",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/delphox.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/delphox.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "C",
+    "routes": [
+      "Jungle",
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Fire Blast",
+        "Mystical Fire"
+      ],
+      "slot2": [
+        "Fire Spin",
+        "Flame Charge"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Energy Amplifier",
+        "Drive Lens",
+        "Shell Bell"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 90,
+      "durability": 41,
+      "cc": 52,
+      "mobility": 63,
+      "objectives": 90,
+      "teamfight": 86
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 41,
+    "pokedexNumber": 658,
+    "slug": "greninja",
+    "name": "Greninja",
+    "displayName": "Greninja",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/greninja.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/greninja.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Physical",
+    "difficulty": "Expert",
+    "tier": "A+",
+    "routes": [
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Water Shuriken",
+        "Surf"
+      ],
+      "slot2": [
+        "Double Team",
+        "Smokescreen"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Muscle Band",
+        "Scope Lens",
+        "Charging Charm"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 88,
+      "durability": 36,
+      "cc": 56,
+      "mobility": 70,
+      "objectives": 88,
+      "teamfight": 80
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Hindrance",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 87,
+    "pokedexNumber": 663,
+    "slug": "talonflame",
+    "name": "Talonflame",
+    "displayName": "Talonflame",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/talonflame.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/talonflame.webp",
+    "role": "Speedster",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "B+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Flame Charge",
+        "Aerial Ace"
+      ],
+      "slot2": [
+        "Fly",
+        "Brave Bird"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Razor Claw",
+        "Charging Charm"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 88,
+      "durability": 46,
+      "cc": 50,
+      "mobility": 98,
+      "objectives": 76,
+      "teamfight": 64
+    },
+    "traits": [
+      "Burst damage",
+      "Objective Secure",
+      "Mobility",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 2,
+    "pokedexNumber": 681,
+    "slug": "aegislash",
+    "name": "Aegislash",
+    "displayName": "Aegislash",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/aegislash.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/aegislash.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Expert",
+    "tier": "B",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Sacred Sword",
+        "Shadow Claw"
+      ],
+      "slot2": [
+        "Wide Guard",
+        "Iron Head"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Weakness Policy",
+        "Charging Charm"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 82,
+      "durability": 87,
+      "cc": 62,
+      "mobility": 80,
+      "objectives": 82,
+      "teamfight": 88
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Shield",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 86,
+    "pokedexNumber": 700,
+    "slug": "sylveon",
+    "name": "Sylveon",
+    "displayName": "Sylveon",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/sylveon.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/sylveon.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "B",
+    "routes": [
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Mystical Fire",
+        "Hyper Voice"
+      ],
+      "slot2": [
+        "Draining Kiss",
+        "Calm Mind"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Curse Incense",
+        "Shell Bell",
+        "Drive Lens"
+      ],
+      "battleItem": "X Speed"
+    },
+    "stats": {
+      "attack": 90,
+      "durability": 41,
+      "cc": 52,
+      "mobility": 63,
+      "objectives": 86,
+      "teamfight": 78
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 39,
+    "pokedexNumber": 706,
+    "slug": "goodra",
+    "name": "Goodra",
+    "displayName": "Goodra",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/goodra.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/goodra.webp",
+    "role": "Defender",
+    "range": "Melee",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "F",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Muddy Water",
+        "Dragon Pulse"
+      ],
+      "slot2": [
+        "Power Whip",
+        "Acid Spray"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Slick Spoon",
+        "Muscle Band",
+        "Resonant Guard"
+      ],
+      "battleItem": "X Speed"
+    },
+    "stats": {
+      "attack": 54,
+      "durability": 94,
+      "cc": 98,
+      "mobility": 52,
+      "objectives": 64,
+      "teamfight": 98
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Hindrance",
+      "Frontline durability"
+    ],
+    "strongTraits": [
+      "Teamfight initiation",
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 90,
+    "pokedexNumber": 709,
+    "slug": "trevenant",
+    "name": "Trevenant",
+    "displayName": "Trevenant",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/trevenant.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/trevenant.webp",
+    "role": "Defender",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "B+",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Wood Hammer",
+        "Curse"
+      ],
+      "slot2": [
+        "Horn Leech",
+        "Pain Split"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Focus Band",
+        "Resonant Guard",
+        "Exp Share"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 50,
+      "durability": 94,
+      "cc": 98,
+      "mobility": 66,
+      "objectives": 64,
+      "teamfight": 93
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Objective Secure",
+      "Mobility",
+      "Hindrance",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": [
+      "Teamfight initiation",
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 99,
+    "pokedexNumber": 717,
+    "slug": "yveltal",
+    "name": "Yveltal",
+    "displayName": "Yveltal",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/yveltal.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/yveltal.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "TBD",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Oblivion Wing"
+      ],
+      "slot2": [
+        "Dark Pulse"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Drive Lens",
+        "Slick Spoon",
+        "Wise Glasses"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 92,
+      "durability": 36,
+      "cc": 52,
+      "mobility": 56,
+      "objectives": 86,
+      "teamfight": 90
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 45,
+    "pokedexNumber": 720,
+    "slug": "hoopa",
+    "name": "Hoopa",
+    "displayName": "Hoopa",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/hoopa.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/hoopa.webp",
+    "role": "Supporter",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Expert",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Phantom Force",
+        "Shadow Ball"
+      ],
+      "slot2": [
+        "Hyperspace Hole",
+        "Trick"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Resonant Guard",
+        "Muscle Band",
+        "Exp Share"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 42,
+      "durability": 66,
+      "cc": 90,
+      "mobility": 67,
+      "objectives": 50,
+      "teamfight": 94
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Mobility",
+      "Hindrance",
+      "Disengage"
+    ],
+    "strongTraits": [
+      "Teamfight initiation",
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 22,
+    "pokedexNumber": 724,
+    "slug": "decidueye",
+    "name": "Decidueye",
+    "displayName": "Decidueye",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/decidueye.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/decidueye.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Razor Leaf",
+        "Spirit Shackle"
+      ],
+      "slot2": [
+        "Leaf Storm",
+        "Shadow Sneak"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Muscle Band",
+        "Accel Bracer",
+        "Attack Weight"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 92,
+      "durability": 36,
+      "cc": 52,
+      "mobility": 56,
+      "objectives": 88,
+      "teamfight": 80
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 91,
+    "pokedexNumber": 763,
+    "slug": "tsareena",
+    "name": "Tsareena",
+    "displayName": "Tsareena",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/tsareena.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/tsareena.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Expert",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Triple Axel",
+        "Stomp"
+      ],
+      "slot2": [
+        "Trop Kick",
+        "Grassy Glide"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Razor Claw",
+        "Weakness Policy"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 86,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 94,
+      "objectives": 84,
+      "teamfight": 86
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 18,
+    "pokedexNumber": 764,
+    "slug": "comfey",
+    "name": "Comfey",
+    "displayName": "Comfey",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/comfey.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/comfey.webp",
+    "role": "Supporter",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "C",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Floral Healing",
+        "Sweet Kiss"
+      ],
+      "slot2": [
+        "Magical Leaf",
+        "Grass Knot"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Buddy Barrier",
+        "Resonant Guard",
+        "Exp Share"
+      ],
+      "battleItem": "Slow Smoke"
+    },
+    "stats": {
+      "attack": 44,
+      "durability": 71,
+      "cc": 90,
+      "mobility": 60,
+      "objectives": 52,
+      "teamfight": 98
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Ranged Poke",
+      "Hindrance",
+      "Recovery",
+      "Disengage"
+    ],
+    "strongTraits": [
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 63,
+    "pokedexNumber": 778,
+    "slug": "mimikyu",
+    "name": "Mimikyu",
+    "displayName": "Mimikyu",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/mimikyu.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/mimikyu.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Play Rough",
+        "Shadow Claw"
+      ],
+      "slot2": [
+        "Shadow Sneak",
+        "Trick Room"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Razor Claw",
+        "Muscle Band",
+        "Attack Weight"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 84,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 80,
+      "objectives": 82,
+      "teamfight": 82
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 24,
+    "pokedexNumber": 781,
+    "slug": "dhelmise",
+    "name": "Dhelmise",
+    "displayName": "Dhelmise",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/dhelmise.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/dhelmise.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "B",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Power Whip",
+        "Whirlpool"
+      ],
+      "slot2": [
+        "Anchor Shot",
+        "Heavy Slam"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Resonant Guard",
+        "Float Stone"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 88,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 73,
+      "objectives": 86,
+      "teamfight": 92
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 84,
+    "pokedexNumber": 791,
+    "slug": "solgaleo",
+    "name": "Solgaleo",
+    "displayName": "Solgaleo",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/solgaleo.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/solgaleo.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "TBD",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Iron Head"
+      ],
+      "slot2": [
+        "Psyshock"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Razor Claw",
+        "Muscle Band"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 82,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 80,
+      "objectives": 80,
+      "teamfight": 80
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 10,
+    "pokedexNumber": 794,
+    "slug": "buzzwole",
+    "name": "Buzzwole",
+    "displayName": "Buzzwole",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/buzzwole.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/buzzwole.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Lunge",
+        "Smack Down"
+      ],
+      "slot2": [
+        "Leech Life",
+        "Superpower"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Weakness Policy",
+        "Focus Band"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 88,
+      "durability": 76,
+      "cc": 72,
+      "mobility": 66,
+      "objectives": 86,
+      "teamfight": 93
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Hindrance",
+      "Frontline durability"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 102,
+    "pokedexNumber": 807,
+    "slug": "zeraora",
+    "name": "Zeraora",
+    "displayName": "Zeraora",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/zeraora.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/zeraora.webp",
+    "role": "Speedster",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "B+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Volt Switch",
+        "Spark"
+      ],
+      "slot2": [
+        "Discharge",
+        "Wild Charge"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Weakness Policy",
+        "Razor Claw",
+        "Accel Bracer"
+      ],
+      "battleItem": "X Attack"
+    },
+    "stats": {
+      "attack": 92,
+      "durability": 46,
+      "cc": 54,
+      "mobility": 98,
+      "objectives": 84,
+      "teamfight": 68
+    },
+    "traits": [
+      "Burst damage",
+      "Objective Secure",
+      "Mobility",
+      "Hindrance",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 16,
+    "pokedexNumber": 815,
+    "slug": "cinderace",
+    "name": "Cinderace",
+    "displayName": "Cinderace",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/cinderace.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/cinderace.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Physical",
+    "difficulty": "Novice",
+    "tier": "B+",
+    "routes": [
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Pyro Ball",
+        "Blaze Kick"
+      ],
+      "slot2": [
+        "Flame Charge",
+        "Feint"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Scope Lens",
+        "Muscle Band",
+        "Rapid Fire Scarf"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 90,
+      "durability": 36,
+      "cc": 52,
+      "mobility": 70,
+      "objectives": 84,
+      "teamfight": 74
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 46,
+    "pokedexNumber": 818,
+    "slug": "inteleon",
+    "name": "Inteleon",
+    "displayName": "Inteleon",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/inteleon.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/inteleon.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Fell Stinger",
+        "Acrobatics"
+      ],
+      "slot2": [
+        "Snipe Shot",
+        "Liquidation"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Choice Specs",
+        "Wise Glasses",
+        "Drive Lens"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 88,
+      "durability": 36,
+      "cc": 55,
+      "mobility": 70,
+      "objectives": 86,
+      "teamfight": 76
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 40,
+    "pokedexNumber": 820,
+    "slug": "greedent",
+    "name": "Greedent",
+    "displayName": "Greedent",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/greedent.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/greedent.webp",
+    "role": "Defender",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Expert",
+    "tier": "D",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Bullet Seed",
+        "Belch"
+      ],
+      "slot2": [
+        "Stuff Cheeks",
+        "Covet"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Weakness Policy",
+        "Focus Band"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 50,
+      "durability": 98,
+      "cc": 92,
+      "mobility": 59,
+      "objectives": 60,
+      "teamfight": 95
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Ally protection",
+      "Mobility",
+      "Hindrance",
+      "Frontline durability",
+      "Shield",
+      "Disengage"
+    ],
+    "strongTraits": [
+      "Teamfight initiation",
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 29,
+    "pokedexNumber": 830,
+    "slug": "eldegoss",
+    "name": "Eldegoss",
+    "displayName": "Eldegoss",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/eldegoss.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/eldegoss.webp",
+    "role": "Supporter",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "A+",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Pollen Puff",
+        "Leaf Tornado"
+      ],
+      "slot2": [
+        "Cotton Guard",
+        "Cotton Spore"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Buddy Barrier",
+        "Resonant Guard",
+        "Muscle Band"
+      ],
+      "battleItem": "X Speed"
+    },
+    "stats": {
+      "attack": 46,
+      "durability": 71,
+      "cc": 74,
+      "mobility": 60,
+      "objectives": 54,
+      "teamfight": 96
+    },
+    "traits": [
+      "Ally protection",
+      "Ranged Poke",
+      "Recovery",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 19,
+    "pokedexNumber": 845,
+    "slug": "cramorant",
+    "name": "Cramorant",
+    "displayName": "Cramorant",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/cramorant.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/cramorant.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Expert",
+    "tier": "C",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Surf",
+        "Dive"
+      ],
+      "slot2": [
+        "Hurricane",
+        "Air Slash"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Energy Amplifier",
+        "Drive Lens",
+        "Shell Bell"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 88,
+      "durability": 36,
+      "cc": 65,
+      "mobility": 63,
+      "objectives": 82,
+      "teamfight": 85
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Hindrance",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 89,
+    "pokedexNumber": 849,
+    "slug": "toxtricity",
+    "name": "Toxtricity",
+    "displayName": "Toxtricity",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/toxtricity.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/toxtricity.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "TBD",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Shift Gear"
+      ],
+      "slot2": [
+        "Overdrive"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Muscle Band",
+        "Rapid Fire Scarf",
+        "Wise Glasses"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 90,
+      "durability": 36,
+      "cc": 52,
+      "mobility": 56,
+      "objectives": 88,
+      "teamfight": 82
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 80,
+    "pokedexNumber": 865,
+    "slug": "sirfetchd",
+    "name": "Sirfetchd",
+    "displayName": "Sirfetch'd",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/sirfetchd.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/sirfetchd.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Expert",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Fury Cutter",
+        "Leaf Blade"
+      ],
+      "slot2": [
+        "Brutal Swing",
+        "Detect"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Scope Lens",
+        "Razor Claw"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 80,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 80,
+      "objectives": 74,
+      "teamfight": 78
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 3,
+    "pokedexNumber": 869,
+    "slug": "alcremie",
+    "name": "Alcremie",
+    "displayName": "Alcremie",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/alcremie.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/alcremie.webp",
+    "role": "Supporter",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Decorate",
+        "Recover"
+      ],
+      "slot2": [
+        "Dazzling Gleam",
+        "Sweet Scent"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Exp Share",
+        "Buddy Barrier",
+        "Wise Glasses"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 42,
+      "durability": 71,
+      "cc": 90,
+      "mobility": 60,
+      "objectives": 50,
+      "teamfight": 91
+    },
+    "traits": [
+      "Ally protection",
+      "Hindrance",
+      "Recovery",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 32,
+    "pokedexNumber": 870,
+    "slug": "falinks",
+    "name": "Falinks",
+    "displayName": "Falinks",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/falinks.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/falinks.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Expert",
+    "tier": "C",
+    "routes": [
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Megahorn",
+        "Iron Head"
+      ],
+      "slot2": [
+        "No Retreat",
+        "Beat Up"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Accel Bracer",
+        "Weakness Policy"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 78,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 94,
+      "objectives": 72,
+      "teamfight": 76
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Sustained fighting",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 66,
+    "pokedexNumber": 877,
+    "slug": "morpeko",
+    "name": "Morpeko",
+    "displayName": "Morpeko",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/morpeko.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/morpeko.webp",
+    "role": "Speedster",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "TBD",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Spark"
+      ],
+      "slot2": [
+        "Assurance"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Razor Claw",
+        "Weakness Policy"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 92,
+      "durability": 46,
+      "cc": 50,
+      "mobility": 98,
+      "objectives": 82,
+      "teamfight": 64
+    },
+    "traits": [
+      "Burst damage",
+      "Objective Secure",
+      "Mobility",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 28,
+    "pokedexNumber": 884,
+    "slug": "duraludon",
+    "name": "Duraludon",
+    "displayName": "Duraludon",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/duraludon.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/duraludon.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "B+",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Flash Cannon",
+        "Dragon Pulse"
+      ],
+      "slot2": [
+        "Dragon Tail",
+        "Stealth Rock"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Muscle Band",
+        "Scope Lens",
+        "Rapid Fire Scarf"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 88,
+      "durability": 42,
+      "cc": 74,
+      "mobility": 56,
+      "objectives": 82,
+      "teamfight": 95
+    },
+    "traits": [
+      "Ally protection",
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Hindrance",
+      "Shield",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": [
+      "Hindrance"
+    ]
+  },
+  {
+    "id": 26,
+    "pokedexNumber": 887,
+    "slug": "dragapult",
+    "name": "Dragapult",
+    "displayName": "Dragapult",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/dragapult.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/dragapult.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "B+",
+    "routes": [
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Dragon Breath",
+        "Shadow Ball"
+      ],
+      "slot2": [
+        "Dragon Dance",
+        "Phantom Force"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Muscle Band",
+        "Scope Lens",
+        "Razor Claw"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 84,
+      "durability": 36,
+      "cc": 52,
+      "mobility": 70,
+      "objectives": 84,
+      "teamfight": 74
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Disengage",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 100,
+    "pokedexNumber": 888,
+    "slug": "zacian",
+    "name": "Zacian",
+    "displayName": "Zacian",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/zacian.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/zacian.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Metal Claw",
+        "Sacred Sword"
+      ],
+      "slot2": [
+        "Agility",
+        "Play Rough"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Rusted Sword",
+        "Muscle Band",
+        "Rapid Fire Scarf"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 86,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 94,
+      "objectives": 84,
+      "teamfight": 86
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 95,
+    "pokedexNumber": 892,
+    "slug": "urshifu",
+    "name": "Urshifu",
+    "displayName": "Urshifu",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/urshifu.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/urshifu.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "B+",
+    "routes": [
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Wicked Blow",
+        "Surging Strikes"
+      ],
+      "slot2": [
+        "Throat Chop",
+        "Liquidation"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Muscle Band",
+        "Accel Bracer",
+        "Razor Claw"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 80,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 80,
+      "objectives": 78,
+      "teamfight": 76
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 57,
+    "pokedexNumber": 908,
+    "slug": "meowscarada",
+    "name": "Meowscarada",
+    "displayName": "Meowscarada",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/meowscarada.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/meowscarada.webp",
+    "role": "Speedster",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "C",
+    "routes": [
+      "Jungle",
+      "Upper Route",
+      "Lower Route"
+    ],
+    "moves": {
+      "slot1": [
+        "Flower Trick",
+        "Night Slash"
+      ],
+      "slot2": [
+        "Double Team",
+        "Trailblaze"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Razor Claw",
+        "Energy Amplifier",
+        "Accel Bracer"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 94,
+      "durability": 46,
+      "cc": 50,
+      "mobility": 98,
+      "objectives": 82,
+      "teamfight": 76
+    },
+    "traits": [
+      "Burst damage",
+      "Objective Secure",
+      "Mobility",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 81,
+    "pokedexNumber": 911,
+    "slug": "skeledirge",
+    "name": "Skeledirge",
+    "displayName": "Skeledirge",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/skeledirge.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/skeledirge.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "TBD",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Hyper Voice"
+      ],
+      "slot2": [
+        "Snarl"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Energy Amplifier",
+        "Slick Spoon",
+        "Drive Lens"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 88,
+      "durability": 36,
+      "cc": 52,
+      "mobility": 56,
+      "objectives": 82,
+      "teamfight": 82
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 73,
+    "pokedexNumber": 914,
+    "slug": "quaquaval",
+    "name": "Quaquaval",
+    "displayName": "Quaquaval",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/quaquaval.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/quaquaval.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "TBD",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Low Sweep"
+      ],
+      "slot2": [
+        "Liquidation"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Aeos Cookie",
+        "Weakness Policy"
+      ],
+      "battleItem": "Full Heal"
+    },
+    "stats": {
+      "attack": 78,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 80,
+      "objectives": 72,
+      "teamfight": 76
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Sustained fighting",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 70,
+    "pokedexNumber": 923,
+    "slug": "pawmot",
+    "name": "Pawmot",
+    "displayName": "Pawmot",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/pawmot.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/pawmot.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Thunder Punch",
+        "Supercell Slam"
+      ],
+      "slot2": [
+        "Volt Switch",
+        "Mach Punch"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Muscle Band",
+        "Razor Claw",
+        "Weakness Policy"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 90,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 80,
+      "objectives": 84,
+      "teamfight": 86
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 4,
+    "pokedexNumber": 936,
+    "slug": "armarouge",
+    "name": "Armarouge",
+    "displayName": "Armarouge",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/armarouge.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/armarouge.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Intermediate",
+    "tier": "B+",
+    "routes": [
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Fire Spin",
+        "Armor Cannon"
+      ],
+      "slot2": [
+        "Flame Charge",
+        "Psyshock"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Shell Bell",
+        "Curse Incense",
+        "Drive Lens"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 90,
+      "durability": 36,
+      "cc": 62,
+      "mobility": 63,
+      "objectives": 88,
+      "teamfight": 85
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Hindrance",
+      "Late-game scaling"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 11,
+    "pokedexNumber": 937,
+    "slug": "ceruledge",
+    "name": "Ceruledge",
+    "displayName": "Ceruledge",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/ceruledge.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/ceruledge.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Intermediate",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Bitter Blade",
+        "Psycho Cut"
+      ],
+      "slot2": [
+        "Phantom Force",
+        "Flame Charge"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Muscle Band",
+        "Razor Claw",
+        "Curse Bangle"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 86,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 94,
+      "objectives": 80,
+      "teamfight": 90
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Burst damage",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability",
+      "Disengage"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 88,
+    "pokedexNumber": 959,
+    "slug": "tinkaton",
+    "name": "Tinkaton",
+    "displayName": "Tinkaton",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/tinkaton.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/tinkaton.webp",
+    "role": "All-Rounder",
+    "range": "Melee",
+    "damageType": "Physical",
+    "difficulty": "Novice",
+    "tier": "B",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Gigaton Hammer",
+        "Smack Down"
+      ],
+      "slot2": [
+        "Ice Hammer",
+        "Thief"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Attack Weight",
+        "Float Stone",
+        "Charging Charm"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 80,
+      "durability": 76,
+      "cc": 62,
+      "mobility": 73,
+      "objectives": 78,
+      "teamfight": 76
+    },
+    "traits": [
+      "Teamfight initiation",
+      "Sustained fighting",
+      "Objective Secure",
+      "Mobility",
+      "Frontline durability"
+    ],
+    "strongTraits": []
+  },
+  {
+    "id": 64,
+    "pokedexNumber": 1008,
+    "slug": "miraidon",
+    "name": "Miraidon",
+    "displayName": "Miraidon",
+    "thumbnailUrl": "https://unite-db.com/img/pokemon/thumbnail/miraidon.webp",
+    "portraitUrl": "https://unite-db.com/img/pokemon/portrait/miraidon.webp",
+    "role": "Attacker",
+    "range": "Ranged",
+    "damageType": "Special",
+    "difficulty": "Novice",
+    "tier": "A",
+    "routes": [
+      "Upper Route",
+      "Lower Route",
+      "Jungle"
+    ],
+    "moves": {
+      "slot1": [
+        "Charge Beam",
+        "Electro Drift"
+      ],
+      "slot2": [
+        "Thunder",
+        "Parabolic Charge"
+      ]
+    },
+    "defaultBuild": {
+      "heldItems": [
+        "Curse Incense",
+        "Wise Glasses",
+        "Drive Lens"
+      ],
+      "battleItem": "Eject Button"
+    },
+    "stats": {
+      "attack": 88,
+      "durability": 41,
+      "cc": 58,
+      "mobility": 63,
+      "objectives": 82,
+      "teamfight": 80
+    },
+    "traits": [
+      "Burst damage",
+      "Ranged Poke",
+      "Objective Secure",
+      "Mobility",
+      "Recovery"
+    ],
+    "strongTraits": []
+  }
+]

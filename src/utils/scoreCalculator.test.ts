@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import {
+  applyRegielekiPush,
+  applyScoreEvent,
+  createInitialScoreMatch,
+  getLeftTeamAdvice,
+  isGoalUnlocked,
+  undoLastScoreEvent,
+} from './scoreCalculator';
+
+describe('Rayquaza Map Score Calculator', () => {
+  it('locks T2 until T1 breaks and locks Home Base until either T2 breaks', () => {
+    let m = createInitialScoreMatch('Tim Ungu', 'Tim Oren');
+    expect(isGoalUnlocked(m.right, 'top-t1')).toBe(true);
+    expect(isGoalUnlocked(m.right, 'top-t2')).toBe(false);
+    expect(isGoalUnlocked(m.right, 'bot-t2')).toBe(false);
+    expect(isGoalUnlocked(m.right, 'base')).toBe(false);
+
+    // Break Top T1 (80)
+    m = applyScoreEvent(m, { scoringTeam: 'left', targetGoalId: 'top-t1', aeosEnergy: 50 });
+    m = applyScoreEvent(m, { scoringTeam: 'left', targetGoalId: 'top-t1', aeosEnergy: 30 });
+    expect(m.right.goals['top-t1'].broken).toBe(true);
+    expect(isGoalUnlocked(m.right, 'top-t2')).toBe(true);
+    expect(isGoalUnlocked(m.right, 'bot-t2')).toBe(false);
+    expect(isGoalUnlocked(m.right, 'base')).toBe(false);
+
+    // Break Top T2 (100) -> unlocks Home Base
+    m = applyScoreEvent(m, { scoringTeam: 'left', targetGoalId: 'top-t2', aeosEnergy: 50 });
+    m = applyScoreEvent(m, { scoringTeam: 'left', targetGoalId: 'top-t2', aeosEnergy: 50 });
+    expect(m.right.goals['top-t2'].broken).toBe(true);
+    expect(isGoalUnlocked(m.right, 'base')).toBe(true);
+  });
+  it('calculates overcap and breaks T1 (80) correctly', () => {
+    let m = createInitialScoreMatch('Tim Ungu', 'Tim Oren');
+    m = applyScoreEvent(m, { scoringTeam: 'left', targetGoalId: 'top-t1', aeosEnergy: 50 });
+    expect(m.left.totalScore).toBe(50);
+    expect(m.right.goals['top-t1'].remainingHp).toBe(30);
+    expect(m.right.goals['top-t1'].broken).toBe(false);
+
+    m = applyScoreEvent(m, { scoringTeam: 'left', targetGoalId: 'top-t1', aeosEnergy: 45 });
+    expect(m.left.totalScore).toBe(95);
+    expect(m.right.goals['top-t1'].broken).toBe(true);
+    expect(m.right.goals['top-t1'].overcapTotal).toBe(15);
+  });
+
+  it('handles 2x Final Stretch, Regieleki push, Undo, and Left/Purple team advice', () => {
+    let m = createInitialScoreMatch('Tim Ungu', 'Tim Oren');
+    m = applyRegielekiPush(m, 'left');
+    expect(m.left.totalScore).toBe(20);
+
+    m = { ...m, isFinalStretch: true };
+    m = applyScoreEvent(m, { scoringTeam: 'right', targetGoalId: 'top-t1', aeosEnergy: 50 });
+    expect(m.right.totalScore).toBe(100);
+    expect(m.left.goals['top-t1'].overcapTotal).toBe(20);
+
+    const advice = getLeftTeamAdvice(m);
+    expect(advice.status).toBe('trailing');
+    expect(advice.diff).toBe(-80);
+    expect(advice.headline).toContain('Tim Ungu');
+
+    m = undoLastScoreEvent(m);
+    expect(m.right.totalScore).toBe(0);
+    expect(m.left.goals['top-t1'].broken).toBe(false);
+  });
+});

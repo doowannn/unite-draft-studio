@@ -1,0 +1,166 @@
+import seedRivals from '../data/rivalTeams.json';
+import { POKEMON_BY_SLUG } from '../data/pokemonCatalog';
+import type { SavedDraft } from '../types/draft';
+import type { RivalTeam } from '../types/rival';
+import type { ScoreMatchState } from '../types/score';
+import type { TeamAnalysis } from './analyzer';
+import { createInitialScoreMatch, getLeftTeamAdvice } from './scoreCalculator';
+
+const KEYS = {
+  RIVALS: 'uds_rival_teams_v3',
+  DRAFTS: 'uds_saved_drafts_v1',
+  SCORE: 'uds_score_match_v2',
+};
+
+export function getSeedRivalTeams(): RivalTeam[] {
+  return JSON.parse(JSON.stringify(seedRivals)) as RivalTeam[];
+}
+
+function normalizeRivalTeam(t: RivalTeam): RivalTeam {
+  return {
+    ...t,
+    targetBans: Array.isArray(t.targetBans) ? t.targetBans : [],
+    firstPickBans: Array.isArray(t.firstPickBans) ? t.firstPickBans : [],
+    secondPickBans: Array.isArray(t.secondPickBans) ? t.secondPickBans : [],
+  };
+}
+
+export function loadRivalTeams(): RivalTeam[] {
+  try {
+    const raw = localStorage.getItem(KEYS.RIVALS);
+    if (!raw) {
+      const seeded = getSeedRivalTeams().map(normalizeRivalTeam);
+      localStorage.setItem(KEYS.RIVALS, JSON.stringify(seeded));
+      return seeded;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0
+      ? (parsed as RivalTeam[]).map(normalizeRivalTeam)
+      : getSeedRivalTeams().map(normalizeRivalTeam);
+  } catch {
+    return getSeedRivalTeams().map(normalizeRivalTeam);
+  }
+}
+
+export function saveRivalTeams(teams: RivalTeam[]): void {
+  localStorage.setItem(KEYS.RIVALS, JSON.stringify(teams));
+}
+
+export function loadSavedDrafts(): SavedDraft[] {
+  try {
+    const raw = localStorage.getItem(KEYS.DRAFTS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as SavedDraft[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveSavedDrafts(drafts: SavedDraft[]): void {
+  localStorage.setItem(KEYS.DRAFTS, JSON.stringify(drafts));
+}
+
+export function loadScoreMatch(): ScoreMatchState {
+  try {
+    const raw = localStorage.getItem(KEYS.SCORE);
+    if (!raw) return createInitialScoreMatch('Tim Ungu', 'Tim Oren');
+    return JSON.parse(raw) as ScoreMatchState;
+  } catch {
+    return createInitialScoreMatch('Tim Ungu', 'Tim Oren');
+  }
+}
+
+export function saveScoreMatch(match: ScoreMatchState): void {
+  localStorage.setItem(KEYS.SCORE, JSON.stringify(match));
+}
+
+export function downloadJsonFile(filename: string, data: unknown): void {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+const pName = (slug: string | null) => (slug ? POKEMON_BY_SLUG[slug]?.displayName || slug : '-');
+
+export function formatDraftForDiscord(params: {
+  draftName: string;
+  setName: string;
+  leftTeamName: string;
+  rightTeamName: string;
+  leftBans: (string | null)[];
+  rightBans: (string | null)[];
+  leftPicks: (string | null)[];
+  rightPicks: (string | null)[];
+  leftAnalysis: TeamAnalysis;
+  rightAnalysis: TeamAnalysis;
+}): string {
+  const {
+    draftName,
+    setName,
+    leftTeamName,
+    rightTeamName,
+    leftBans,
+    rightBans,
+    leftPicks,
+    rightPicks,
+    leftAnalysis,
+    rightAnalysis,
+  } = params;
+
+  return [
+    `**[DRAFT] ${draftName || 'Simulasi Draft Pokemon UNITE'} (${setName})**`,
+    '',
+    `**${leftTeamName} (Ungu / First Pick)** — Skor ${leftAnalysis.overallScore}/100 (${leftAnalysis.ratingLabel})`,
+    `- Bans: ${leftBans.map(pName).join(', ')}`,
+    `- Picks: ${leftPicks.map(pName).join(', ')}`,
+    `- Style: ${leftAnalysis.meleeCount} Melee / ${leftAnalysis.rangedCount} Ranged | ${leftAnalysis.physicalCount} Physical / ${leftAnalysis.specialCount} Special`,
+    '',
+    `**${rightTeamName} (Oren / Second Pick)** — Skor ${rightAnalysis.overallScore}/100 (${rightAnalysis.ratingLabel})`,
+    `- Bans: ${rightBans.map(pName).join(', ')}`,
+    `- Picks: ${rightPicks.map(pName).join(', ')}`,
+    `- Style: ${rightAnalysis.meleeCount} Melee / ${rightAnalysis.rangedCount} Ranged | ${rightAnalysis.physicalCount} Physical / ${rightAnalysis.specialCount} Special`,
+  ].join('\n');
+}
+
+export function formatRivalForDiscord(team: RivalTeam): string {
+  const playerLines = team.players.map((pl) => {
+    const mb = pl.priorityPicks.mustBan.map(pName).join(', ') || '-';
+    const pr = pl.priorityPicks.primary.map(pName).join(', ') || '-';
+    const cf = pl.priorityPicks.comfort.map(pName).join(', ') || '-';
+    return `  ${pl.slotNumber}. **${pl.ign || `Player ${pl.slotNumber}`}** (${pl.role}) | Must Ban: ${mb} | Priority: ${pr} | Comfort: ${cf}`;
+  });
+
+  return [
+    `**[SCOUTING] ${team.name} [${team.tag}]** (${team.stage} | Threat: ${team.threatLevel})`,
+    `**Target Bans (First Pick / Ungu):** ${team.firstPickBans.map(pName).join(', ') || '-'}`,
+    `**Target Bans (Second Pick / Oren):** ${team.secondPickBans.map(pName).join(', ') || '-'}`,
+    '',
+    `**5 Player & Priority Pick:**`,
+    ...playerLines,
+    '',
+    `**Draft Habits:**\n${team.draftHabits || '-'}`,
+    `**In-Game Habits:**\n${team.inGameHabits || '-'}`,
+    `**First Pick Plan:** ${team.firstPickPlan || '-'}`,
+    `**Second Pick Plan:** ${team.secondPickPlan || '-'}`,
+    `**Counter Plan:** ${team.counterPlan || '-'}`,
+  ].join('\n');
+}
+
+export function formatScoreForDiscord(match: ScoreMatchState): string {
+  const advice = getLeftTeamAdvice(match);
+  const leftBroken = Object.values(match.left.goals).filter((g) => g.broken).length;
+  const rightBroken = Object.values(match.right.goals).filter((g) => g.broken).length;
+
+  return [
+    `**[SCORE] Theia Sky Ruins (Map Rayquaza)**`,
+    `- **${match.left.name} (Ungu):** ${match.left.totalScore} pts (Goal lawan pecah: ${rightBroken}/4)`,
+    `- **${match.right.name} (Oren):** ${match.right.totalScore} pts (Goal lawan pecah: ${leftBroken}/4)`,
+    `- Final Stretch 2x: ${match.isFinalStretch ? 'AKTIF' : 'OFF'}`,
+    `- Saran ${match.left.name}: ${advice.headline} ${advice.detail}`,
+  ].join('\n');
+}
