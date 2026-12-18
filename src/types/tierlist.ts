@@ -1,8 +1,8 @@
-export type TierRank = 'SSS' | 'S' | 'A' | 'B' | 'C';
+export type TierRank = 'S+' | 'S' | 'A+' | 'A' | 'B' | 'C';
 
 export type CustomTierList = Record<TierRank, string[]>;
 
-export const TIER_ORDER: TierRank[] = ['SSS', 'S', 'A', 'B', 'C'];
+export const TIER_ORDER: TierRank[] = ['S+', 'S', 'A+', 'A', 'B', 'C'];
 
 export const TIER_META: Record<
   TierRank,
@@ -15,8 +15,8 @@ export const TIER_META: Record<
     banBonus: number;
   }
 > = {
-  SSS: {
-    label: 'SSS',
+  'S+': {
+    label: 'S+',
     subtitle: 'Must Pick / Auto Ban',
     badgeBg: 'bg-rose-600 text-white',
     rowBorder: 'border-rose-500/40',
@@ -28,16 +28,24 @@ export const TIER_META: Record<
     subtitle: 'Meta Top Priority',
     badgeBg: 'bg-orange-500 text-slate-950',
     rowBorder: 'border-orange-500/40',
-    pickBonus: 1.6,
-    banBonus: 2.0,
+    pickBonus: 1.7,
+    banBonus: 2.1,
+  },
+  'A+': {
+    label: 'A+',
+    subtitle: 'High Priority / Strong',
+    badgeBg: 'bg-amber-400 text-slate-950',
+    rowBorder: 'border-amber-400/40',
+    pickBonus: 1.2,
+    banBonus: 1.1,
   },
   A: {
     label: 'A',
-    subtitle: 'Strong / Situational',
-    badgeBg: 'bg-amber-400 text-slate-950',
-    rowBorder: 'border-amber-400/35',
-    pickBonus: 0.9,
-    banBonus: 0.6,
+    subtitle: 'Solid / Situational',
+    badgeBg: 'bg-yellow-300 text-slate-950',
+    rowBorder: 'border-yellow-400/30',
+    pickBonus: 0.8,
+    banBonus: 0.4,
   },
   B: {
     label: 'B',

@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
-import { GripVertical, Plus, RotateCcw, Search, X } from 'lucide-react';
+import { GripVertical, Plus, Search, X } from 'lucide-react';
 import { POKEMON_BY_SLUG, POKEMON_LIST, ROLE_META } from '../data/pokemonCatalog';
 import type { PokemonRole } from '../types/pokemon';
 import { TIER_META, TIER_ORDER, type CustomTierList, type TierRank } from '../types/tierlist';
-import { getDefaultTierList } from '../utils/storage';
 import { RoleIcon } from './BrandAssets';
 import { PokemonAvatar } from './PokemonAvatar';
 import { PokemonMultiPickerModal } from './PokemonMultiPickerModal';
@@ -23,7 +22,7 @@ const ROLES: (PokemonRole | 'All')[] = [
   'Supporter',
 ];
 
-export function TierListPage({ tierList, onChangeTierList, onNotify }: TierListPageProps) {
+export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<PokemonRole | 'All'>('All');
   const [pickerTier, setPickerTier] = useState<TierRank | null>(null);
@@ -61,8 +60,9 @@ export function TierListPage({ tierList, onChangeTierList, onNotify }: TierListP
     beforeSlug?: string
   ) => {
     const next: CustomTierList = {
-      SSS: tierList.SSS.filter((s) => s !== slug),
+      'S+': tierList['S+'].filter((s) => s !== slug),
       S: tierList.S.filter((s) => s !== slug),
+      'A+': tierList['A+'].filter((s) => s !== slug),
       A: tierList.A.filter((s) => s !== slug),
       B: tierList.B.filter((s) => s !== slug),
       C: tierList.C.filter((s) => s !== slug),
@@ -88,19 +88,14 @@ export function TierListPage({ tierList, onChangeTierList, onNotify }: TierListP
   const setTierSelection = (rank: TierRank, selectedSlugs: string[]) => {
     const selectedSet = new Set(selectedSlugs);
     const next: CustomTierList = {
-      SSS: rank === 'SSS' ? selectedSlugs : tierList.SSS.filter((s) => !selectedSet.has(s)),
+      'S+': rank === 'S+' ? selectedSlugs : tierList['S+'].filter((s) => !selectedSet.has(s)),
       S: rank === 'S' ? selectedSlugs : tierList.S.filter((s) => !selectedSet.has(s)),
+      'A+': rank === 'A+' ? selectedSlugs : tierList['A+'].filter((s) => !selectedSet.has(s)),
       A: rank === 'A' ? selectedSlugs : tierList.A.filter((s) => !selectedSet.has(s)),
       B: rank === 'B' ? selectedSlugs : tierList.B.filter((s) => !selectedSet.has(s)),
       C: rank === 'C' ? selectedSlugs : tierList.C.filter((s) => !selectedSet.has(s)),
     };
     onChangeTierList(next);
-  };
-
-  const handleResetDefault = () => {
-    onChangeTierList(getDefaultTierList());
-    setActiveSlug(null);
-    onNotify('Tier List dikembalikan ke default Unite-DB.');
   };
 
   const handleDragStart = (e: React.DragEvent, slug: string) => {
@@ -139,7 +134,7 @@ export function TierListPage({ tierList, onChangeTierList, onNotify }: TierListP
             Tier List Meta — Acuan Umum Saran Ban &amp; Pick
           </h1>
           <p className="text-xs text-slate-400">
-            Drag &amp; drop Pokémon antar baris tier (SSS, S, A, B, C) untuk mengubah tier atau urutan, atau klik Pokémon untuk pindah cepat.
+            Drag &amp; drop Pokémon antar baris tier (S+, S, A+, A, B, C) untuk mengubah tier atau urutan, atau klik Pokémon untuk pindah cepat.
           </p>
         </div>
 
@@ -172,14 +167,6 @@ export function TierListPage({ tierList, onChangeTierList, onNotify }: TierListP
               </button>
             ))}
           </div>
-
-          <button
-            type="button"
-            onClick={handleResetDefault}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" /> Reset Default
-          </button>
         </div>
       </div>
 

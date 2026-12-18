@@ -17,11 +17,12 @@ const KEYS = {
 };
 
 export function getDefaultTierList(): CustomTierList {
-  const tl: CustomTierList = { SSS: [], S: [], A: [], B: [], C: [] };
+  const tl: CustomTierList = { 'S+': [], S: [], 'A+': [], A: [], B: [], C: [] };
   for (const p of POKEMON_LIST) {
     const raw = String(p.tier || 'B').toUpperCase();
-    if (raw === 'S+' || raw === 'SSS' || raw === 'SS') tl.SSS.push(p.slug);
+    if (raw === 'S+' || raw === 'SSS' || raw === 'SS') tl['S+'].push(p.slug);
     else if (raw === 'S') tl.S.push(p.slug);
+    else if (raw === 'A+') tl['A+'].push(p.slug);
     else if (raw.startsWith('A')) tl.A.push(p.slug);
     else if (raw.startsWith('B')) tl.B.push(p.slug);
     else tl.C.push(p.slug);
@@ -29,12 +30,21 @@ export function getDefaultTierList(): CustomTierList {
   return tl;
 }
 
-export function normalizeTierList(raw: Partial<CustomTierList> | null | undefined): CustomTierList {
+export function normalizeTierList(
+  raw: (Partial<CustomTierList> & { SSS?: string[] }) | null | undefined
+): CustomTierList {
   if (!raw || typeof raw !== 'object') return getDefaultTierList();
   const seen = new Set<string>();
-  const out: CustomTierList = { SSS: [], S: [], A: [], B: [], C: [] };
+  const out: CustomTierList = { 'S+': [], S: [], 'A+': [], A: [], B: [], C: [] };
+
+  // Migrate legacy SSS -> S+ seamlessly
+  const sPlusSource = [
+    ...(Array.isArray(raw['S+']) ? raw['S+'] : []),
+    ...(Array.isArray(raw.SSS) ? raw.SSS : []),
+  ];
+
   for (const rank of TIER_ORDER) {
-    const arr = Array.isArray(raw[rank]) ? raw[rank] : [];
+    const arr = rank === 'S+' ? sPlusSource : Array.isArray(raw[rank]) ? raw[rank] : [];
     for (const slug of arr) {
       if (typeof slug === 'string' && POKEMON_BY_SLUG[slug] && !seen.has(slug)) {
         seen.add(slug);

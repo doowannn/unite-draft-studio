@@ -1180,7 +1180,7 @@ export function DraftBoard({
               <div className="mt-3">
                 {banHelperRecs.length === 0 ? (
                   <p className="text-xs text-slate-400 py-2">
-                    Belum ada rekomendasi Ban tersedia. Atur Target Ban di Notes Tim LCQ atau isi Tier SSS/S di menu <strong>Tier List</strong>.
+                    Belum ada rekomendasi Ban tersedia. Atur Target Ban di Notes Tim LCQ atau isi Tier S+/S di menu <strong>Tier List</strong>.
                   </p>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">

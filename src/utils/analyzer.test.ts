@@ -141,24 +141,26 @@ describe('analyzer & draft helper', () => {
     expect(recs.some((r) => r.pokemon.slug === 'slowbro' && r.tags.includes('my-pool'))).toBe(true);
 
     const bans = getBanHelperRecommendations(enemyRival, 'left', new Set(['pikachu']), 5, {
-      SSS: ['zacian'],
+      'S+': ['zacian'],
       S: ['mimikyu'],
+      'A+': [],
       A: [],
       B: [],
       C: [],
     });
     expect(bans[0].pokemon.slug).toBe('hoopa');
     expect(bans.some((b) => b.pokemon.slug === 'blissey')).toBe(true);
-    expect(bans.some((b) => b.pokemon.slug === 'zacian' && b.customTier === 'SSS')).toBe(true);
+    expect(bans.some((b) => b.pokemon.slug === 'zacian' && b.customTier === 'S+')).toBe(true);
 
-    // Even with NO enemy rival loaded, general Tier List SSS/S powers Ban Helper
+    // Even with NO enemy rival loaded, general Tier List S+/S/A+ powers Ban Helper
     const generalBans = getBanHelperRecommendations(null, 'left', new Set(), 5, {
-      SSS: ['zacian', 'miraidon'],
+      'S+': ['zacian', 'miraidon'],
       S: ['ho-oh'],
+      'A+': ['umbreon'],
       A: [],
       B: [],
       C: [],
     });
-    expect(generalBans.map((b) => b.pokemon.slug)).toEqual(['zacian', 'miraidon', 'ho-oh']);
+    expect(generalBans.map((b) => b.pokemon.slug)).toEqual(['zacian', 'miraidon', 'ho-oh', 'umbreon']);
   });
 });

@@ -612,7 +612,7 @@ export function getDraftHelperRecommendations(
     if (customTier) {
       const bonus = TIER_META[customTier].pickBonus;
       score += bonus;
-      if (customTier === 'SSS' || customTier === 'S') {
+      if (customTier === 'S+' || customTier === 'S' || customTier === 'A+') {
         reasons.push(`Tier List ${customTier} +${bonus.toFixed(1)}`);
         tags.add('tier-meta');
       }
@@ -695,13 +695,16 @@ export function getBanHelperRecommendations(
     }
   }
 
-  // General Ban reference from user's Custom Tier List (SSS & S)
+  // General Ban reference from user's Custom Tier List (S+, S, A+)
   if (tierList) {
-    for (const slug of tierList.SSS || []) {
-      addReason(slug, TIER_META.SSS.banBonus, 'Acuan Umum: Tier SSS', 'tier-meta');
+    for (const slug of tierList['S+'] || []) {
+      addReason(slug, TIER_META['S+'].banBonus, 'Acuan Umum: Tier S+', 'tier-meta');
     }
     for (const slug of tierList.S || []) {
       addReason(slug, TIER_META.S.banBonus, 'Acuan Umum: Tier S', 'tier-meta');
+    }
+    for (const slug of tierList['A+'] || []) {
+      addReason(slug, TIER_META['A+'].banBonus, 'Acuan Umum: Tier A+', 'tier-meta');
     }
   }
 
