@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { POKEMON_LIST } from '../data/pokemonCatalog';
 import { buildDraftOrder, createEmptySet, getFearlessLockedSlugs, getNextDraftTurn } from './draftOrder';
-import { analyzeMatchupAgainst, analyzeTeam, getDraftHelperRecommendations } from './analyzer';
+import {
+  analyzeMatchupAgainst,
+  analyzeTeam,
+  getBanHelperRecommendations,
+  getDraftHelperRecommendations,
+} from './analyzer';
+import type { RivalTeam } from '../types/rival';
 
 describe('pokemonCatalog ordering', () => {
   it('sorts all 103 Pokemon by National Pokedex number ascending', () => {
@@ -65,23 +71,77 @@ describe('analyzer & draft helper', () => {
     expect(balanced.routes.Jungle).toHaveLength(1);
     expect(balanced.routes['Upper Route'].length + balanced.routes['Lower Route'].length).toBe(4);
     expect(squishy.missingElements).toContain('Frontline durability');
+    expect(squishy.weaknesses[0].title).toBeTruthy();
+    expect(squishy.weaknesses[0].explanation.length).toBeGreaterThan(20);
+    expect(squishy.weaknesses[0].suggestion.length).toBeGreaterThan(10);
   });
 
-  it('produces matchup insights and draft helper recommendations', () => {
+  it('produces matchup insights and notes-driven pick & ban helper recommendations', () => {
     const diveEnemy = analyzeTeam(['zoroark', 'leafeon', 'dodrio', 'mimikyu', 'umbreon']);
     const insights = analyzeMatchupAgainst(diveEnemy);
     expect(insights.length).toBeGreaterThan(0);
 
+    const myTeam: RivalTeam = {
+      id: 'my-skj',
+      isMyTeam: true,
+      name: 'Singkong Keju',
+      tag: 'SKJ',
+      stage: 'LCQ',
+      threatLevel: 'High',
+      players: [
+        {
+          id: 'p1',
+          slotNumber: 1,
+          ign: 'SkjTank',
+          role: 'Defender',
+          priorityPicks: { mustBan: ['slowbro'], primary: ['ho-oh'], comfort: [] },
+          playerNotes: '',
+        },
+      ],
+      targetBans: [],
+      firstPickBans: [],
+      secondPickBans: [],
+      draftHabits: '',
+      inGameHabits: '',
+      firstPickPlan: '',
+      secondPickPlan: '',
+      counterPlan: '',
+      updatedAt: '',
+    };
+
+    const enemyRival: RivalTeam = {
+      ...myTeam,
+      id: 'bocchi',
+      isMyTeam: false,
+      name: 'Bocchi',
+      tag: 'BOC',
+      firstPickBans: ['hoopa', 'miraidon'],
+      players: [
+        {
+          id: 'b1',
+          slotNumber: 1,
+          ign: 'BocSupp',
+          role: 'Supporter',
+          priorityPicks: { mustBan: ['blissey'], primary: ['eldegoss'], comfort: [] },
+          playerNotes: '',
+        },
+      ],
+    };
+
     const recs = getDraftHelperRecommendations(
       ['pikachu', 'cinderace'],
-      ['zoroark', 'leafeon', 'dodrio', 'mimikyu', 'umbreon'],
-      new Set(['pikachu', 'cinderace', 'zoroark', 'leafeon', 'dodrio', 'mimikyu', 'umbreon']),
+      ['zoroark', 'leafeon'],
+      new Set(['pikachu', 'cinderace', 'zoroark', 'leafeon']),
       'All',
       'All',
-      5
+      5,
+      { myTeam, enemyRival, ourSide: 'left' }
     );
     expect(recs).toHaveLength(5);
-    // Should prioritize Defender/Supporter frontline/peel
-    expect(recs.some((r) => r.pokemon.role === 'Defender' || r.pokemon.role === 'Supporter')).toBe(true);
+    expect(recs.some((r) => r.pokemon.slug === 'slowbro' && r.tags.includes('my-pool'))).toBe(true);
+
+    const bans = getBanHelperRecommendations(enemyRival, 'left', new Set(['pikachu']), 5);
+    expect(bans[0].pokemon.slug).toBe('hoopa');
+    expect(bans.some((b) => b.pokemon.slug === 'blissey')).toBe(true);
   });
 });

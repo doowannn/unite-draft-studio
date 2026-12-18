@@ -7,6 +7,7 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
+  Star,
   Trash2,
   Upload,
   Users,
@@ -24,6 +25,8 @@ import { PokemonAvatar } from './PokemonAvatar';
 import { PokemonMultiPickerModal } from './PokemonMultiPickerModal';
 
 interface RivalNotesPageProps {
+  myTeam: RivalTeam;
+  onChangeMyTeam: (next: RivalTeam) => void;
   teams: RivalTeam[];
   savedDrafts: SavedDraft[];
   onChangeTeams: (next: RivalTeam[]) => void;
@@ -78,18 +81,23 @@ type PickerTarget =
   | { kind: 'player'; playerId: string; tier: 'mustBan' | 'primary' | 'comfort'; title: string };
 
 export function RivalNotesPage({
+  myTeam,
+  onChangeMyTeam,
   teams,
   savedDrafts,
   onChangeTeams,
   onOpenDraftInSimulator,
   onNotify,
 }: RivalNotesPageProps) {
-  const [selectedId, setSelectedId] = useState<string>(() => teams[0]?.id || '');
+  const [selectedId, setSelectedId] = useState<string>(() => myTeam.id);
   const [search, setSearch] = useState('');
   const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const selectedTeam = teams.find((t) => t.id === selectedId) || teams[0] || null;
+  const isMyTeamSelected = selectedId === myTeam.id;
+  const selectedTeam = isMyTeamSelected
+    ? myTeam
+    : teams.find((t) => t.id === selectedId) || teams[0] || myTeam;
 
   const filteredTeams = teams.filter((t) => {
     const q = search.trim().toLowerCase();
@@ -103,6 +111,10 @@ export function RivalNotesPage({
 
   const updateSelectedTeam = (updater: (team: RivalTeam) => RivalTeam) => {
     if (!selectedTeam) return;
+    if (selectedTeam.id === myTeam.id) {
+      onChangeMyTeam({ ...updater(myTeam), isMyTeam: true, updatedAt: new Date().toISOString() });
+      return;
+    }
     onChangeTeams(
       teams.map((t) =>
         t.id === selectedTeam.id
@@ -217,6 +229,34 @@ export function RivalNotesPage({
     <div className="max-w-[1520px] mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-[270px_1fr] gap-5 items-start">
       {/* Sidebar */}
       <aside className="rounded-xl border border-[#232836] bg-[#13161d] p-3.5 space-y-3">
+        {/* Pinned My Team: Singkong Keju */}
+        <div className="space-y-1.5 pb-3 border-b border-[#232836]">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-purple-400">
+            <Star className="w-3 h-3 fill-purple-400" /> Tim Saya (Dipakai Live Draft Helper)
+          </div>
+          <button
+            type="button"
+            onClick={() => setSelectedId(myTeam.id)}
+            className={`w-full text-left p-2.5 rounded-lg border transition cursor-pointer ${
+              selectedTeam?.id === myTeam.id
+                ? 'bg-purple-500/15 border-purple-400'
+                : 'bg-[#0c0e12] border-purple-500/35 hover:border-purple-400'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-display font-bold text-xs text-white truncate">
+                [{myTeam.tag}] {myTeam.name}
+              </span>
+              <span className="text-[10px] px-1.5 py-0.2 rounded bg-purple-600/30 text-purple-200 font-semibold">
+                MY TEAM
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-400 mt-0.5">
+              5 Player Pool & Strategi Tim
+            </div>
+          </button>
+        </div>
+
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 font-display font-bold text-sm text-white">
             <Users className="w-4 h-4 text-slate-400" /> Tim LCQ ({teams.length})
@@ -406,14 +446,16 @@ export function RivalNotesPage({
                 >
                   <Copy className="w-3.5 h-3.5" /> Salin
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteTeam(selectedTeam.id)}
-                  className="p-2 rounded-md bg-[#1a1f2b] hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-[#2a3142] cursor-pointer"
-                  title="Hapus tim"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {selectedTeam.id !== myTeam.id && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteTeam(selectedTeam.id)}
+                    className="p-2 rounded-md bg-[#1a1f2b] hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-[#2a3142] cursor-pointer"
+                    title="Hapus tim"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -560,12 +602,17 @@ export function RivalNotesPage({
                       {/* Column 2: Compact & Bigger Priority Pick Pool */}
                       <td className="py-3 px-3">
                         <div className="space-y-1.5">
-                          {(
-                            [
-                              { key: 'mustBan', short: 'BAN', full: 'Must Ban', color: 'text-red-400' },
-                              { key: 'primary', short: 'PRIO', full: 'Priority Pick', color: 'text-orange-400' },
-                              { key: 'comfort', short: 'FLEX', full: 'Comfort / Flex', color: 'text-slate-400' },
-                            ] as const
+                          {(selectedTeam.id === myTeam.id
+                            ? ([
+                                { key: 'mustBan', short: 'MAIN', full: 'Signature / Main Pick', color: 'text-purple-400' },
+                                { key: 'primary', short: 'PRIO', full: 'Priority Pick', color: 'text-orange-400' },
+                                { key: 'comfort', short: 'FLEX', full: 'Comfort / Flex', color: 'text-slate-400' },
+                              ] as const)
+                            : ([
+                                { key: 'mustBan', short: 'BAN', full: 'Must Ban', color: 'text-red-400' },
+                                { key: 'primary', short: 'PRIO', full: 'Priority Pick', color: 'text-orange-400' },
+                                { key: 'comfort', short: 'FLEX', full: 'Comfort / Flex', color: 'text-slate-400' },
+                              ] as const)
                           ).map(({ key, short, full, color }) => {
                             const list = pl.priorityPicks[key];
                             return (

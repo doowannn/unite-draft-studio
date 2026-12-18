@@ -58,7 +58,7 @@ export function createInitialGoals(): Record<GoalZoneId, GoalZoneState> {
   };
 }
 
-export function createInitialScoreMatch(leftName = 'Tim Ungu', rightName = 'Tim Oren'): ScoreMatchState {
+export function createInitialScoreMatch(leftName = 'Singkong Keju', rightName = 'Tim Oren'): ScoreMatchState {
   const makeTeam = (name: string): TeamScoreState => ({
     name,
     goals: createInitialGoals(),

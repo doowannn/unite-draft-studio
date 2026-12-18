@@ -32,10 +32,10 @@ export function Navbar({
           <UniteStudioLogo className="w-7 h-7 shrink-0" />
           <div className="leading-tight">
             <div className="font-display font-bold text-sm sm:text-base tracking-tight text-white">
-              Unite Draft Studio
+              Singkong Keju
             </div>
-            <div className="text-[11px] text-slate-400 hidden sm:block">
-              LCQ Tournament Desk
+            <div className="text-[11px] text-purple-300/90 hidden sm:block">
+              LCQ Draft & Scouting Studio
             </div>
           </div>
         </div>

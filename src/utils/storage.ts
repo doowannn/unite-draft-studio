@@ -1,3 +1,4 @@
+import seedMyTeam from '../data/myTeam.json';
 import seedRivals from '../data/rivalTeams.json';
 import { POKEMON_BY_SLUG } from '../data/pokemonCatalog';
 import type { SavedDraft } from '../types/draft';
@@ -7,10 +8,33 @@ import type { TeamAnalysis } from './analyzer';
 import { createInitialScoreMatch, getLeftTeamAdvice } from './scoreCalculator';
 
 const KEYS = {
+  MY_TEAM: 'uds_my_team_skj_v1',
   RIVALS: 'uds_rival_teams_v3',
   DRAFTS: 'uds_saved_drafts_v1',
   SCORE: 'uds_score_match_v2',
 };
+
+export function getSeedMyTeam(): RivalTeam {
+  return normalizeRivalTeam(JSON.parse(JSON.stringify(seedMyTeam)) as RivalTeam);
+}
+
+export function loadMyTeam(): RivalTeam {
+  try {
+    const raw = localStorage.getItem(KEYS.MY_TEAM);
+    if (!raw) {
+      const seeded = getSeedMyTeam();
+      localStorage.setItem(KEYS.MY_TEAM, JSON.stringify(seeded));
+      return seeded;
+    }
+    return normalizeRivalTeam(JSON.parse(raw) as RivalTeam);
+  } catch {
+    return getSeedMyTeam();
+  }
+}
+
+export function saveMyTeam(team: RivalTeam): void {
+  localStorage.setItem(KEYS.MY_TEAM, JSON.stringify(team));
+}
 
 export function getSeedRivalTeams(): RivalTeam[] {
   return JSON.parse(JSON.stringify(seedRivals)) as RivalTeam[];
@@ -64,10 +88,10 @@ export function saveSavedDrafts(drafts: SavedDraft[]): void {
 export function loadScoreMatch(): ScoreMatchState {
   try {
     const raw = localStorage.getItem(KEYS.SCORE);
-    if (!raw) return createInitialScoreMatch('Tim Ungu', 'Tim Oren');
+    if (!raw) return createInitialScoreMatch('Singkong Keju', 'Tim Oren');
     return JSON.parse(raw) as ScoreMatchState;
   } catch {
-    return createInitialScoreMatch('Tim Ungu', 'Tim Oren');
+    return createInitialScoreMatch('Singkong Keju', 'Tim Oren');
   }
 }
 

@@ -23,6 +23,7 @@ export interface RivalPlayer {
 
 export interface RivalTeam {
   id: string;
+  isMyTeam?: boolean;
   name: string;
   tag: string;
   stage: string;

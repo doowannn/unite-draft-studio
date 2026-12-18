@@ -3,6 +3,7 @@ import type { RivalTeam } from '../types/rival';
 import type { ScoreMatchState } from '../types/score';
 
 export interface CloudStudioState {
+  myTeam: RivalTeam;
   rivalTeams: RivalTeam[];
   savedDrafts: SavedDraft[];
   scoreMatch: ScoreMatchState;

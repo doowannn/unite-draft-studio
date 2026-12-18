@@ -1,5 +1,6 @@
 import { ALL_TRAITS, POKEMON_BY_SLUG, POKEMON_LIST } from '../data/pokemonCatalog';
 import type { PokemonData, PokemonRole, PokemonStats, PokemonTrait, RouteName } from '../types/pokemon';
+import type { RivalTeam } from '../types/rival';
 
 export interface RouteAssignment {
   'Upper Route': PokemonData[];
@@ -15,6 +16,12 @@ export interface TraitSummary {
   strongCount: number;
 }
 
+export interface WeaknessItem {
+  title: string;
+  explanation: string;
+  suggestion: string;
+}
+
 export interface TeamAnalysis {
   pokemon: PokemonData[];
   overallScore: number;
@@ -28,7 +35,7 @@ export interface TeamAnalysis {
   specialCount: number;
   traits: TraitSummary[];
   strengths: string[];
-  weaknesses: string[];
+  weaknesses: WeaknessItem[];
   missingElements: string[];
 }
 
@@ -43,6 +50,7 @@ export interface HelperRecommendation {
   pokemon: PokemonData;
   score: number;
   reasons: string[];
+  tags: ('my-pool' | 'deny' | 'target-ban' | 'comp-gap' | 'counter')[];
 }
 
 export function assignRoutes(team: PokemonData[]): RouteAssignment {
@@ -55,7 +63,6 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
 
   const remaining = [...team];
 
-  // 1. Pick best Jungle candidate
   const jungleScore = (p: PokemonData) => {
     let s = 0;
     if (p.routes.includes('Jungle')) s += 40;
@@ -69,8 +76,6 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
   const jungler = remaining.shift();
   if (jungler) result.Jungle.push(jungler);
 
-  // 2. Split remaining into Upper (max 2) and Lower (max 2)
-  // Aim to pair a Defender/Supporter with a Carry in each lane when possible
   const tanksAndSupps = remaining.filter((p) => p.role === 'Defender' || p.role === 'Supporter');
   const carries = remaining.filter((p) => p.role !== 'Defender' && p.role !== 'Supporter');
 
@@ -91,15 +96,10 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
     }
   };
 
-  // Interleave tanks/supports and carries so both lanes get balanced roles
   for (const p of tanksAndSupps) {
-    if (result['Upper Route'].length < 1) {
-      result['Upper Route'].push(p);
-    } else if (result['Lower Route'].length < 1) {
-      result['Lower Route'].push(p);
-    } else {
-      placeIntoLane(p);
-    }
+    if (result['Upper Route'].length < 1) result['Upper Route'].push(p);
+    else if (result['Lower Route'].length < 1) result['Lower Route'].push(p);
+    else placeIntoLane(p);
   }
   for (const p of carries) {
     placeIntoLane(p);
@@ -153,12 +153,8 @@ export function analyzeTeam(slugs: (string | null)[]): TeamAnalysis {
     statSum.objectives += p.stats.objectives;
     statSum.teamfight += p.stats.teamfight;
 
-    for (const t of p.traits) {
-      traitCounts[t] = (traitCounts[t] || 0) + 1;
-    }
-    for (const st of p.strongTraits) {
-      strongCounts[st] = (strongCounts[st] || 0) + 1;
-    }
+    for (const t of p.traits) traitCounts[t] = (traitCounts[t] || 0) + 1;
+    for (const st of p.strongTraits) strongCounts[st] = (strongCounts[st] || 0) + 1;
   }
 
   const n = Math.max(1, pokemon.length);
@@ -182,7 +178,7 @@ export function analyzeTeam(slugs: (string | null)[]): TeamAnalysis {
   }));
 
   const strengths: string[] = [];
-  const weaknesses: string[] = [];
+  const weaknesses: WeaknessItem[] = [];
   const missingElements: string[] = [];
 
   if (pokemon.length > 0) {
@@ -194,15 +190,14 @@ export function analyzeTeam(slugs: (string | null)[]): TeamAnalysis {
     const recovery = (traitCounts['Recovery'] || 0) + (traitCounts['Shield'] || 0);
     const burst = traitCounts['Burst damage'] || 0;
 
-    // Strengths
     if (frontline >= 1 && (roleCounts.Defender >= 1 || roleCounts['All-Rounder'] >= 2)) {
-      strengths.push('Memiliki frontline solid untuk menahan garis depan saat war Rayquaza.');
+      strengths.push('Frontline solid untuk menahan garis depan dan membuka visi bush saat war Rayquaza.');
     }
     if (initiation >= 2) {
-      strengths.push('Opsi teamfight initiation kuat untuk membuka engage lebih dulu.');
+      strengths.push('Opsi teamfight initiation kuat untuk memaksa engage lebih dulu.');
     }
     if (peel >= 1 && recovery >= 1) {
-      strengths.push('Proteksi carry bagus (peel, heal, dan/atau shield tersedia).');
+      strengths.push('Proteksi carry kuat (peel, heal, dan/atau shield tersedia).');
     }
     if (meleeCount >= 2 && rangedCount >= 1 && pokemon.length >= 4) {
       strengths.push('Keseimbangan jarak serang Melee & Ranged terjaga.');
@@ -211,53 +206,107 @@ export function analyzeTeam(slugs: (string | null)[]): TeamAnalysis {
       strengths.push('Campuran damage Physical & Special menyulitkan item defensif lawan.');
     }
     if (secure >= 2) {
-      strengths.push('Objective Secure sangat kuat untuk perebutan Regi & Rayquaza.');
+      strengths.push('Objective Secure kuat untuk perebutan Regi & Rayquaza.');
     }
     if (roleCounts.Defender >= 1 && roleCounts.Supporter >= 1) {
       strengths.push('Struktur role turnamen ideal (Defender + Supporter hadir).');
     }
 
-    // Weaknesses & Missing Elements
+    // Detailed Weaknesses with Explanation & Actionable Suggestion
     if (frontline === 0) {
-      weaknesses.push('Tidak ada frontline/Defender — sangat rentan terkena burst atau dive musuh.');
+      weaknesses.push({
+        title: 'Tidak ada Frontline / Defender',
+        explanation:
+          'Tanpa badan depan yang tebal, tim kesulitan cek bush di sekitar Rayquaza 2:00 dan backline sangat mudah ditembus diver atau burst lawan.',
+        suggestion:
+          'Tambahkan Defender/tank (seperti Umbreon, Slowbro, Ho-Oh, atau Trevenant) atau All-Rounder bruiser ber-sustain.',
+      });
       missingElements.push('Frontline durability');
     }
     if (ccCount < 2) {
-      weaknesses.push('Minim CC (Hindrance) — sulit menghentikan diver atau mengunci carry lawan.');
+      weaknesses.push({
+        title: 'Minim CC (Hindrance)',
+        explanation:
+          'Kurangnya efek stun/shove/bind membuat Speedster atau carry mobile lawan bebas keluar-masuk teamfight tanpa hukuman.',
+        suggestion:
+          'Ambil Pokémon dengan CC pasti atau area (Slowbro, Umbreon Mean Look, Pikachu Volt Tackle, Blastoise, atau Wigglytuff).',
+      });
       missingElements.push('CC (Hindrance)');
     }
     if (initiation === 0) {
-      weaknesses.push('Kurang inisiator teamfight — sulit membuka war secara proaktif.');
+      weaknesses.push({
+        title: 'Kurang Inisiator Teamfight',
+        explanation:
+          'Tim akan pasif menunggu lawan membuka war. Saat tertinggal skor di menit 2:00, sulit memaksa teamfight yang menguntungkan.',
+        suggestion:
+          'Lengkapi dengan engage kuat (Blastoise, Snorlax, Ho-Oh, Buzzwole, atau Mimikyu) agar bisa mengatur tempo war.',
+      });
       missingElements.push('Teamfight initiation');
     }
     if (secure === 0) {
-      weaknesses.push('Objective Secure lemah — berisiko kalah last-hit saat perebutan Rayquaza.');
+      weaknesses.push({
+        title: 'Objective Secure Lemah',
+        explanation:
+          'Minimnya skill burst last-hit membuat tim rawan kalah flip/steal pada Regi Bottom menit 7:00 maupun Rayquaza.',
+        suggestion:
+          'Pastikan ada minimal 1–2 finisher objektif (Inteleon, Venusaur Solar Beam, Leafeon, Dragonite, atau Cinderace).',
+      });
       missingElements.push('Objective Secure');
     }
     if (burst === 0) {
-      weaknesses.push('Burst damage rendah — sulit menjatuhkan target prioritas dengan cepat.');
+      weaknesses.push({
+        title: 'Burst Damage Rendah',
+        explanation:
+          'Sulit menjatuhkan carry prioritas lawan dengan cepat sehingga tim lawan punya waktu penuh untuk heal dan reset posisi.',
+        suggestion:
+          'Tambahkan Speedster atau Attacker burst untuk mengancam backline lawan dan memaksa Eject Button mereka keluar.',
+      });
       missingElements.push('Burst damage');
     }
     if (recovery === 0 && roleCounts.Supporter === 0) {
-      weaknesses.push('Tanpa Supporter / heal — kurang kuat dalam teamfight jangka panjang.');
+      weaknesses.push({
+        title: 'Tanpa Supporter / Sustain Tim',
+        explanation:
+          'Dalam war berkepanjangan atau duel poke sebelum Rayquaza, HP tim cepat terkikis tanpa heal/shield maupun Exp. Share.',
+        suggestion:
+          'Sertakan Supporter (Eldegoss, Blissey, Clefable, atau Hoopa) untuk menjaga tempo level dan sustain teamfight.',
+      });
       missingElements.push('Recovery / Ally protection');
     }
     if (pokemon.length >= 4 && rangedCount === 0) {
-      weaknesses.push('Full Melee (tanpa Ranged) — rawan terkena kite & poke sebelum masuk.');
+      weaknesses.push({
+        title: 'Full Melee (Tanpa Ranged)',
+        explanation:
+          'Semua anggota harus maju dekat untuk memberi damage, sehingga sangat rentan di-kite, terkena poke area, dan sulit clear wave/push goal.',
+        suggestion:
+          'Sisipkan minimal 1 Ranged Attacker/Supporter untuk memberi tekanan jarak jauh dan membuka ruang engage.',
+      });
       missingElements.push('Ranged Poke');
     }
     if (pokemon.length >= 4 && meleeCount === 0) {
-      weaknesses.push('Full Ranged (tanpa Melee) — tidak ada badan untuk cek bush & tahan damage.');
+      weaknesses.push({
+        title: 'Full Ranged (Tanpa Melee)',
+        explanation:
+          'Tidak ada hero jarak dekat untuk menahan garis depan atau masuk ke pit Rayquaza; mudah hancur jika lawan melakukan hard engage.',
+        suggestion:
+          'Ganti salah satu pick dengan Defender atau All-Rounder melee sebagai jangkar frontline.',
+      });
       missingElements.push('Frontline durability');
     }
     if (pokemon.length >= 4 && (physicalCount === 0 || specialCount === 0)) {
-      weaknesses.push(
-        `Damage 100% ${physicalCount > 0 ? 'Physical' : 'Special'} — lawan mudah counter dengan item defensif.`
-      );
+      const onlyType = physicalCount > 0 ? 'Physical' : 'Special';
+      weaknesses.push({
+        title: `Damage 100% ${onlyType}`,
+        explanation: `Seluruh damage bertipe ${onlyType}, memudahkan tank lawan mengoptimalkan defensif (seperti ${
+          onlyType === 'Special' ? 'Assault Vest / Sp.Def' : 'Defense / Rocky Helmet'
+        }) untuk meredam output tim.`,
+        suggestion: `Seimbangkan minimal 1–2 pick bertipe ${
+          onlyType === 'Special' ? 'Physical' : 'Special'
+        } agar damage tim tetap sulit ditahan.`,
+      });
     }
   }
 
-  // Overall composition score (0 - 100)
   let overallScore = 0;
   if (pokemon.length > 0) {
     const avgStat =
@@ -302,9 +351,6 @@ export function analyzeTeam(slugs: (string | null)[]): TeamAnalysis {
   };
 }
 
-/**
- * Detect enemy comp tendencies & counter insights (like PokemonHub Draft Helper)
- */
 export function analyzeMatchupAgainst(enemy: TeamAnalysis): MatchupInsight[] {
   if (enemy.pokemon.length === 0) return [];
   const insights: MatchupInsight[] = [];
@@ -314,7 +360,7 @@ export function analyzeMatchupAgainst(enemy: TeamAnalysis): MatchupInsight[] {
   if (diveThreat >= 3 || (enemy.roleCounts.Speedster >= 1 && enemy.meleeCount >= 3)) {
     insights.push({
       title: 'Lawan Banyak Diver / Mobilitas Tinggi',
-      detail: 'Nilai Ally protection, CC (Hindrance), dan Frontline durability meningkat drastis untuk menahan dive mereka.',
+      detail: 'Nilai Ally protection, CC (Hindrance), dan Frontline durability meningkat untuk menahan dive mereka.',
       recommendedTraits: ['Ally protection', 'Hindrance', 'Frontline durability'],
       severity: 'warning',
     });
@@ -377,8 +423,15 @@ export function analyzeMatchupAgainst(enemy: TeamAnalysis): MatchupInsight[] {
   return insights;
 }
 
+export interface DraftHelperContext {
+  myTeam?: RivalTeam | null;
+  enemyRival?: RivalTeam | null;
+  ourSide?: 'left' | 'right';
+}
+
 /**
- * Live Draft Helper: recommends top unpicked/unbanned Pokémon for a team
+ * Smart Live Draft Helper (Pick Recommendations):
+ * Combines My Team (Singkong Keju) notes + Opponent LCQ team notes + comp gaps + enemy counters.
  */
 export function getDraftHelperRecommendations(
   allySlugs: (string | null)[],
@@ -386,7 +439,8 @@ export function getDraftHelperRecommendations(
   unavailableSlugs: Set<string>,
   roleFilter?: PokemonRole | 'All',
   routeFilter?: RouteName | 'All',
-  limit = 6
+  limit = 6,
+  context?: DraftHelperContext
 ): HelperRecommendation[] {
   const allyAnalysis = analyzeTeam(allySlugs);
   const enemyAnalysis = analyzeTeam(enemySlugs);
@@ -395,6 +449,50 @@ export function getDraftHelperRecommendations(
   const counterTraits = new Set<PokemonTrait>();
   for (const ins of enemyInsights) {
     for (const t of ins.recommendedTraits) counterTraits.add(t);
+  }
+
+  // Index My Team (Singkong Keju) player pool
+  const myPoolInfo = new Map<string, { weight: number; label: string }>();
+  if (context?.myTeam) {
+    for (const pl of context.myTeam.players) {
+      const pLabel = `${pl.ign || `P${pl.slotNumber}`} (${pl.role})`;
+      for (const s of pl.priorityPicks.mustBan) {
+        if (!myPoolInfo.has(s) || myPoolInfo.get(s)!.weight < 2.8) {
+          myPoolInfo.set(s, { weight: 2.8, label: `Signature ${context.myTeam.name}: ${pLabel}` });
+        }
+      }
+      for (const s of pl.priorityPicks.primary) {
+        if (!myPoolInfo.has(s) || myPoolInfo.get(s)!.weight < 2.3) {
+          myPoolInfo.set(s, { weight: 2.3, label: `Priority ${context.myTeam.name}: ${pLabel}` });
+        }
+      }
+      for (const s of pl.priorityPicks.comfort) {
+        if (!myPoolInfo.has(s) || myPoolInfo.get(s)!.weight < 1.4) {
+          myPoolInfo.set(s, { weight: 1.4, label: `Comfort ${context.myTeam.name}: ${pLabel}` });
+        }
+      }
+    }
+  }
+
+  // Index Enemy LCQ team priority picks for Deny / Steal value
+  const enemyPrioInfo = new Map<string, { weight: number; label: string }>();
+  if (context?.enemyRival) {
+    for (const pl of context.enemyRival.players) {
+      for (const s of pl.priorityPicks.mustBan) {
+        enemyPrioInfo.set(s, {
+          weight: 1.8,
+          label: `Deny Must-Ban ${context.enemyRival.name} (${pl.ign})`,
+        });
+      }
+      for (const s of pl.priorityPicks.primary) {
+        if (!enemyPrioInfo.has(s)) {
+          enemyPrioInfo.set(s, {
+            weight: 1.3,
+            label: `Deny Priority ${context.enemyRival.name} (${pl.ign})`,
+          });
+        }
+      }
+    }
   }
 
   const candidates = POKEMON_LIST.filter((p) => {
@@ -407,58 +505,83 @@ export function getDraftHelperRecommendations(
   const scored: HelperRecommendation[] = candidates.map((p) => {
     let score = 0;
     const reasons: string[] = [];
+    const tags = new Set<HelperRecommendation['tags'][number]>();
 
-    // Role gap bonuses
+    // 1. Singkong Keju player pool
+    const myPool = myPoolInfo.get(p.slug);
+    if (myPool) {
+      score += myPool.weight;
+      reasons.push(`${myPool.label} +${myPool.weight.toFixed(1)}`);
+      tags.add('my-pool');
+    }
+
+    // 2. Deny / Steal opponent priority pick
+    const enemyPrio = enemyPrioInfo.get(p.slug);
+    if (enemyPrio) {
+      score += enemyPrio.weight;
+      reasons.push(`${enemyPrio.label} +${enemyPrio.weight.toFixed(1)}`);
+      tags.add('deny');
+    }
+
+    // 3. Role & composition gap bonuses
     if (allyAnalysis.roleCounts.Defender === 0 && p.role === 'Defender') {
-      score += 2.6;
-      reasons.push('Mengisi Frontline / Defender +2.6');
+      score += 2.4;
+      reasons.push('Isi Frontline / Defender +2.4');
+      tags.add('comp-gap');
     }
     if (allyAnalysis.roleCounts.Supporter === 0 && p.role === 'Supporter') {
-      score += 2.2;
-      reasons.push('Mengisi Supporter / Utility +2.2');
+      score += 2.1;
+      reasons.push('Isi Supporter / Utility +2.1');
+      tags.add('comp-gap');
     }
     if (allyAnalysis.roleCounts.Attacker === 0 && p.role === 'Attacker') {
-      score += 1.6;
-      reasons.push('Menambah Ranged Carry +1.6');
+      score += 1.5;
+      reasons.push('Tambah Ranged Carry +1.5');
+      tags.add('comp-gap');
     }
 
-    // Missing element bonuses
     for (const missing of allyAnalysis.missingElements) {
       if (missing.includes('Frontline') && p.traits.includes('Frontline durability')) {
-        score += 1.5;
-        reasons.push('Tutup kekurangan Frontline +1.5');
+        score += 1.4;
+        reasons.push('Tutup kekurangan Frontline +1.4');
+        tags.add('comp-gap');
       }
       if (missing.includes('CC') && p.traits.includes('Hindrance')) {
-        score += 1.3;
-        reasons.push('Tambah CC (Hindrance) +1.3');
+        score += 1.2;
+        reasons.push('Tambah CC (Hindrance) +1.2');
+        tags.add('comp-gap');
       }
       if (missing.includes('initiation') && p.traits.includes('Teamfight initiation')) {
-        score += 1.2;
-        reasons.push('Tambah Inisiasi War +1.2');
+        score += 1.1;
+        reasons.push('Tambah Inisiasi War +1.1');
+        tags.add('comp-gap');
       }
       if (missing.includes('Objective') && p.traits.includes('Objective Secure')) {
-        score += 1.2;
-        reasons.push('Perkuat Objective Secure +1.2');
+        score += 1.1;
+        reasons.push('Perkuat Objective Secure +1.1');
+        tags.add('comp-gap');
       }
       if (missing.includes('Burst') && p.traits.includes('Burst damage')) {
-        score += 1.1;
-        reasons.push('Tambah Burst Damage +1.1');
+        score += 1.0;
+        reasons.push('Tambah Burst Damage +1.0');
+        tags.add('comp-gap');
       }
       if (missing.includes('Ranged') && p.range === 'Ranged') {
-        score += 1.1;
-        reasons.push('Seimbangkan jarak Ranged +1.1');
+        score += 1.0;
+        reasons.push('Seimbangkan jarak Ranged +1.0');
+        tags.add('comp-gap');
       }
     }
 
-    // Enemy counter trait bonuses
+    // 4. Counter opponent composition
     for (const ct of counterTraits) {
       if (p.traits.includes(ct)) {
         score += 0.9;
         reasons.push(`Counter lawan (${ct}) +0.9`);
+        tags.add('counter');
       }
     }
 
-    // Damage type balance
     if (allyAnalysis.pokemon.length >= 2) {
       if (allyAnalysis.physicalCount === 0 && p.damageType === 'Physical') {
         score += 0.8;
@@ -469,7 +592,6 @@ export function getDraftHelperRecommendations(
       }
     }
 
-    // Tier & overall stat tie-breaker
     const tierBoost = p.tier.startsWith('S') ? 1.0 : p.tier.startsWith('A') ? 0.6 : 0.2;
     score += tierBoost + (p.stats.teamfight + p.stats.objectives) / 300;
 
@@ -477,9 +599,75 @@ export function getDraftHelperRecommendations(
       pokemon: p,
       score: Number(score.toFixed(2)),
       reasons: Array.from(new Set(reasons)).slice(0, 3),
+      tags: Array.from(tags),
     };
   });
 
   scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, limit);
+}
+
+/**
+ * Smart Ban Helper: recommends best bans based on Opponent LCQ team notes (First/Second Pick target bans + player pools).
+ */
+export function getBanHelperRecommendations(
+  enemyRival: RivalTeam | null | undefined,
+  ourSide: 'left' | 'right',
+  unavailableSlugs: Set<string>,
+  limit = 6
+): HelperRecommendation[] {
+  if (!enemyRival) return [];
+
+  const scoreMap = new Map<string, { score: number; reasons: string[] }>();
+
+  const addReason = (slug: string, weight: number, reason: string) => {
+    if (unavailableSlugs.has(slug) || !POKEMON_BY_SLUG[slug]) return;
+    const prev = scoreMap.get(slug) || { score: 0, reasons: [] };
+    prev.score += weight;
+    if (!prev.reasons.includes(reason)) prev.reasons.push(reason);
+    scoreMap.set(slug, prev);
+  };
+
+  // Side-specific target bans
+  const primarySideBans =
+    ourSide === 'left' ? enemyRival.firstPickBans || [] : enemyRival.secondPickBans || [];
+  const secondarySideBans =
+    ourSide === 'left' ? enemyRival.secondPickBans || [] : enemyRival.firstPickBans || [];
+
+  primarySideBans.forEach((slug, idx) => {
+    addReason(
+      slug,
+      5.0 - idx * 0.2,
+      `Target Ban ${ourSide === 'left' ? 'First Pick' : 'Second Pick'} #${idx + 1} (${enemyRival.name})`
+    );
+  });
+
+  secondarySideBans.forEach((slug) => {
+    addReason(slug, 2.2, `Target Ban sisi lain (${enemyRival.name})`);
+  });
+
+  for (const pl of enemyRival.players) {
+    const pLabel = `${pl.ign || `Player ${pl.slotNumber}`} (${pl.role})`;
+    for (const s of pl.priorityPicks.mustBan) {
+      addReason(s, 3.6, `Must Ban ${pLabel}`);
+    }
+    for (const s of pl.priorityPicks.primary) {
+      addReason(s, 2.1, `Priority Pick ${pLabel}`);
+    }
+  }
+
+  const results: HelperRecommendation[] = [];
+  for (const [slug, info] of scoreMap.entries()) {
+    const p = POKEMON_BY_SLUG[slug];
+    if (!p) continue;
+    results.push({
+      pokemon: p,
+      score: Number(info.score.toFixed(1)),
+      reasons: info.reasons.slice(0, 3),
+      tags: ['target-ban'],
+    });
+  }
+
+  results.sort((a, b) => b.score - a.score);
+  return results.slice(0, limit);
 }

@@ -9,9 +9,11 @@ import type { RivalTeam } from './types/rival';
 import type { ScoreMatchState } from './types/score';
 import { fetchCloudState, pushCloudState, type CloudSyncStatus } from './utils/cloudSync';
 import {
+  loadMyTeam,
   loadRivalTeams,
   loadSavedDrafts,
   loadScoreMatch,
+  saveMyTeam,
   saveRivalTeams,
   saveSavedDrafts,
   saveScoreMatch,
@@ -19,6 +21,7 @@ import {
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('draft');
+  const [myTeam, setMyTeam] = useState<RivalTeam>(() => loadMyTeam());
   const [rivalTeams, setRivalTeams] = useState<RivalTeam[]>(() => loadRivalTeams());
   const [savedDrafts, setSavedDrafts] = useState<SavedDraft[]>(() => loadSavedDrafts());
   const [scoreMatch, setScoreMatch] = useState<ScoreMatchState>(() => loadScoreMatch());
@@ -45,7 +48,7 @@ export function App() {
       if (!res.available) {
         cloudReadyRef.current = false;
         setSyncStatus('local');
-        if (showToast) notify('Mode lokal aktif (Cloud API hanya berjalan di Vercel).');
+        if (showToast) notify('Mode lokal aktif (Cloud API berjalan di Vercel).');
         return;
       }
 
@@ -53,6 +56,10 @@ export function App() {
 
       if (res.exists && res.data) {
         skipNextPushRef.current = true;
+        if (res.data.myTeam && res.data.myTeam.id) {
+          setMyTeam(res.data.myTeam);
+          saveMyTeam(res.data.myTeam);
+        }
         if (Array.isArray(res.data.rivalTeams) && res.data.rivalTeams.length > 0) {
           setRivalTeams(res.data.rivalTeams);
           saveRivalTeams(res.data.rivalTeams);
@@ -68,8 +75,8 @@ export function App() {
         setSyncStatus('synced');
         if (showToast) notify('Data terbaru dari Cloud berhasil dimuat.');
       } else {
-        // First time ever: seed cloud with current local state
         const ok = await pushCloudState({
+          myTeam: loadMyTeam(),
           rivalTeams: loadRivalTeams(),
           savedDrafts: loadSavedDrafts(),
           scoreMatch: loadScoreMatch(),
@@ -80,12 +87,14 @@ export function App() {
     [notify]
   );
 
-  // Initial cloud sync on mount
   useEffect(() => {
     void hydrateFromCloud(false);
   }, [hydrateFromCloud]);
 
-  // Always mirror to localStorage immediately
+  useEffect(() => {
+    saveMyTeam(myTeam);
+  }, [myTeam]);
+
   useEffect(() => {
     saveRivalTeams(rivalTeams);
   }, [rivalTeams]);
@@ -98,7 +107,6 @@ export function App() {
     saveScoreMatch(scoreMatch);
   }, [scoreMatch]);
 
-  // Debounced auto-save to Vercel Blob cloud whenever Notes, Drafts, or Score changes
   useEffect(() => {
     if (!cloudReadyRef.current) return;
     if (skipNextPushRef.current) {
@@ -108,12 +116,12 @@ export function App() {
 
     setSyncStatus('saving');
     const timer = window.setTimeout(async () => {
-      const ok = await pushCloudState({ rivalTeams, savedDrafts, scoreMatch });
+      const ok = await pushCloudState({ myTeam, rivalTeams, savedDrafts, scoreMatch });
       setSyncStatus(ok ? 'synced' : 'local');
     }, 600);
 
     return () => window.clearTimeout(timer);
-  }, [rivalTeams, savedDrafts, scoreMatch]);
+  }, [myTeam, rivalTeams, savedDrafts, scoreMatch]);
 
   const handleSaveDraft = (draft: SavedDraft) => {
     setSavedDrafts((prev) => {
@@ -134,7 +142,12 @@ export function App() {
     notify(`Draft "${draft.draftName}" dibuka di simulator.`);
   };
 
-  const drawerTeam = drawerRivalId ? rivalTeams.find((t) => t.id === drawerRivalId) || null : null;
+  const drawerTeam =
+    drawerRivalId === myTeam.id
+      ? myTeam
+      : drawerRivalId
+      ? rivalTeams.find((t) => t.id === drawerRivalId) || null
+      : null;
 
   return (
     <div className="min-h-screen bg-[#0c0e12] text-slate-100 flex flex-col">
@@ -149,6 +162,7 @@ export function App() {
       <main className="flex-1 pb-12">
         {activeTab === 'draft' && (
           <DraftBoard
+            myTeam={myTeam}
             rivalTeams={rivalTeams}
             savedDrafts={savedDrafts}
             onSaveDraft={handleSaveDraft}
@@ -162,6 +176,8 @@ export function App() {
 
         {activeTab === 'rivals' && (
           <RivalNotesPage
+            myTeam={myTeam}
+            onChangeMyTeam={setMyTeam}
             teams={rivalTeams}
             savedDrafts={savedDrafts}
             onChangeTeams={setRivalTeams}

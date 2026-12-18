@@ -216,17 +216,29 @@ function TeamDetailColumn({
         </div>
 
         <div className="p-3 rounded-lg bg-[#13161d] border border-[#232836]">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 mb-1.5">
-            <AlertTriangle className="w-3.5 h-3.5" /> Area Perbaikan
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 mb-2">
+            <AlertTriangle className="w-3.5 h-3.5" /> Area Perbaikan & Penjelasan
           </div>
           {analysis.weaknesses.length > 0 ? (
-            <ul className="space-y-1 text-xs text-slate-300">
+            <div className="space-y-2.5">
               {analysis.weaknesses.map((w, idx) => (
-                <li key={idx}>• {w}</li>
+                <div
+                  key={idx}
+                  className="p-2.5 rounded-md bg-[#0c0e12] border border-amber-500/25 space-y-1"
+                >
+                  <div className="text-xs font-bold text-amber-300">{w.title}</div>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">{w.explanation}</p>
+                  <p className="text-[11px] text-emerald-300/90 leading-relaxed">
+                    <span className="font-semibold text-emerald-400">Saran: </span>
+                    {w.suggestion}
+                  </p>
+                </div>
               ))}
-            </ul>
+            </div>
           ) : (
-            <p className="text-xs text-emerald-400">Tidak ada kelemahan mayor.</p>
+            <p className="text-xs text-emerald-400">
+              Tidak ada kelemahan mayor. Komposisi sudah seimbang untuk fase lane maupun Rayquaza.
+            </p>
           )}
         </div>
       </div>
