@@ -4,19 +4,24 @@ import { Navbar, type ActiveTab } from './components/Navbar';
 import { RivalNotesPage } from './components/RivalNotesPage';
 import { RivalQuickDrawer } from './components/RivalQuickDrawer';
 import { ScoreCalculatorPage } from './components/ScoreCalculatorPage';
+import { TierListPage } from './components/TierListPage';
 import type { SavedDraft } from './types/draft';
 import type { RivalTeam } from './types/rival';
 import type { ScoreMatchState } from './types/score';
+import type { CustomTierList } from './types/tierlist';
 import { fetchCloudState, pushCloudState, type CloudSyncStatus } from './utils/cloudSync';
 import {
   loadMyTeam,
   loadRivalTeams,
   loadSavedDrafts,
   loadScoreMatch,
+  loadTierList,
+  normalizeTierList,
   saveMyTeam,
   saveRivalTeams,
   saveSavedDrafts,
   saveScoreMatch,
+  saveTierList,
 } from './utils/storage';
 
 export function App() {
@@ -25,6 +30,7 @@ export function App() {
   const [rivalTeams, setRivalTeams] = useState<RivalTeam[]>(() => loadRivalTeams());
   const [savedDrafts, setSavedDrafts] = useState<SavedDraft[]>(() => loadSavedDrafts());
   const [scoreMatch, setScoreMatch] = useState<ScoreMatchState>(() => loadScoreMatch());
+  const [tierList, setTierList] = useState<CustomTierList>(() => loadTierList());
 
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>('loading');
   const cloudReadyRef = useRef(false);
@@ -72,6 +78,11 @@ export function App() {
           setScoreMatch(res.data.scoreMatch);
           saveScoreMatch(res.data.scoreMatch);
         }
+        if (res.data.tierList) {
+          const normalized = normalizeTierList(res.data.tierList);
+          setTierList(normalized);
+          saveTierList(normalized);
+        }
         setSyncStatus('synced');
         if (showToast) notify('Data terbaru dari Cloud berhasil dimuat.');
       } else {
@@ -80,6 +91,7 @@ export function App() {
           rivalTeams: loadRivalTeams(),
           savedDrafts: loadSavedDrafts(),
           scoreMatch: loadScoreMatch(),
+          tierList: loadTierList(),
         });
         setSyncStatus(ok ? 'synced' : 'local');
       }
@@ -108,6 +120,10 @@ export function App() {
   }, [scoreMatch]);
 
   useEffect(() => {
+    saveTierList(tierList);
+  }, [tierList]);
+
+  useEffect(() => {
     if (!cloudReadyRef.current) return;
     if (skipNextPushRef.current) {
       skipNextPushRef.current = false;
@@ -116,12 +132,12 @@ export function App() {
 
     setSyncStatus('saving');
     const timer = window.setTimeout(async () => {
-      const ok = await pushCloudState({ myTeam, rivalTeams, savedDrafts, scoreMatch });
+      const ok = await pushCloudState({ myTeam, rivalTeams, savedDrafts, scoreMatch, tierList });
       setSyncStatus(ok ? 'synced' : 'local');
     }, 600);
 
     return () => window.clearTimeout(timer);
-  }, [myTeam, rivalTeams, savedDrafts, scoreMatch]);
+  }, [myTeam, rivalTeams, savedDrafts, scoreMatch, tierList]);
 
   const handleSaveDraft = (draft: SavedDraft) => {
     setSavedDrafts((prev) => {
@@ -164,6 +180,7 @@ export function App() {
           <DraftBoard
             myTeam={myTeam}
             rivalTeams={rivalTeams}
+            tierList={tierList}
             savedDrafts={savedDrafts}
             onSaveDraft={handleSaveDraft}
             onDeleteDraft={handleDeleteDraft}
@@ -182,6 +199,14 @@ export function App() {
             savedDrafts={savedDrafts}
             onChangeTeams={setRivalTeams}
             onOpenDraftInSimulator={handleOpenDraftFromRival}
+            onNotify={notify}
+          />
+        )}
+
+        {activeTab === 'tierlist' && (
+          <TierListPage
+            tierList={tierList}
+            onChangeTierList={setTierList}
             onNotify={notify}
           />
         )}

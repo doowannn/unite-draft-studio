@@ -24,6 +24,7 @@ import { POKEMON_BY_SLUG, POKEMON_LIST, ROLE_META } from '../data/pokemonCatalog
 import type { BanCount, DraftMode, DraftSet, PickSetup, SavedDraft, TeamSide } from '../types/draft';
 import type { AttackRange, DamageType, PokemonRole, RouteName } from '../types/pokemon';
 import type { RivalTeam } from '../types/rival';
+import { TIER_META, type CustomTierList } from '../types/tierlist';
 import {
   analyzeTeam,
   getBanHelperRecommendations,
@@ -43,6 +44,7 @@ import { PokemonAvatar } from './PokemonAvatar';
 interface DraftBoardProps {
   myTeam: RivalTeam;
   rivalTeams: RivalTeam[];
+  tierList: CustomTierList;
   savedDrafts: SavedDraft[];
   onSaveDraft: (draft: SavedDraft) => void;
   onDeleteDraft: (id: string) => void;
@@ -64,6 +66,7 @@ const ROLES: (PokemonRole | 'All')[] = [
 export function DraftBoard({
   myTeam,
   rivalTeams,
+  tierList,
   savedDrafts,
   onSaveDraft,
   onDeleteDraft,
@@ -188,12 +191,13 @@ export function DraftBoard({
       myTeam,
       enemyRival: activeEnemyRival,
       ourSide: helperSide,
+      tierList,
     });
-  }, [takenInSet, fearlessLocked, helperSide, activeSet, roleFilter, helperRoute, myTeam, activeEnemyRival]);
+  }, [takenInSet, fearlessLocked, helperSide, activeSet, roleFilter, helperRoute, myTeam, activeEnemyRival, tierList]);
 
   const banHelperRecs = useMemo(() => {
-    return getBanHelperRecommendations(activeEnemyRival, helperSide, takenInSet, 6);
-  }, [activeEnemyRival, helperSide, takenInSet]);
+    return getBanHelperRecommendations(activeEnemyRival, helperSide, takenInSet, 6, tierList);
+  }, [activeEnemyRival, helperSide, takenInSet, tierList]);
 
   const pushSets = (updater: (prev: DraftSet[]) => DraftSet[]) => {
     setHistory((h) => [...h.slice(-25), sets]);
@@ -1135,8 +1139,15 @@ export function DraftBoard({
                           +{rec.score}
                         </span>
                       </div>
-                      {rec.tags.length > 0 && (
+                      {(rec.tags.length > 0 || rec.customTier) && (
                         <div className="flex flex-wrap gap-1 mt-0.5">
+                          {rec.customTier && (
+                            <span
+                              className={`text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
+                            >
+                              {rec.customTier}
+                            </span>
+                          )}
                           {rec.tags.includes('my-pool') && (
                             <span className="text-[9px] px-1 rounded bg-purple-500/20 text-purple-300 font-semibold">
                               Pool {myTeam.tag}
@@ -1167,13 +1178,9 @@ export function DraftBoard({
 
             {showHelper && helperMode === 'ban' && (
               <div className="mt-3">
-                {!activeEnemyRival ? (
+                {banHelperRecs.length === 0 ? (
                   <p className="text-xs text-slate-400 py-2">
-                    Muat salah satu <strong>Tim LCQ</strong> di sisi lawan untuk melihat rekomendasi Ban berdasarkan Target Bans &amp; Priority Pick mereka.
-                  </p>
-                ) : banHelperRecs.length === 0 ? (
-                  <p className="text-xs text-slate-400 py-2">
-                    Semua Target Ban / Priority Pick dari <strong>{activeEnemyRival.name}</strong> sudah di-ban atau belum diisi di Notes Tim LCQ.
+                    Belum ada rekomendasi Ban tersedia. Atur Target Ban di Notes Tim LCQ atau isi Tier SSS/S di menu <strong>Tier List</strong>.
                   </p>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
@@ -1190,7 +1197,16 @@ export function DraftBoard({
                             <span className="text-xs font-semibold text-white truncate">
                               {rec.pokemon.displayName}
                             </span>
-                            <span className="text-[10px] font-bold text-red-400">BAN</span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              {rec.customTier && (
+                                <span
+                                  className={`text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
+                                >
+                                  {rec.customTier}
+                                </span>
+                              )}
+                              <span className="text-[10px] font-bold text-red-400">BAN</span>
+                            </div>
                           </div>
                           <div className="text-[10px] text-slate-400 line-clamp-2 mt-0.5">
                             {rec.reasons.join(' · ')}

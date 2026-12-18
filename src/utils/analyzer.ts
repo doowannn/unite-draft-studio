@@ -1,6 +1,7 @@
 import { ALL_TRAITS, POKEMON_BY_SLUG, POKEMON_LIST } from '../data/pokemonCatalog';
 import type { PokemonData, PokemonRole, PokemonStats, PokemonTrait, RouteName } from '../types/pokemon';
 import type { RivalTeam } from '../types/rival';
+import { TIER_META, TIER_ORDER, type CustomTierList, type TierRank } from '../types/tierlist';
 
 export interface RouteAssignment {
   'Upper Route': PokemonData[];
@@ -50,7 +51,8 @@ export interface HelperRecommendation {
   pokemon: PokemonData;
   score: number;
   reasons: string[];
-  tags: ('my-pool' | 'deny' | 'target-ban' | 'comp-gap' | 'counter')[];
+  tags: ('my-pool' | 'deny' | 'target-ban' | 'comp-gap' | 'counter' | 'tier-meta')[];
+  customTier?: TierRank;
 }
 
 export function assignRoutes(team: PokemonData[]): RouteAssignment {
@@ -427,6 +429,18 @@ export interface DraftHelperContext {
   myTeam?: RivalTeam | null;
   enemyRival?: RivalTeam | null;
   ourSide?: 'left' | 'right';
+  tierList?: CustomTierList | null;
+}
+
+function buildTierLookup(tierList?: CustomTierList | null): Map<string, TierRank> {
+  const map = new Map<string, TierRank>();
+  if (!tierList) return map;
+  for (const rank of TIER_ORDER) {
+    for (const slug of tierList[rank] || []) {
+      map.set(slug, rank);
+    }
+  }
+  return map;
 }
 
 /**
@@ -494,6 +508,8 @@ export function getDraftHelperRecommendations(
       }
     }
   }
+
+  const tierLookup = buildTierLookup(context?.tierList);
 
   const candidates = POKEMON_LIST.filter((p) => {
     if (unavailableSlugs.has(p.slug)) return false;
@@ -592,14 +608,26 @@ export function getDraftHelperRecommendations(
       }
     }
 
-    const tierBoost = p.tier.startsWith('S') ? 1.0 : p.tier.startsWith('A') ? 0.6 : 0.2;
-    score += tierBoost + (p.stats.teamfight + p.stats.objectives) / 300;
+    const customTier = tierLookup.get(p.slug);
+    if (customTier) {
+      const bonus = TIER_META[customTier].pickBonus;
+      score += bonus;
+      if (customTier === 'SSS' || customTier === 'S') {
+        reasons.push(`Tier List ${customTier} +${bonus.toFixed(1)}`);
+        tags.add('tier-meta');
+      }
+    } else {
+      const tierBoost = p.tier.startsWith('S') ? 1.0 : p.tier.startsWith('A') ? 0.6 : 0.2;
+      score += tierBoost;
+    }
+    score += (p.stats.teamfight + p.stats.objectives) / 300;
 
     return {
       pokemon: p,
       score: Number(score.toFixed(2)),
       reasons: Array.from(new Set(reasons)).slice(0, 3),
       tags: Array.from(tags),
+      customTier,
     };
   });
 
@@ -608,51 +636,72 @@ export function getDraftHelperRecommendations(
 }
 
 /**
- * Smart Ban Helper: recommends best bans based on Opponent LCQ team notes (First/Second Pick target bans + player pools).
+ * Smart Ban Helper: combines Opponent LCQ team notes + General Custom Tier List (SSS / S).
  */
 export function getBanHelperRecommendations(
   enemyRival: RivalTeam | null | undefined,
   ourSide: 'left' | 'right',
   unavailableSlugs: Set<string>,
-  limit = 6
+  limit = 6,
+  tierList?: CustomTierList | null
 ): HelperRecommendation[] {
-  if (!enemyRival) return [];
+  const tierLookup = buildTierLookup(tierList);
+  const scoreMap = new Map<
+    string,
+    { score: number; reasons: string[]; tags: Set<HelperRecommendation['tags'][number]> }
+  >();
 
-  const scoreMap = new Map<string, { score: number; reasons: string[] }>();
-
-  const addReason = (slug: string, weight: number, reason: string) => {
+  const addReason = (
+    slug: string,
+    weight: number,
+    reason: string,
+    tag: HelperRecommendation['tags'][number]
+  ) => {
     if (unavailableSlugs.has(slug) || !POKEMON_BY_SLUG[slug]) return;
-    const prev = scoreMap.get(slug) || { score: 0, reasons: [] };
+    const prev = scoreMap.get(slug) || { score: 0, reasons: [], tags: new Set() };
     prev.score += weight;
+    prev.tags.add(tag);
     if (!prev.reasons.includes(reason)) prev.reasons.push(reason);
     scoreMap.set(slug, prev);
   };
 
-  // Side-specific target bans
-  const primarySideBans =
-    ourSide === 'left' ? enemyRival.firstPickBans || [] : enemyRival.secondPickBans || [];
-  const secondarySideBans =
-    ourSide === 'left' ? enemyRival.secondPickBans || [] : enemyRival.firstPickBans || [];
+  if (enemyRival) {
+    const primarySideBans =
+      ourSide === 'left' ? enemyRival.firstPickBans || [] : enemyRival.secondPickBans || [];
+    const secondarySideBans =
+      ourSide === 'left' ? enemyRival.secondPickBans || [] : enemyRival.firstPickBans || [];
 
-  primarySideBans.forEach((slug, idx) => {
-    addReason(
-      slug,
-      5.0 - idx * 0.2,
-      `Target Ban ${ourSide === 'left' ? 'First Pick' : 'Second Pick'} #${idx + 1} (${enemyRival.name})`
-    );
-  });
+    primarySideBans.forEach((slug, idx) => {
+      addReason(
+        slug,
+        5.0 - idx * 0.2,
+        `Target Ban ${ourSide === 'left' ? 'First Pick' : 'Second Pick'} #${idx + 1} (${enemyRival.name})`,
+        'target-ban'
+      );
+    });
 
-  secondarySideBans.forEach((slug) => {
-    addReason(slug, 2.2, `Target Ban sisi lain (${enemyRival.name})`);
-  });
+    secondarySideBans.forEach((slug) => {
+      addReason(slug, 2.2, `Target Ban sisi lain (${enemyRival.name})`, 'target-ban');
+    });
 
-  for (const pl of enemyRival.players) {
-    const pLabel = `${pl.ign || `Player ${pl.slotNumber}`} (${pl.role})`;
-    for (const s of pl.priorityPicks.mustBan) {
-      addReason(s, 3.6, `Must Ban ${pLabel}`);
+    for (const pl of enemyRival.players) {
+      const pLabel = `${pl.ign || `Player ${pl.slotNumber}`} (${pl.role})`;
+      for (const s of pl.priorityPicks.mustBan) {
+        addReason(s, 3.6, `Must Ban ${pLabel}`, 'target-ban');
+      }
+      for (const s of pl.priorityPicks.primary) {
+        addReason(s, 2.1, `Priority Pick ${pLabel}`, 'target-ban');
+      }
     }
-    for (const s of pl.priorityPicks.primary) {
-      addReason(s, 2.1, `Priority Pick ${pLabel}`);
+  }
+
+  // General Ban reference from user's Custom Tier List (SSS & S)
+  if (tierList) {
+    for (const slug of tierList.SSS || []) {
+      addReason(slug, TIER_META.SSS.banBonus, 'Acuan Umum: Tier SSS', 'tier-meta');
+    }
+    for (const slug of tierList.S || []) {
+      addReason(slug, TIER_META.S.banBonus, 'Acuan Umum: Tier S', 'tier-meta');
     }
   }
 
@@ -664,7 +713,8 @@ export function getBanHelperRecommendations(
       pokemon: p,
       score: Number(info.score.toFixed(1)),
       reasons: info.reasons.slice(0, 3),
-      tags: ['target-ban'],
+      tags: Array.from(info.tags),
+      customTier: tierLookup.get(slug),
     });
   }
 

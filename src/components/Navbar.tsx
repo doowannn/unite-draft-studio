@@ -1,8 +1,8 @@
-import { Calculator, ClipboardList, Cloud, CloudOff, RefreshCw, Swords } from 'lucide-react';
+import { Calculator, ClipboardList, Cloud, CloudOff, Layers, RefreshCw, Swords } from 'lucide-react';
 import type { CloudSyncStatus } from '../utils/cloudSync';
 import { UniteStudioLogo } from './BrandAssets';
 
-export type ActiveTab = 'draft' | 'rivals' | 'score';
+export type ActiveTab = 'draft' | 'rivals' | 'tierlist' | 'score';
 
 interface NavbarProps {
   activeTab: ActiveTab;
@@ -22,6 +22,7 @@ export function Navbar({
   const tabs: { id: ActiveTab; label: string; shortLabel: string; icon: typeof Swords; badge?: number }[] = [
     { id: 'draft', label: 'Simulasi Draft', shortLabel: 'Draft', icon: Swords },
     { id: 'rivals', label: 'Notes Tim LCQ', shortLabel: 'Notes', icon: ClipboardList, badge: rivalCount },
+    { id: 'tierlist', label: 'Tier List', shortLabel: 'Tier', icon: Layers },
     { id: 'score', label: 'Kalkulator Score', shortLabel: 'Score', icon: Calculator },
   ];
 

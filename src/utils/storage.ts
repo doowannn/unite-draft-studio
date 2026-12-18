@@ -1,9 +1,10 @@
 import seedMyTeam from '../data/myTeam.json';
 import seedRivals from '../data/rivalTeams.json';
-import { POKEMON_BY_SLUG } from '../data/pokemonCatalog';
+import { POKEMON_BY_SLUG, POKEMON_LIST } from '../data/pokemonCatalog';
 import type { SavedDraft } from '../types/draft';
 import type { RivalTeam } from '../types/rival';
 import type { ScoreMatchState } from '../types/score';
+import { TIER_ORDER, type CustomTierList } from '../types/tierlist';
 import type { TeamAnalysis } from './analyzer';
 import { createInitialScoreMatch, getLeftTeamAdvice } from './scoreCalculator';
 
@@ -12,7 +13,55 @@ const KEYS = {
   RIVALS: 'uds_rival_teams_v3',
   DRAFTS: 'uds_saved_drafts_v1',
   SCORE: 'uds_score_match_v2',
+  TIER_LIST: 'uds_custom_tierlist_v1',
 };
+
+export function getDefaultTierList(): CustomTierList {
+  const tl: CustomTierList = { SSS: [], S: [], A: [], B: [], C: [] };
+  for (const p of POKEMON_LIST) {
+    const raw = String(p.tier || 'B').toUpperCase();
+    if (raw === 'S+' || raw === 'SSS' || raw === 'SS') tl.SSS.push(p.slug);
+    else if (raw === 'S') tl.S.push(p.slug);
+    else if (raw.startsWith('A')) tl.A.push(p.slug);
+    else if (raw.startsWith('B')) tl.B.push(p.slug);
+    else tl.C.push(p.slug);
+  }
+  return tl;
+}
+
+export function normalizeTierList(raw: Partial<CustomTierList> | null | undefined): CustomTierList {
+  if (!raw || typeof raw !== 'object') return getDefaultTierList();
+  const seen = new Set<string>();
+  const out: CustomTierList = { SSS: [], S: [], A: [], B: [], C: [] };
+  for (const rank of TIER_ORDER) {
+    const arr = Array.isArray(raw[rank]) ? raw[rank] : [];
+    for (const slug of arr) {
+      if (typeof slug === 'string' && POKEMON_BY_SLUG[slug] && !seen.has(slug)) {
+        seen.add(slug);
+        out[rank].push(slug);
+      }
+    }
+  }
+  return out;
+}
+
+export function loadTierList(): CustomTierList {
+  try {
+    const raw = localStorage.getItem(KEYS.TIER_LIST);
+    if (!raw) {
+      const def = getDefaultTierList();
+      localStorage.setItem(KEYS.TIER_LIST, JSON.stringify(def));
+      return def;
+    }
+    return normalizeTierList(JSON.parse(raw) as Partial<CustomTierList>);
+  } catch {
+    return getDefaultTierList();
+  }
+}
+
+export function saveTierList(tierList: CustomTierList): void {
+  localStorage.setItem(KEYS.TIER_LIST, JSON.stringify(tierList));
+}
 
 export function getSeedMyTeam(): RivalTeam {
   return normalizeRivalTeam(JSON.parse(JSON.stringify(seedMyTeam)) as RivalTeam);

@@ -47,6 +47,7 @@ export async function PUT(request: Request): Promise<Response> {
       rivalTeams: Array.isArray(body.rivalTeams) ? body.rivalTeams : [],
       savedDrafts: Array.isArray(body.savedDrafts) ? body.savedDrafts : [],
       scoreMatch: body.scoreMatch ?? null,
+      tierList: body.tierList ?? null,
       updatedAt: new Date().toISOString(),
     };
 

@@ -1,12 +1,14 @@
 import type { SavedDraft } from '../types/draft';
 import type { RivalTeam } from '../types/rival';
 import type { ScoreMatchState } from '../types/score';
+import type { CustomTierList } from '../types/tierlist';
 
 export interface CloudStudioState {
   myTeam: RivalTeam;
   rivalTeams: RivalTeam[];
   savedDrafts: SavedDraft[];
   scoreMatch: ScoreMatchState;
+  tierList: CustomTierList;
   updatedAt?: string;
 }
 
