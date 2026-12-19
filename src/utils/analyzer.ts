@@ -740,10 +740,6 @@ export function getBanStrategyGuidance(
       mode: 'trade-splus',
       headline: `Second Pick — Strategi Trade S+ (${count} S+ terbuka)`,
       detail: `Ban minimal 1 hero S+ terkuat / target lawan, lalu sisakan minimal 2 hero S+ terbuka agar Second Pick bisa melakukan trade 1 hero S+ di Pick 1–2.`,
-      warning:
-        count - remainingOurBans === 1
-          ? 'Perhatian: Jangan habiskan seluruh ban ke S+ jika nanti menyisakan tepat 1 S+ terbuka — itu memberi First Pick S+ gratis tanpa trade!'
-          : undefined,
       openSPlusSlugs,
     };
   }

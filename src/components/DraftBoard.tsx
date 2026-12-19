@@ -273,6 +273,19 @@ export function DraftBoard({
     return arr.filter((b) => !b).length;
   }, [helperSide, activeSet.leftBans, activeSet.rightBans]);
 
+  const pickAdviceText = useMemo(() => {
+    const targetAnalysis = helperSide === 'left' ? leftAnalysis : rightAnalysis;
+    const teamLabel = helperSide === 'left' ? leftTeamName : rightTeamName;
+    if (targetAnalysis.pokemon.length === 0) {
+      return `Prioritaskan hero S+ / Pool ${myTeam.name} atau flex pick kuat untuk membuka draft ${teamLabel}.`;
+    }
+    if (targetAnalysis.missingElements.length > 0) {
+      const topGaps = targetAnalysis.missingElements.slice(0, 2).join(' & ');
+      return `Fokus tutup kekurangan ${teamLabel}: ${topGaps} — sambil manfaatkan sinergi kombo & Pool ${myTeam.name}.`;
+    }
+    return `Komposisi ${teamLabel} sudah seimbang — prioritaskan sinergi kombo aktif, counter lawan, & Pool ${myTeam.name}.`;
+  }, [helperSide, leftAnalysis, rightAnalysis, leftTeamName, rightTeamName, myTeam.name]);
+
   const banStrategy = useMemo(
     () => getBanStrategyGuidance(helperSide, tierList, takenInSet, remainingOurBans),
     [helperSide, tierList, takenInSet, remainingOurBans]
@@ -1022,12 +1035,12 @@ export function DraftBoard({
       {/* Main 3-Column Draft Board */}
       <div
         ref={boardRef}
-        className="grid grid-cols-1 lg:grid-cols-[290px_1fr_290px] xl:grid-cols-[310px_1fr_310px] gap-4 items-start"
+        className="grid grid-cols-1 lg:grid-cols-[290px_1fr_290px] xl:grid-cols-[310px_1fr_310px] gap-4 items-stretch"
       >
         {renderTeamColumn('left')}
 
-        {/* Center Column: Live Draft Helper ON TOP + 5-Column Pokédex Roster below (fits viewport without scrolling) */}
-        <div className="space-y-3">
+        {/* Center Column: Live Draft Helper ON TOP + 5-Column Pokédex Roster stretched to match side columns */}
+        <div className="flex flex-col gap-3 min-h-0">
           {/* Smart Live Draft Helper (Notes Singkong Keju + Notes Tim LCQ + Tier List) */}
           <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1108,59 +1121,74 @@ export function DraftBoard({
             </div>
 
             {showHelper && helperMode === 'pick' && (
-              <div className="grid grid-cols-2 xl:grid-cols-3 gap-1.5 mt-2.5">
-                {helperRecs.map((rec) => (
-                  <button
-                    key={rec.pokemon.slug}
-                    type="button"
-                    title={rec.reasons.join(' · ')}
-                    onClick={() => handleSelectPokemon(rec.pokemon.slug)}
-                    className="flex items-center gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-[#232836] hover:border-slate-500 text-left cursor-pointer"
-                  >
-                    <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-[11px] font-semibold text-white truncate">
-                          {rec.pokemon.displayName}
-                        </span>
-                        <span className="text-[10px] font-semibold text-emerald-400">
-                          +{rec.score}
-                        </span>
-                      </div>
-                      {(rec.tags.length > 0 || rec.customTier) && (
-                        <div className="flex flex-wrap gap-1 mt-0.5">
-                          {rec.customTier && (
-                            <span
-                              className={`text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
-                            >
-                              {rec.customTier}
-                            </span>
-                          )}
-                          {rec.tags.includes('synergy') && (
-                            <span className="text-[9px] px-1 rounded bg-teal-500/20 text-teal-300 font-semibold">
-                              Sinergi
-                            </span>
-                          )}
-                          {rec.tags.includes('my-pool') && (
-                            <span className="text-[9px] px-1 rounded bg-purple-500/20 text-purple-300 font-semibold">
-                              Pool {myTeam.tag}
-                            </span>
-                          )}
-                          {rec.tags.includes('deny') && (
-                            <span className="text-[9px] px-1 rounded bg-orange-500/20 text-orange-300 font-semibold">
-                              Deny
-                            </span>
-                          )}
-                          {rec.tags.includes('counter') && (
-                            <span className="text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300 font-semibold">
-                              Counter
-                            </span>
-                          )}
+              <div className="mt-2.5 space-y-2">
+                <div
+                  className={`px-2.5 py-1.5 rounded-lg border text-xs ${
+                    helperSide === 'left'
+                      ? 'bg-purple-950/25 border-purple-500/35'
+                      : 'bg-orange-950/25 border-orange-500/35'
+                  }`}
+                >
+                  <div className="font-bold text-white text-[11px]">
+                    Saran Pick — {helperSide === 'left' ? leftTeamName : rightTeamName}
+                  </div>
+                  <div className="text-[10px] text-slate-300">{pickAdviceText}</div>
+                </div>
+
+                <div className="grid grid-cols-2 xl:grid-cols-3 gap-1.5">
+                  {helperRecs.map((rec) => (
+                    <button
+                      key={rec.pokemon.slug}
+                      type="button"
+                      title={rec.reasons.join(' · ')}
+                      onClick={() => handleSelectPokemon(rec.pokemon.slug)}
+                      className="flex items-center gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-[#232836] hover:border-slate-500 text-left cursor-pointer"
+                    >
+                      <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[11px] font-semibold text-white truncate">
+                            {rec.pokemon.displayName}
+                          </span>
+                          <span className="text-[10px] font-semibold text-emerald-400">
+                            +{rec.score}
+                          </span>
                         </div>
-                      )}
-                    </div>
-                  </button>
-                ))}
+                        {(rec.tags.length > 0 || rec.customTier) && (
+                          <div className="flex flex-wrap gap-1 mt-0.5">
+                            {rec.customTier && (
+                              <span
+                                className={`text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
+                              >
+                                {rec.customTier}
+                              </span>
+                            )}
+                            {rec.tags.includes('synergy') && (
+                              <span className="text-[9px] px-1 rounded bg-teal-500/20 text-teal-300 font-semibold">
+                                Sinergi
+                              </span>
+                            )}
+                            {rec.tags.includes('my-pool') && (
+                              <span className="text-[9px] px-1 rounded bg-purple-500/20 text-purple-300 font-semibold">
+                                Pool {myTeam.tag}
+                              </span>
+                            )}
+                            {rec.tags.includes('deny') && (
+                              <span className="text-[9px] px-1 rounded bg-orange-500/20 text-orange-300 font-semibold">
+                                Deny
+                              </span>
+                            )}
+                            {rec.tags.includes('counter') && (
+                              <span className="text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300 font-semibold">
+                                Counter
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -1177,11 +1205,6 @@ export function DraftBoard({
                 >
                   <div className="font-bold text-white text-[11px]">{banStrategy.headline}</div>
                   <div className="text-[10px] text-slate-300">{banStrategy.detail}</div>
-                  {banStrategy.warning && (
-                    <div className="text-[10px] font-semibold text-amber-300">
-                      {banStrategy.warning}
-                    </div>
-                  )}
                 </div>
 
                 {banHelperRecs.length === 0 ? (
@@ -1227,8 +1250,8 @@ export function DraftBoard({
             )}
           </div>
 
-          {/* 5-Column Pokédex Roster */}
-          <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3">
+          {/* 5-Column Pokédex Roster — stretches to match Left & Right Pick columns */}
+          <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3 flex-1 flex flex-col min-h-0">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <div className="flex flex-wrap items-center gap-1">
                 {ROLES.map((r) => (
@@ -1271,8 +1294,8 @@ export function DraftBoard({
               </div>
             </div>
 
-            {/* Strictly 5 Columns Grid — height aligned with Pick hero boxes */}
-            <div className="grid grid-cols-5 gap-2 h-[412px] overflow-y-auto pr-1 content-start">
+            {/* Strictly 5 Columns Grid — aligned flush with Pick hero columns */}
+            <div className="grid grid-cols-5 gap-2 flex-1 min-h-[340px] max-h-[378px] overflow-y-auto pr-1 content-start">
               {filteredPokemon.map((p) => {
                 const isTaken = takenInSet.has(p.slug);
                 const isFearless = fearlessLocked.has(p.slug);
