@@ -2,6 +2,7 @@ import seedMyTeam from '../data/myTeam.json';
 import seedRivals from '../data/rivalTeams.json';
 import { POKEMON_BY_SLUG, POKEMON_LIST } from '../data/pokemonCatalog';
 import type { SavedDraft } from '../types/draft';
+import type { PokemonOverridesMap } from '../types/pokemon';
 import type { RivalTeam } from '../types/rival';
 import type { ScoreMatchState } from '../types/score';
 import { TIER_ORDER, type CustomTierList } from '../types/tierlist';
@@ -14,7 +15,23 @@ const KEYS = {
   DRAFTS: 'uds_saved_drafts_v1',
   SCORE: 'uds_score_match_v2',
   TIER_LIST: 'uds_custom_tierlist_v1',
+  HERO_OVERRIDES: 'uds_hero_overrides_v1',
 };
+
+export function loadPokemonOverrides(): PokemonOverridesMap {
+  try {
+    const raw = localStorage.getItem(KEYS.HERO_OVERRIDES);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as PokemonOverridesMap) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function savePokemonOverrides(overrides: PokemonOverridesMap): void {
+  localStorage.setItem(KEYS.HERO_OVERRIDES, JSON.stringify(overrides));
+}
 
 export function getDefaultTierList(): CustomTierList {
   const tl: CustomTierList = { 'S+': [], S: [], 'A+': [], A: [], B: [], C: [] };

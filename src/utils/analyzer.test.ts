@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { POKEMON_LIST } from '../data/pokemonCatalog';
+import { POKEMON_BY_SLUG, POKEMON_LIST } from '../data/pokemonCatalog';
+import { evaluatePairSynergy } from '../data/synergies';
 import { buildDraftOrder, createEmptySet, getFearlessLockedSlugs, getNextDraftTurn } from './draftOrder';
 import {
   analyzeMatchupAgainst,
   analyzeTeam,
   getBanHelperRecommendations,
+  getBanStrategyGuidance,
   getDraftHelperRecommendations,
 } from './analyzer';
 import type { RivalTeam } from '../types/rival';
@@ -140,7 +142,7 @@ describe('analyzer & draft helper', () => {
     expect(recs).toHaveLength(5);
     expect(recs.some((r) => r.pokemon.slug === 'slowbro' && r.tags.includes('my-pool'))).toBe(true);
 
-    const bans = getBanHelperRecommendations(enemyRival, 'left', new Set(['pikachu']), 5, {
+    const bansLeft = getBanHelperRecommendations(enemyRival, 'left', new Set(['pikachu']), 5, {
       'S+': ['zacian'],
       S: ['mimikyu'],
       'A+': [],
@@ -148,9 +150,20 @@ describe('analyzer & draft helper', () => {
       B: [],
       C: [],
     });
-    expect(bans[0].pokemon.slug).toBe('hoopa');
-    expect(bans.some((b) => b.pokemon.slug === 'blissey')).toBe(true);
-    expect(bans.some((b) => b.pokemon.slug === 'zacian' && b.customTier === 'S+')).toBe(true);
+    expect(bansLeft[0].pokemon.slug).toBe('hoopa');
+    expect(bansLeft.some((b) => b.pokemon.slug === 'blissey')).toBe(true);
+
+    // Second Pick ('right') strongly prioritizes banning open S+ (Full Deny S+)
+    const bansRight = getBanHelperRecommendations(enemyRival, 'right', new Set(['pikachu']), 5, {
+      'S+': ['zacian'],
+      S: ['mimikyu'],
+      'A+': [],
+      A: [],
+      B: [],
+      C: [],
+    });
+    expect(bansRight[0].pokemon.slug).toBe('zacian');
+    expect(bansRight[0].customTier).toBe('S+');
 
     // Even with NO enemy rival loaded, general Tier List S+/S/A+ powers Ban Helper
     const generalBans = getBanHelperRecommendations(null, 'left', new Set(), 5, {
@@ -162,5 +175,64 @@ describe('analyzer & draft helper', () => {
       C: [],
     });
     expect(generalBans.map((b) => b.pokemon.slug)).toEqual(['zacian', 'miraidon', 'ho-oh', 'umbreon']);
+  });
+
+  it('recommends Bruisers (Blaziken/Tsareena) and Auto-Attackers (Raichu/Urshifu) with Blissey synergy', () => {
+    const blisseySetup = {
+      move1: 'Safeguard',
+      move2: 'Helping Hand',
+      heldItems: ['', '', ''] as [string, string, string],
+    };
+    const urshifuSetup = {
+      move1: 'Surging Strikes',
+      move2: 'Liquidation',
+      heldItems: ['', '', ''] as [string, string, string],
+    };
+
+    for (const partner of ['blaziken', 'tsareena', 'raichu', 'urshifu']) {
+      const syn = evaluatePairSynergy(
+        POKEMON_BY_SLUG.blissey,
+        POKEMON_BY_SLUG[partner],
+        blisseySetup,
+        partner === 'urshifu' ? urshifuSetup : undefined
+      );
+      expect(syn).not.toBeNull();
+      expect(syn!.score).toBeGreaterThanOrEqual(2.5);
+    }
+
+    const recs = getDraftHelperRecommendations(
+      ['blissey', 'umbreon'],
+      [],
+      new Set(['blissey', 'umbreon']),
+      'All',
+      'All',
+      15,
+      { allySetupsBySlug: { blissey: blisseySetup } }
+    );
+    expect(recs.every((r) => r.tags.includes('synergy'))).toBe(true);
+    expect(recs.some((r) => r.pokemon.slug === 'raichu' || r.pokemon.slug === 'blaziken')).toBe(true);
+  });
+
+  it('computes Second Pick S+ Full Deny vs Trade strategy and applies custom route overrides', () => {
+    const tl3 = { 'S+': ['zacian', 'miraidon', 'hoopa'], S: [], 'A+': [], A: [], B: [], C: [] };
+    const fullDeny = getBanStrategyGuidance('right', tl3, new Set(), 3);
+    expect(fullDeny.mode).toBe('full-deny');
+
+    const tl5 = {
+      'S+': ['zacian', 'miraidon', 'hoopa', 'mewtwox', 'mewtwoy'],
+      S: [],
+      'A+': [],
+      A: [],
+      B: [],
+      C: [],
+    };
+    const trade = getBanStrategyGuidance('right', tl5, new Set(), 3);
+    expect(trade.mode).toBe('trade-splus');
+
+    // Route override: force Blissey to Jungle
+    const custom = analyzeTeam(['blissey', 'pikachu'], {
+      overrides: { blissey: { routes: ['Lower Route'] } },
+    });
+    expect(custom.pokemon.find((p) => p.slug === 'blissey')?.routes).toEqual(['Lower Route']);
   });
 });

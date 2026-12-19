@@ -59,3 +59,27 @@ export interface PokemonData {
   traits: PokemonTrait[];
   strongTraits: ('Teamfight initiation' | 'Hindrance')[];
 }
+
+export type ArchetypeTag =
+  | 'bruiser'
+  | 'auto-attacker'
+  | 'dive'
+  | 'poke'
+  | 'hypercarry'
+  | 'enchanter-heal'
+  | 'enchanter-shield'
+  | 'peel-tank'
+  | 'engage-tank'
+  | 'portal-macro';
+
+export interface PokemonOverride {
+  routes?: RouteName[];
+  defaultMove1?: string;
+  defaultMove2?: string;
+  defaultHeldItems?: [string, string, string];
+  defaultBattleItem?: string;
+  traits?: PokemonTrait[];
+  archetypes?: ArchetypeTag[];
+}
+
+export type PokemonOverridesMap = Record<string, PokemonOverride>;

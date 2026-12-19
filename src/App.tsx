@@ -1,23 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DraftBoard } from './components/DraftBoard';
+import { HeroSettingsPage } from './components/HeroSettingsPage';
 import { Navbar, type ActiveTab } from './components/Navbar';
 import { RivalNotesPage } from './components/RivalNotesPage';
 import { RivalQuickDrawer } from './components/RivalQuickDrawer';
 import { ScoreCalculatorPage } from './components/ScoreCalculatorPage';
 import { TierListPage } from './components/TierListPage';
 import type { SavedDraft } from './types/draft';
+import type { PokemonOverridesMap } from './types/pokemon';
 import type { RivalTeam } from './types/rival';
 import type { ScoreMatchState } from './types/score';
 import type { CustomTierList } from './types/tierlist';
 import { fetchCloudState, pushCloudState, type CloudSyncStatus } from './utils/cloudSync';
 import {
   loadMyTeam,
+  loadPokemonOverrides,
   loadRivalTeams,
   loadSavedDrafts,
   loadScoreMatch,
   loadTierList,
   normalizeTierList,
   saveMyTeam,
+  savePokemonOverrides,
   saveRivalTeams,
   saveSavedDrafts,
   saveScoreMatch,
@@ -31,6 +35,9 @@ export function App() {
   const [savedDrafts, setSavedDrafts] = useState<SavedDraft[]>(() => loadSavedDrafts());
   const [scoreMatch, setScoreMatch] = useState<ScoreMatchState>(() => loadScoreMatch());
   const [tierList, setTierList] = useState<CustomTierList>(() => loadTierList());
+  const [pokemonOverrides, setPokemonOverrides] = useState<PokemonOverridesMap>(() =>
+    loadPokemonOverrides()
+  );
 
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>('loading');
   const cloudReadyRef = useRef(false);
@@ -83,6 +90,10 @@ export function App() {
           setTierList(normalized);
           saveTierList(normalized);
         }
+        if (res.data.pokemonOverrides && typeof res.data.pokemonOverrides === 'object') {
+          setPokemonOverrides(res.data.pokemonOverrides);
+          savePokemonOverrides(res.data.pokemonOverrides);
+        }
         setSyncStatus('synced');
         if (showToast) notify('Data terbaru dari Cloud berhasil dimuat.');
       } else {
@@ -92,6 +103,7 @@ export function App() {
           savedDrafts: loadSavedDrafts(),
           scoreMatch: loadScoreMatch(),
           tierList: loadTierList(),
+          pokemonOverrides: loadPokemonOverrides(),
         });
         setSyncStatus(ok ? 'synced' : 'local');
       }
@@ -124,6 +136,10 @@ export function App() {
   }, [tierList]);
 
   useEffect(() => {
+    savePokemonOverrides(pokemonOverrides);
+  }, [pokemonOverrides]);
+
+  useEffect(() => {
     if (!cloudReadyRef.current) return;
     if (skipNextPushRef.current) {
       skipNextPushRef.current = false;
@@ -132,12 +148,19 @@ export function App() {
 
     setSyncStatus('saving');
     const timer = window.setTimeout(async () => {
-      const ok = await pushCloudState({ myTeam, rivalTeams, savedDrafts, scoreMatch, tierList });
+      const ok = await pushCloudState({
+        myTeam,
+        rivalTeams,
+        savedDrafts,
+        scoreMatch,
+        tierList,
+        pokemonOverrides,
+      });
       setSyncStatus(ok ? 'synced' : 'local');
     }, 600);
 
     return () => window.clearTimeout(timer);
-  }, [myTeam, rivalTeams, savedDrafts, scoreMatch, tierList]);
+  }, [myTeam, rivalTeams, savedDrafts, scoreMatch, tierList, pokemonOverrides]);
 
   const handleSaveDraft = (draft: SavedDraft) => {
     setSavedDrafts((prev) => {
@@ -181,6 +204,7 @@ export function App() {
             myTeam={myTeam}
             rivalTeams={rivalTeams}
             tierList={tierList}
+            pokemonOverrides={pokemonOverrides}
             savedDrafts={savedDrafts}
             onSaveDraft={handleSaveDraft}
             onDeleteDraft={handleDeleteDraft}
@@ -207,6 +231,14 @@ export function App() {
           <TierListPage
             tierList={tierList}
             onChangeTierList={setTierList}
+            onNotify={notify}
+          />
+        )}
+
+        {activeTab === 'heroes' && (
+          <HeroSettingsPage
+            overrides={pokemonOverrides}
+            onChangeOverrides={setPokemonOverrides}
             onNotify={notify}
           />
         )}

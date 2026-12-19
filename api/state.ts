@@ -48,6 +48,7 @@ export async function PUT(request: Request): Promise<Response> {
       savedDrafts: Array.isArray(body.savedDrafts) ? body.savedDrafts : [],
       scoreMatch: body.scoreMatch ?? null,
       tierList: body.tierList ?? null,
+      pokemonOverrides: body.pokemonOverrides && typeof body.pokemonOverrides === 'object' ? body.pokemonOverrides : {},
       updatedAt: new Date().toISOString(),
     };
 

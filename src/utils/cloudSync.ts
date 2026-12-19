@@ -1,4 +1,5 @@
 import type { SavedDraft } from '../types/draft';
+import type { PokemonOverridesMap } from '../types/pokemon';
 import type { RivalTeam } from '../types/rival';
 import type { ScoreMatchState } from '../types/score';
 import type { CustomTierList } from '../types/tierlist';
@@ -9,6 +10,7 @@ export interface CloudStudioState {
   savedDrafts: SavedDraft[];
   scoreMatch: ScoreMatchState;
   tierList: CustomTierList;
+  pokemonOverrides: PokemonOverridesMap;
   updatedAt?: string;
 }
 

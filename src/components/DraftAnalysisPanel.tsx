@@ -271,6 +271,27 @@ function TeamDetailColumn({
         </div>
       </div>
 
+      {/* Active Synergies & Combos */}
+      {analysis.activeSynergies.length > 0 && (
+        <div className="p-3 rounded-lg bg-[#13161d] border border-teal-500/30">
+          <div className="text-xs font-semibold text-teal-300 mb-1.5">
+            Sinergi &amp; Kombo Aktif ({analysis.activeSynergies.length})
+          </div>
+          <div className="space-y-1.5">
+            {analysis.activeSynergies.map((syn, idx) => (
+              <div key={idx} className="flex items-center gap-2 text-xs text-slate-200">
+                <div className="flex items-center gap-1 shrink-0">
+                  <PokemonAvatar slug={syn.fromSlug} size="xs" />
+                  <span className="text-slate-500">+</span>
+                  <PokemonAvatar slug={syn.toSlug} size="xs" />
+                </div>
+                <span className="text-[11px] text-slate-300">{syn.reason}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Matchup Insights */}
       {enemyAnalysis.pokemon.length > 0 && (
         <div className="p-3 rounded-lg bg-[#13161d] border border-[#232836]">

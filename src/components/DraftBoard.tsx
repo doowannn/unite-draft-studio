@@ -22,12 +22,19 @@ import {
 import { BATTLE_ITEMS, HELD_ITEMS } from '../data/items';
 import { POKEMON_BY_SLUG, POKEMON_LIST, ROLE_META } from '../data/pokemonCatalog';
 import type { BanCount, DraftMode, DraftSet, PickSetup, SavedDraft, TeamSide } from '../types/draft';
-import type { AttackRange, DamageType, PokemonRole, RouteName } from '../types/pokemon';
+import type {
+  AttackRange,
+  DamageType,
+  PokemonOverridesMap,
+  PokemonRole,
+  RouteName,
+} from '../types/pokemon';
 import type { RivalTeam } from '../types/rival';
 import { TIER_META, type CustomTierList } from '../types/tierlist';
 import {
   analyzeTeam,
   getBanHelperRecommendations,
+  getBanStrategyGuidance,
   getDraftHelperRecommendations,
 } from '../utils/analyzer';
 import {
@@ -45,6 +52,7 @@ interface DraftBoardProps {
   myTeam: RivalTeam;
   rivalTeams: RivalTeam[];
   tierList: CustomTierList;
+  pokemonOverrides: PokemonOverridesMap;
   savedDrafts: SavedDraft[];
   onSaveDraft: (draft: SavedDraft) => void;
   onDeleteDraft: (id: string) => void;
@@ -67,6 +75,7 @@ export function DraftBoard({
   myTeam,
   rivalTeams,
   tierList,
+  pokemonOverrides,
   savedDrafts,
   onSaveDraft,
   onDeleteDraft,
@@ -134,8 +143,38 @@ export function DraftBoard({
     [mode, sets, activeSetIdx]
   );
 
-  const leftAnalysis = useMemo(() => analyzeTeam(activeSet.leftPicks), [activeSet.leftPicks]);
-  const rightAnalysis = useMemo(() => analyzeTeam(activeSet.rightPicks), [activeSet.rightPicks]);
+  const leftSetupsBySlug = useMemo(() => {
+    const map: Record<string, PickSetup | undefined> = {};
+    activeSet.leftPicks.forEach((slug, idx) => {
+      if (slug) map[slug] = activeSet.setups[`left-${idx}`];
+    });
+    return map;
+  }, [activeSet.leftPicks, activeSet.setups]);
+
+  const rightSetupsBySlug = useMemo(() => {
+    const map: Record<string, PickSetup | undefined> = {};
+    activeSet.rightPicks.forEach((slug, idx) => {
+      if (slug) map[slug] = activeSet.setups[`right-${idx}`];
+    });
+    return map;
+  }, [activeSet.rightPicks, activeSet.setups]);
+
+  const leftAnalysis = useMemo(
+    () =>
+      analyzeTeam(activeSet.leftPicks, {
+        overrides: pokemonOverrides,
+        setupsBySlug: leftSetupsBySlug,
+      }),
+    [activeSet.leftPicks, pokemonOverrides, leftSetupsBySlug]
+  );
+  const rightAnalysis = useMemo(
+    () =>
+      analyzeTeam(activeSet.rightPicks, {
+        overrides: pokemonOverrides,
+        setupsBySlug: rightSetupsBySlug,
+      }),
+    [activeSet.rightPicks, pokemonOverrides, rightSetupsBySlug]
+  );
 
   const rivalHighlights = useMemo(() => {
     const mustBan = new Set<string>();
@@ -192,12 +231,44 @@ export function DraftBoard({
       enemyRival: activeEnemyRival,
       ourSide: helperSide,
       tierList,
+      pokemonOverrides,
+      allySetupsBySlug: helperSide === 'left' ? leftSetupsBySlug : rightSetupsBySlug,
     });
-  }, [takenInSet, fearlessLocked, helperSide, activeSet, roleFilter, helperRoute, myTeam, activeEnemyRival, tierList]);
+  }, [
+    takenInSet,
+    fearlessLocked,
+    helperSide,
+    activeSet,
+    roleFilter,
+    helperRoute,
+    myTeam,
+    activeEnemyRival,
+    tierList,
+    pokemonOverrides,
+    leftSetupsBySlug,
+    rightSetupsBySlug,
+  ]);
+
+  const remainingOurBans = useMemo(() => {
+    const arr = helperSide === 'left' ? activeSet.leftBans : activeSet.rightBans;
+    return arr.filter((b) => !b).length;
+  }, [helperSide, activeSet.leftBans, activeSet.rightBans]);
+
+  const banStrategy = useMemo(
+    () => getBanStrategyGuidance(helperSide, tierList, takenInSet, remainingOurBans),
+    [helperSide, tierList, takenInSet, remainingOurBans]
+  );
 
   const banHelperRecs = useMemo(() => {
-    return getBanHelperRecommendations(activeEnemyRival, helperSide, takenInSet, 6, tierList);
-  }, [activeEnemyRival, helperSide, takenInSet, tierList]);
+    return getBanHelperRecommendations(
+      activeEnemyRival,
+      helperSide,
+      takenInSet,
+      6,
+      tierList,
+      remainingOurBans
+    );
+  }, [activeEnemyRival, helperSide, takenInSet, tierList, remainingOurBans]);
 
   const pushSets = (updater: (prev: DraftSet[]) => DraftSet[]) => {
     setHistory((h) => [...h.slice(-25), sets]);
@@ -235,17 +306,20 @@ export function DraftBoard({
           if (target.side === 'left') copy.leftPicks[target.index] = slug;
           else copy.rightPicks[target.index] = slug;
           const p = POKEMON_BY_SLUG[slug];
+          const ov = pokemonOverrides[slug];
           const setupKey = `${target.side}-${target.index}`;
           if (p && !copy.setups[setupKey]) {
             copy.setups[setupKey] = {
-              move1: p.moves.slot1[0] || '',
-              move2: p.moves.slot2[0] || '',
-              heldItems: [
-                p.defaultBuild?.heldItems[0] || '',
-                p.defaultBuild?.heldItems[1] || '',
-                p.defaultBuild?.heldItems[2] || '',
-              ],
-              battleItem: p.defaultBuild?.battleItem || 'Eject Button',
+              move1: ov?.defaultMove1 || p.moves.slot1[0] || '',
+              move2: ov?.defaultMove2 || p.moves.slot2[0] || '',
+              heldItems: ov?.defaultHeldItems
+                ? [...ov.defaultHeldItems]
+                : [
+                    p.defaultBuild?.heldItems[0] || '',
+                    p.defaultBuild?.heldItems[1] || '',
+                    p.defaultBuild?.heldItems[2] || '',
+                  ],
+              battleItem: ov?.defaultBattleItem || p.defaultBuild?.battleItem || 'Eject Button',
             };
           }
         }
@@ -1148,6 +1222,11 @@ export function DraftBoard({
                               {rec.customTier}
                             </span>
                           )}
+                          {rec.tags.includes('synergy') && (
+                            <span className="text-[9px] px-1 rounded bg-teal-500/20 text-teal-300 font-semibold">
+                              Sinergi
+                            </span>
+                          )}
                           {rec.tags.includes('my-pool') && (
                             <span className="text-[9px] px-1 rounded bg-purple-500/20 text-purple-300 font-semibold">
                               Pool {myTeam.tag}
@@ -1177,7 +1256,26 @@ export function DraftBoard({
             )}
 
             {showHelper && helperMode === 'ban' && (
-              <div className="mt-3">
+              <div className="mt-3 space-y-2.5">
+                {/* Competitive Ban Strategy Banner (Second Pick Full Deny S+ vs Trade S+) */}
+                <div
+                  className={`p-2.5 rounded-lg border text-xs space-y-1 ${
+                    banStrategy.mode === 'full-deny'
+                      ? 'bg-rose-950/25 border-rose-500/40'
+                      : banStrategy.mode === 'trade-splus'
+                      ? 'bg-orange-950/25 border-orange-500/40'
+                      : 'bg-[#0c0e12] border-[#232836]'
+                  }`}
+                >
+                  <div className="font-bold text-white">{banStrategy.headline}</div>
+                  <div className="text-[11px] text-slate-300">{banStrategy.detail}</div>
+                  {banStrategy.warning && (
+                    <div className="text-[11px] font-semibold text-amber-300">
+                      {banStrategy.warning}
+                    </div>
+                  )}
+                </div>
+
                 {banHelperRecs.length === 0 ? (
                   <p className="text-xs text-slate-400 py-2">
                     Belum ada rekomendasi Ban tersedia. Atur Target Ban di Notes Tim LCQ atau isi Tier S+/S di menu <strong>Tier List</strong>.
