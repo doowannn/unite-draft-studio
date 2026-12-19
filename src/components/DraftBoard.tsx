@@ -626,7 +626,7 @@ export function DraftBoard({
                   <div
                     key={idx}
                     onClick={() => setManualSlot({ phase: 'ban', side, index: idx })}
-                    className={`relative h-12 rounded-lg border flex flex-col items-center justify-center p-1 cursor-pointer transition ${
+                    className={`relative h-14 rounded-lg border flex flex-col items-center justify-center p-1 cursor-pointer transition ${
                       isTargeted
                         ? activeBorder
                         : 'border-[#232836] bg-[#0c0e12] hover:border-slate-600'
@@ -634,8 +634,8 @@ export function DraftBoard({
                   >
                     {p ? (
                       <>
-                        <PokemonAvatar slug={p.slug} size="xs" className="grayscale opacity-75" />
-                        <span className="text-[9px] text-slate-300 truncate max-w-full mt-0.5">
+                        <PokemonAvatar slug={p.slug} size="sm" className="grayscale opacity-75" />
+                        <span className="text-[10px] text-slate-300 truncate max-w-full mt-0.5">
                           {p.displayName}
                         </span>
                         <button
@@ -660,7 +660,7 @@ export function DraftBoard({
           </div>
 
           {/* Picks */}
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               <Check className="w-3 h-3 text-slate-400" /> Picks ({picks.filter(Boolean).length}/5)
             </div>
@@ -679,19 +679,19 @@ export function DraftBoard({
               const isSetupOpen = openSetupKey === setupKey;
 
               return (
-                <div key={idx} className="space-y-1">
+                <div key={idx} className="space-y-1.5">
                   <div
                     onClick={() => setManualSlot({ phase: 'pick', side, index: idx })}
-                    className={`relative h-[66px] flex items-center gap-2 px-2.5 rounded-lg border cursor-pointer transition ${
+                    className={`relative h-[78px] flex items-center gap-2.5 px-2.5 rounded-lg border cursor-pointer transition ${
                       isTargeted
                         ? activeBorder
                         : 'border-[#232836] bg-[#0c0e12] hover:border-slate-600'
                     }`}
                   >
                     {p ? (
-                      <div className="w-full flex items-center gap-2">
-                        <PokemonAvatar slug={p.slug} size="md" className="!w-12 !h-12" />
-                        <div className="min-w-0 flex-1 space-y-1">
+                      <div className="w-full flex items-center gap-2.5">
+                        <PokemonAvatar slug={p.slug} size="lg" />
+                        <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex items-center justify-between gap-1.5">
                             <div className="flex items-center gap-1.5 min-w-0">
                               <span className="text-xs font-bold text-white truncate">
