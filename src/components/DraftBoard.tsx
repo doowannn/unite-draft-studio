@@ -13,7 +13,6 @@ import {
   Plus,
   RotateCcw,
   Save,
-  Search,
   Settings,
   Trash2,
   Undo2,
@@ -104,7 +103,6 @@ export function DraftBoard({
   } | null>(null);
   const [openSetupKey, setOpenSetupKey] = useState<string | null>(null);
 
-  const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<PokemonRole | 'All'>('All');
   const [damageFilter, setDamageFilter] = useState<DamageType | 'All'>('All');
   const [rangeFilter, setRangeFilter] = useState<AttackRange | 'All'>('All');
@@ -213,22 +211,13 @@ export function DraftBoard({
   }, [leftRivalId, rightRivalId, rivalTeams]);
 
   const filteredPokemon = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return POKEMON_LIST.filter((p) => {
       if (roleFilter !== 'All' && p.role !== roleFilter) return false;
       if (damageFilter !== 'All' && p.damageType !== damageFilter) return false;
       if (rangeFilter !== 'All' && p.range !== rangeFilter) return false;
-      if (
-        q &&
-        !p.displayName.toLowerCase().includes(q) &&
-        !p.slug.includes(q) &&
-        !String(p.pokedexNumber).includes(q)
-      ) {
-        return false;
-      }
       return true;
     });
-  }, [search, roleFilter, damageFilter, rangeFilter]);
+  }, [roleFilter, damageFilter, rangeFilter]);
 
   const activeEnemyRival = useMemo(() => {
     const enemyRid = helperSide === 'left' ? rightRivalId : leftRivalId;
@@ -683,83 +672,78 @@ export function DraftBoard({
                     }`}
                   >
                     {p ? (
-                      <div className="w-full space-y-1.5">
-                        <div className="flex items-center gap-2.5">
-                          <PokemonAvatar slug={p.slug} size="md" />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
+                      <div className="w-full flex items-center gap-2.5">
+                        <PokemonAvatar slug={p.slug} size="lg" />
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
                               <span className="text-xs font-bold text-white truncate">
                                 {p.displayName}
                               </span>
                               <RoleIcon role={p.role} className="w-3.5 h-3.5 shrink-0" />
                             </div>
-                            <div className="text-[10px] text-slate-400 truncate mt-0.5">
-                              {p.role} · {p.damageType}
-                              {setup?.battleItem ? ` · ${setup.battleItem}` : ''}
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setOpenSetupKey(isSetupOpen ? null : setupKey);
+                                }}
+                                className={`p-1 rounded-md border cursor-pointer ${
+                                  isSetupOpen
+                                    ? 'bg-[#232938] border-slate-500 text-white'
+                                    : 'bg-[#13161d] border-[#262c3a] text-slate-400 hover:text-white'
+                                }`}
+                                title="Atur Held & Battle Items"
+                              >
+                                <Settings className="w-3 h-3" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleClearSlot('pick', side, idx);
+                                }}
+                                className="p-1 rounded-md bg-[#13161d] border border-[#262c3a] text-slate-400 hover:text-red-400 cursor-pointer"
+                                title="Hapus pick"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setOpenSetupKey(isSetupOpen ? null : setupKey);
-                              }}
-                              className={`p-1.5 rounded-md border cursor-pointer ${
-                                isSetupOpen
-                                  ? 'bg-[#232938] border-slate-500 text-white'
-                                  : 'bg-[#13161d] border-[#262c3a] text-slate-400 hover:text-white'
-                              }`}
-                              title="Atur Held & Battle Items"
+                          {/* Inline Skill (Move 1 & Move 2) Dropdowns BESIDE the Hero Avatar */}
+                          <div
+                            className="grid grid-cols-2 gap-1"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <select
+                              value={setup?.move1 || ''}
+                              onChange={(e) => handleUpdateSetup(setupKey, { move1: e.target.value })}
+                              className="w-full px-1.5 py-1 rounded bg-[#13161d] border border-[#262c3a] text-[10px] text-slate-200 focus:outline-none focus:border-slate-500"
+                              title="Pilih Skill 1"
                             >
-                              <Settings className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleClearSlot('pick', side, idx);
-                              }}
-                              className="p-1.5 rounded-md bg-[#13161d] border border-[#262c3a] text-slate-400 hover:text-red-400 cursor-pointer"
-                              title="Hapus pick"
+                              <option value="">Skill 1...</option>
+                              {p.moves.slot1.map((m) => (
+                                <option key={m} value={m}>
+                                  {m}
+                                </option>
+                              ))}
+                            </select>
+                            <select
+                              value={setup?.move2 || ''}
+                              onChange={(e) => handleUpdateSetup(setupKey, { move2: e.target.value })}
+                              className="w-full px-1.5 py-1 rounded bg-[#13161d] border border-[#262c3a] text-[10px] text-slate-200 focus:outline-none focus:border-slate-500"
+                              title="Pilih Skill 2"
                             >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
+                              <option value="">Skill 2...</option>
+                              {p.moves.slot2.map((m) => (
+                                <option key={m} value={m}>
+                                  {m}
+                                </option>
+                              ))}
+                            </select>
                           </div>
-                        </div>
-
-                        {/* Inline Skill (Move 1 & Move 2) Dropdowns */}
-                        <div
-                          className="grid grid-cols-2 gap-1.5"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <select
-                            value={setup?.move1 || ''}
-                            onChange={(e) => handleUpdateSetup(setupKey, { move1: e.target.value })}
-                            className="w-full px-1.5 py-1 rounded bg-[#13161d] border border-[#262c3a] text-[11px] text-slate-200 focus:outline-none focus:border-slate-500"
-                            title="Pilih Skill 1"
-                          >
-                            <option value="">Skill 1...</option>
-                            {p.moves.slot1.map((m) => (
-                              <option key={m} value={m}>
-                                {m}
-                              </option>
-                            ))}
-                          </select>
-                          <select
-                            value={setup?.move2 || ''}
-                            onChange={(e) => handleUpdateSetup(setupKey, { move2: e.target.value })}
-                            className="w-full px-1.5 py-1 rounded bg-[#13161d] border border-[#262c3a] text-[11px] text-slate-200 focus:outline-none focus:border-slate-500"
-                            title="Pilih Skill 2"
-                          >
-                            <option value="">Skill 2...</option>
-                            {p.moves.slot2.map((m) => (
-                              <option key={m} value={m}>
-                                {m}
-                              </option>
-                            ))}
-                          </select>
                         </div>
                       </div>
                     ) : (
@@ -1114,8 +1098,9 @@ export function DraftBoard({
                   <button
                     key={rec.pokemon.slug}
                     type="button"
+                    title={rec.reasons.join(' · ')}
                     onClick={() => handleSelectPokemon(rec.pokemon.slug)}
-                    className="flex items-start gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-[#232836] hover:border-slate-500 text-left cursor-pointer"
+                    className="flex items-center gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-[#232836] hover:border-slate-500 text-left cursor-pointer"
                   >
                     <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
                     <div className="min-w-0 flex-1">
@@ -1158,11 +1143,6 @@ export function DraftBoard({
                           )}
                         </div>
                       )}
-                      <div className="text-[10px] text-slate-400 line-clamp-1 mt-0.5">
-                        {rec.reasons.length > 0
-                          ? rec.reasons.join(' · ')
-                          : `${ROLE_META[rec.pokemon.role].label} · Tier ${rec.pokemon.tier}`}
-                      </div>
                     </div>
                   </button>
                 ))}
@@ -1199,8 +1179,9 @@ export function DraftBoard({
                       <button
                         key={rec.pokemon.slug}
                         type="button"
+                        title={rec.reasons.join(' · ')}
                         onClick={() => handleSelectPokemon(rec.pokemon.slug)}
-                        className="flex items-start gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-red-500/30 hover:border-red-400 text-left cursor-pointer"
+                        className="flex items-center gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-red-500/30 hover:border-red-400 text-left cursor-pointer"
                       >
                         <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
                         <div className="min-w-0 flex-1">
@@ -1219,11 +1200,8 @@ export function DraftBoard({
                               <span className="text-[10px] font-bold text-red-400">BAN</span>
                             </div>
                           </div>
-                          <div className="text-[10px] text-slate-400 line-clamp-1 mt-0.5">
-                            {rec.reasons.join(' · ')}
-                          </div>
-                          <div className="text-[9px] text-slate-500 truncate">
-                            Route: {rec.pokemon.routes.join(' / ')}
+                          <div className="text-[9px] text-slate-500 mt-0.5 truncate">
+                            {rec.pokemon.routes.join(' / ')}
                           </div>
                         </div>
                       </button>
@@ -1236,23 +1214,30 @@ export function DraftBoard({
 
           {/* 5-Column Pokédex Roster */}
           <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3">
-            <div className="space-y-2 mb-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative flex-1 min-w-[180px]">
-                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Cari Pokemon atau No. Pokedex (mis. 025)..."
-                    className="w-full pl-8 pr-3 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-white focus:outline-none focus:border-slate-500"
-                  />
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div className="flex flex-wrap items-center gap-1">
+                {ROLES.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setRoleFilter(r)}
+                    className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer border ${
+                      roleFilter === r
+                        ? 'bg-[#232938] border-slate-500 text-white'
+                        : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {r !== 'All' && <RoleIcon role={r} className="w-3 h-3" />}
+                    {r === 'All' ? 'Semua' : r}
+                  </button>
+                ))}
+              </div>
 
+              <div className="flex items-center gap-1.5">
                 <select
                   value={damageFilter}
                   onChange={(e) => setDamageFilter(e.target.value as DamageType | 'All')}
-                  className="px-2 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-300"
+                  className="px-2 py-1 rounded-md bg-[#0c0e12] border border-[#262c3a] text-[11px] text-slate-300"
                 >
                   <option value="All">Damage: Semua</option>
                   <option value="Physical">Physical</option>
@@ -1262,33 +1247,12 @@ export function DraftBoard({
                 <select
                   value={rangeFilter}
                   onChange={(e) => setRangeFilter(e.target.value as AttackRange | 'All')}
-                  className="px-2 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-300"
+                  className="px-2 py-1 rounded-md bg-[#0c0e12] border border-[#262c3a] text-[11px] text-slate-300"
                 >
                   <option value="All">Jarak: Semua</option>
                   <option value="Melee">Melee</option>
                   <option value="Ranged">Ranged</option>
                 </select>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1">
-                  {ROLES.map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => setRoleFilter(r)}
-                      className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer border ${
-                        roleFilter === r
-                          ? 'bg-[#232938] border-slate-500 text-white'
-                          : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      {r !== 'All' && <RoleIcon role={r} className="w-3 h-3" />}
-                      {r === 'All' ? 'Semua' : r}
-                    </button>
-                  ))}
-                </div>
-                <span className="text-[10px] text-slate-500">Urut No. Pokedex</span>
               </div>
             </div>
 
