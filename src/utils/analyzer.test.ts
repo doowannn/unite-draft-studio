@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { POKEMON_BY_SLUG, POKEMON_LIST } from '../data/pokemonCatalog';
 import { evaluatePairSynergy } from '../data/synergies';
-import { buildDraftOrder, createEmptySet, getFearlessLockedSlugs, getNextDraftTurn } from './draftOrder';
+import {
+  buildDraftOrder,
+  createEmptySet,
+  getActiveDraftTurnBatch,
+  getFearlessLockedSlugs,
+  getNextDraftTurn,
+} from './draftOrder';
 import {
   analyzeMatchupAgainst,
   analyzeTeam,
@@ -61,6 +67,16 @@ describe('draftOrder', () => {
     expect(locked.has('pikachu')).toBe(true);
     expect(locked.has('hoopa')).toBe(true);
     expect(getNextDraftTurn(set2, 3)?.label).toBe('Tim Kiri Ban 1');
+  });
+
+  it('returns both slots together on double-pick turns (e.g. Right Pick 1 & 2)', () => {
+    const s = createEmptySet(0, 2);
+    s.leftBans = ['hoopa', 'zacian'];
+    s.rightBans = ['miraidon', 'blissey'];
+    s.leftPicks[0] = 'umbreon';
+
+    const batch = getActiveDraftTurnBatch(s, 2);
+    expect(batch.map((t) => `${t.side}:${t.index}`)).toEqual(['right:0', 'right:1']);
   });
 });
 

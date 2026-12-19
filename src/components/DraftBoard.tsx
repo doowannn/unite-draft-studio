@@ -39,6 +39,7 @@ import {
 } from '../utils/analyzer';
 import {
   createEmptySet,
+  getActiveDraftTurnBatch,
   getFearlessLockedSlugs,
   getNextDraftTurn,
   getTakenInSet,
@@ -135,6 +136,10 @@ export function DraftBoard({
 
   const activeSet = sets[activeSetIdx] || sets[0];
   const nextTurn = useMemo(() => getNextDraftTurn(activeSet, banCount), [activeSet, banCount]);
+  const activeTurnBatch = useMemo(
+    () => getActiveDraftTurnBatch(activeSet, banCount),
+    [activeSet, banCount]
+  );
   const isDraftComplete = nextTurn === null;
 
   // Automatically sync Live Draft Helper tab (Ban/Pick) & active team side with current turn
@@ -535,8 +540,8 @@ export function DraftBoard({
     const topBar = isLeft ? 'bg-purple-500' : 'bg-orange-500';
     const labelColor = isLeft ? 'text-purple-400' : 'text-orange-400';
     const activeBorder = isLeft
-      ? 'border-purple-400 bg-purple-500/10'
-      : 'border-orange-400 bg-orange-500/10';
+      ? 'border-purple-400 bg-purple-500/20'
+      : 'border-orange-400 bg-orange-500/20';
 
     return (
       <div className="rounded-xl border border-[#232836] bg-[#13161d] overflow-hidden flex flex-col">
@@ -659,9 +664,9 @@ export function DraftBoard({
                   manualSlot.side === side &&
                   manualSlot.index === idx) ||
                 (!manualSlot &&
-                  nextTurn?.phase === 'pick' &&
-                  nextTurn.side === side &&
-                  nextTurn.index === idx);
+                  activeTurnBatch.some(
+                    (t) => t.phase === 'pick' && t.side === side && t.index === idx
+                  ));
               const p = slug ? POKEMON_BY_SLUG[slug] : null;
               const setupKey = `${side}-${idx}`;
               const setup = activeSet.setups[setupKey];
@@ -860,9 +865,9 @@ export function DraftBoard({
   };
 
   return (
-    <div className="max-w-[1520px] mx-auto px-4 py-5">
+    <div className="max-w-[1520px] mx-auto px-4 py-3">
       {/* Toolbar */}
-      <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3 mb-4 space-y-2.5">
+      <div className="rounded-xl border border-[#232836] bg-[#13161d] p-2.5 mb-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -1021,117 +1026,10 @@ export function DraftBoard({
       >
         {renderTeamColumn('left')}
 
-        {/* Center 5-Column Pokédex Roster */}
+        {/* Center Column: Live Draft Helper ON TOP + 5-Column Pokédex Roster below (fits viewport without scrolling) */}
         <div className="space-y-3">
-          <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3.5">
-            <div className="space-y-2 mb-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative flex-1 min-w-[180px]">
-                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Cari Pokemon atau No. Pokedex (mis. 025)..."
-                    className="w-full pl-8 pr-3 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-white focus:outline-none focus:border-slate-500"
-                  />
-                </div>
-
-                <select
-                  value={damageFilter}
-                  onChange={(e) => setDamageFilter(e.target.value as DamageType | 'All')}
-                  className="px-2 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-300"
-                >
-                  <option value="All">Damage: Semua</option>
-                  <option value="Physical">Physical</option>
-                  <option value="Special">Special</option>
-                </select>
-
-                <select
-                  value={rangeFilter}
-                  onChange={(e) => setRangeFilter(e.target.value as AttackRange | 'All')}
-                  className="px-2 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-300"
-                >
-                  <option value="All">Jarak: Semua</option>
-                  <option value="Melee">Melee</option>
-                  <option value="Ranged">Ranged</option>
-                </select>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1">
-                  {ROLES.map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => setRoleFilter(r)}
-                      className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer border ${
-                        roleFilter === r
-                          ? 'bg-[#232938] border-slate-500 text-white'
-                          : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      {r !== 'All' && <RoleIcon role={r} className="w-3 h-3" />}
-                      {r === 'All' ? 'Semua' : r}
-                    </button>
-                  ))}
-                </div>
-                <span className="text-[10px] text-slate-500">Urut No. Pokedex</span>
-              </div>
-            </div>
-
-            {/* Strictly 5 Columns Grid */}
-            <div className="grid grid-cols-5 gap-2 max-h-[500px] overflow-y-auto pr-1">
-              {filteredPokemon.map((p) => {
-                const isTaken = takenInSet.has(p.slug);
-                const isFearless = fearlessLocked.has(p.slug);
-                const isMustBan = rivalHighlights.mustBan.has(p.slug);
-                const isPriority = rivalHighlights.priority.has(p.slug);
-                const disabled =
-                  isTaken || (isFearless && (manualSlot?.phase ?? nextTurn?.phase) === 'pick');
-
-                return (
-                  <button
-                    key={p.slug}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => handleSelectPokemon(p.slug)}
-                    className={`relative flex flex-col items-center p-2 rounded-lg border transition text-center ${
-                      disabled
-                        ? 'opacity-30 grayscale cursor-not-allowed border-[#1e2330] bg-[#0c0e12]'
-                        : `cursor-pointer ${ROLE_META[p.role].tile}`
-                    }`}
-                  >
-                    <span className="absolute top-1 left-1.5 text-[9px] font-mono text-slate-200/80">
-                      #{String(p.pokedexNumber).padStart(3, '0')}
-                    </span>
-                    {isMustBan && !disabled && (
-                      <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold bg-red-600 text-white">
-                        BAN
-                      </span>
-                    )}
-                    {!isMustBan && isPriority && !disabled && (
-                      <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold bg-orange-500 text-slate-950">
-                        PRIO
-                      </span>
-                    )}
-                    <div className="mt-2.5">
-                      <PokemonAvatar slug={p.slug} size="lg" />
-                    </div>
-                    <span className="mt-1.5 text-[11px] font-medium text-slate-200 leading-tight line-clamp-1">
-                      {p.displayName}
-                    </span>
-                    {isFearless && !isTaken && (
-                      <span className="text-[8px] text-amber-400 font-semibold">Fearless</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Smart Live Draft Helper (Notes Singkong Keju + Notes Tim LCQ) */}
-          <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3.5">
+          {/* Smart Live Draft Helper (Notes Singkong Keju + Notes Tim LCQ + Tier List) */}
+          <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
@@ -1211,18 +1109,18 @@ export function DraftBoard({
             </div>
 
             {showHelper && helperMode === 'pick' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 mt-3">
+              <div className="grid grid-cols-2 xl:grid-cols-3 gap-1.5 mt-2.5">
                 {helperRecs.map((rec) => (
                   <button
                     key={rec.pokemon.slug}
                     type="button"
                     onClick={() => handleSelectPokemon(rec.pokemon.slug)}
-                    className="flex items-start gap-2 p-2 rounded-lg bg-[#0c0e12] border border-[#232836] hover:border-slate-500 text-left cursor-pointer"
+                    className="flex items-start gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-[#232836] hover:border-slate-500 text-left cursor-pointer"
                   >
                     <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-semibold text-white truncate">
+                        <span className="text-[11px] font-semibold text-white truncate">
                           {rec.pokemon.displayName}
                         </span>
                         <span className="text-[10px] font-semibold text-emerald-400">
@@ -1250,7 +1148,7 @@ export function DraftBoard({
                           )}
                           {rec.tags.includes('deny') && (
                             <span className="text-[9px] px-1 rounded bg-orange-500/20 text-orange-300 font-semibold">
-                              Deny Lawan
+                              Deny
                             </span>
                           )}
                           {rec.tags.includes('counter') && (
@@ -1260,7 +1158,7 @@ export function DraftBoard({
                           )}
                         </div>
                       )}
-                      <div className="text-[10px] text-slate-400 line-clamp-2 mt-0.5">
+                      <div className="text-[10px] text-slate-400 line-clamp-1 mt-0.5">
                         {rec.reasons.length > 0
                           ? rec.reasons.join(' · ')
                           : `${ROLE_META[rec.pokemon.role].label} · Tier ${rec.pokemon.tier}`}
@@ -1272,10 +1170,9 @@ export function DraftBoard({
             )}
 
             {showHelper && helperMode === 'ban' && (
-              <div className="mt-3 space-y-2.5">
-                {/* Competitive Ban Strategy Banner (Second Pick Full Deny S+ vs Trade S+) */}
+              <div className="mt-2.5 space-y-2">
                 <div
-                  className={`p-2.5 rounded-lg border text-xs space-y-1 ${
+                  className={`px-2.5 py-1.5 rounded-lg border text-xs space-y-0.5 ${
                     banStrategy.mode === 'full-deny'
                       ? 'bg-rose-950/25 border-rose-500/40'
                       : banStrategy.mode === 'trade-splus'
@@ -1283,32 +1180,32 @@ export function DraftBoard({
                       : 'bg-[#0c0e12] border-[#232836]'
                   }`}
                 >
-                  <div className="font-bold text-white">{banStrategy.headline}</div>
-                  <div className="text-[11px] text-slate-300">{banStrategy.detail}</div>
+                  <div className="font-bold text-white text-[11px]">{banStrategy.headline}</div>
+                  <div className="text-[10px] text-slate-300">{banStrategy.detail}</div>
                   {banStrategy.warning && (
-                    <div className="text-[11px] font-semibold text-amber-300">
+                    <div className="text-[10px] font-semibold text-amber-300">
                       {banStrategy.warning}
                     </div>
                   )}
                 </div>
 
                 {banHelperRecs.length === 0 ? (
-                  <p className="text-xs text-slate-400 py-2">
+                  <p className="text-xs text-slate-400 py-1">
                     Belum ada rekomendasi Ban tersedia. Atur Target Ban di Notes Tim LCQ atau isi Tier S+/S di menu <strong>Tier List</strong>.
                   </p>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 xl:grid-cols-3 gap-1.5">
                     {banHelperRecs.map((rec) => (
                       <button
                         key={rec.pokemon.slug}
                         type="button"
                         onClick={() => handleSelectPokemon(rec.pokemon.slug)}
-                        className="flex items-start gap-2 p-2 rounded-lg bg-[#0c0e12] border border-red-500/30 hover:border-red-400 text-left cursor-pointer"
+                        className="flex items-start gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-red-500/30 hover:border-red-400 text-left cursor-pointer"
                       >
                         <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1">
-                            <span className="text-xs font-semibold text-white truncate">
+                            <span className="text-[11px] font-semibold text-white truncate">
                               {rec.pokemon.displayName}
                             </span>
                             <div className="flex items-center gap-1 shrink-0">
@@ -1322,10 +1219,10 @@ export function DraftBoard({
                               <span className="text-[10px] font-bold text-red-400">BAN</span>
                             </div>
                           </div>
-                          <div className="text-[10px] text-slate-400 line-clamp-2 mt-0.5">
+                          <div className="text-[10px] text-slate-400 line-clamp-1 mt-0.5">
                             {rec.reasons.join(' · ')}
                           </div>
-                          <div className="text-[9px] text-slate-500 mt-0.5 truncate">
+                          <div className="text-[9px] text-slate-500 truncate">
                             Route: {rec.pokemon.routes.join(' / ')}
                           </div>
                         </div>
@@ -1335,6 +1232,114 @@ export function DraftBoard({
                 )}
               </div>
             )}
+          </div>
+
+          {/* 5-Column Pokédex Roster */}
+          <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3">
+            <div className="space-y-2 mb-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[180px]">
+                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Cari Pokemon atau No. Pokedex (mis. 025)..."
+                    className="w-full pl-8 pr-3 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-white focus:outline-none focus:border-slate-500"
+                  />
+                </div>
+
+                <select
+                  value={damageFilter}
+                  onChange={(e) => setDamageFilter(e.target.value as DamageType | 'All')}
+                  className="px-2 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-300"
+                >
+                  <option value="All">Damage: Semua</option>
+                  <option value="Physical">Physical</option>
+                  <option value="Special">Special</option>
+                </select>
+
+                <select
+                  value={rangeFilter}
+                  onChange={(e) => setRangeFilter(e.target.value as AttackRange | 'All')}
+                  className="px-2 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-300"
+                >
+                  <option value="All">Jarak: Semua</option>
+                  <option value="Melee">Melee</option>
+                  <option value="Ranged">Ranged</option>
+                </select>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1">
+                  {ROLES.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setRoleFilter(r)}
+                      className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer border ${
+                        roleFilter === r
+                          ? 'bg-[#232938] border-slate-500 text-white'
+                          : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {r !== 'All' && <RoleIcon role={r} className="w-3 h-3" />}
+                      {r === 'All' ? 'Semua' : r}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-[10px] text-slate-500">Urut No. Pokedex</span>
+              </div>
+            </div>
+
+            {/* Strictly 5 Columns Grid */}
+            <div className="grid grid-cols-5 gap-2 max-h-[380px] overflow-y-auto pr-1">
+              {filteredPokemon.map((p) => {
+                const isTaken = takenInSet.has(p.slug);
+                const isFearless = fearlessLocked.has(p.slug);
+                const isMustBan = rivalHighlights.mustBan.has(p.slug);
+                const isPriority = rivalHighlights.priority.has(p.slug);
+                const disabled =
+                  isTaken || (isFearless && (manualSlot?.phase ?? nextTurn?.phase) === 'pick');
+
+                return (
+                  <button
+                    key={p.slug}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => handleSelectPokemon(p.slug)}
+                    className={`relative flex flex-col items-center p-2 rounded-lg border transition text-center ${
+                      disabled
+                        ? 'opacity-30 grayscale cursor-not-allowed border-[#1e2330] bg-[#0c0e12]'
+                        : `cursor-pointer ${ROLE_META[p.role].tile}`
+                    }`}
+                  >
+                    <span className="absolute top-1 left-1.5 text-[9px] font-mono text-slate-200/80">
+                      #{String(p.pokedexNumber).padStart(3, '0')}
+                    </span>
+                    {isMustBan && !disabled && (
+                      <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold bg-red-600 text-white">
+                        BAN
+                      </span>
+                    )}
+                    {!isMustBan && isPriority && !disabled && (
+                      <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold bg-orange-500 text-slate-950">
+                        PRIO
+                      </span>
+                    )}
+                    <div className="mt-2.5">
+                      <PokemonAvatar slug={p.slug} size="lg" />
+                    </div>
+                    <span className="mt-1.5 text-[11px] font-medium text-slate-200 leading-tight line-clamp-1">
+                      {p.displayName}
+                    </span>
+                    {isFearless && !isTaken && (
+                      <span className="text-[8px] text-amber-400 font-semibold">Fearless</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 

@@ -65,6 +65,43 @@ export function getNextDraftTurn(set: DraftSet, banCount: BanCount): DraftTurn |
   return null;
 }
 
+/**
+ * Returns the active turn plus any immediately consecutive unfilled turn
+ * belonging to the same phase & same side (e.g., double-pick turns B1+B2, A2+A3, B3+B4, A4+A5).
+ */
+export function getActiveDraftTurnBatch(set: DraftSet, banCount: BanCount): DraftTurn[] {
+  const order = buildDraftOrder(banCount);
+  const startIdx = order.findIndex((turn) => {
+    const arr =
+      turn.phase === 'ban'
+        ? turn.side === 'left'
+          ? set.leftBans
+          : set.rightBans
+        : turn.side === 'left'
+        ? set.leftPicks
+        : set.rightPicks;
+    return !arr[turn.index];
+  });
+  if (startIdx < 0) return [];
+
+  const first = order[startIdx];
+  const batch: DraftTurn[] = [first];
+  for (let i = startIdx + 1; i < order.length; i++) {
+    const candidate = order[i];
+    if (candidate.phase !== first.phase || candidate.side !== first.side) break;
+    const arr =
+      candidate.phase === 'ban'
+        ? candidate.side === 'left'
+          ? set.leftBans
+          : set.rightBans
+        : candidate.side === 'left'
+        ? set.leftPicks
+        : set.rightPicks;
+    if (!arr[candidate.index]) batch.push(candidate);
+  }
+  return batch;
+}
+
 export function getTakenInSet(set: DraftSet): Set<string> {
   const taken = new Set<string>();
   for (const s of [...set.leftBans, ...set.rightBans, ...set.leftPicks, ...set.rightPicks]) {
