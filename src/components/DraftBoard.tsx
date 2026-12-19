@@ -86,7 +86,7 @@ export function DraftBoard({
 }: DraftBoardProps) {
   const [draftId, setDraftId] = useState<string>(() => `draft-${Date.now()}`);
   const [draftName, setDraftName] = useState('Singkong Keju - LCQ Prep');
-  const [mode, setMode] = useState<DraftMode>('normal');
+  const [mode, setMode] = useState<DraftMode>('fearless');
   const [banCount, setBanCount] = useState<BanCount>(3);
   const [myTeamSide, setMyTeamSide] = useState<TeamSide>('left');
   const [opponentRivalId, setOpponentRivalId] = useState<string>('');
@@ -453,18 +453,6 @@ export function DraftBoard({
     );
   };
 
-  const handleChangeBanCount = (count: BanCount) => {
-    setBanCount(count);
-    setSets((prev) =>
-      prev.map((s) => ({
-        ...s,
-        leftBans: Array.from({ length: count }, (_, i) => s.leftBans[i] ?? null),
-        rightBans: Array.from({ length: count }, (_, i) => s.rightBans[i] ?? null),
-      }))
-    );
-    setManualSlot(null);
-  };
-
   const handleAddSet = () => {
     const nextIdx = sets.length;
     setSets((prev) => [...prev, createEmptySet(nextIdx, banCount)]);
@@ -694,7 +682,7 @@ export function DraftBoard({
                 <div key={idx} className="space-y-1">
                   <div
                     onClick={() => setManualSlot({ phase: 'pick', side, index: idx })}
-                    className={`relative h-[60px] flex items-center gap-2 px-2 rounded-lg border cursor-pointer transition ${
+                    className={`relative h-[66px] flex items-center gap-2 px-2.5 rounded-lg border cursor-pointer transition ${
                       isTargeted
                         ? activeBorder
                         : 'border-[#232836] bg-[#0c0e12] hover:border-slate-600'
@@ -879,16 +867,16 @@ export function DraftBoard({
 
   return (
     <div className="max-w-[1520px] mx-auto px-4 py-2">
-      {/* Toolbar */}
-      <div className="rounded-xl border border-[#232836] bg-[#13161d] p-2 mb-2.5 space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
+      {/* Single-Row Clean Toolbar (Sets on Row 1, No 2-Ban toggle, No Turn Status text) */}
+      <div className="rounded-xl border border-[#232836] bg-[#13161d] px-3 py-2 mb-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="text"
               value={draftName}
               onChange={(e) => setDraftName(e.target.value)}
               placeholder="Nama draft..."
-              className="px-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs font-medium text-white w-52 focus:outline-none focus:border-slate-500"
+              className="px-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs font-medium text-white w-44 sm:w-48 focus:outline-none focus:border-slate-500"
             />
 
             <select
@@ -896,23 +884,47 @@ export function DraftBoard({
               onChange={(e) => setMode(e.target.value as DraftMode)}
               className="px-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-200"
             >
-              <option value="normal">Normal Draft</option>
               <option value="fearless">All-Star (Fearless)</option>
+              <option value="normal">Normal Draft</option>
             </select>
 
-            <div className="flex items-center rounded-md bg-[#0c0e12] border border-[#262c3a] p-0.5 text-xs">
-              {([3, 2] as const).map((cnt) => (
+            <div className="h-4 w-px bg-[#232836] hidden sm:block" />
+
+            <div className="flex flex-wrap items-center gap-1">
+              {sets.map((s, idx) => (
                 <button
-                  key={cnt}
+                  key={s.id}
                   type="button"
-                  onClick={() => handleChangeBanCount(cnt)}
-                  className={`px-2.5 py-0.5 rounded text-xs font-medium cursor-pointer ${
-                    banCount === cnt ? 'bg-[#232938] text-white' : 'text-slate-400 hover:text-white'
+                  onClick={() => {
+                    setActiveSetIdx(idx);
+                    setManualSlot(null);
+                  }}
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
+                    idx === activeSetIdx
+                      ? 'bg-[#232938] text-white border border-slate-500'
+                      : 'bg-[#0c0e12] text-slate-400 border border-[#232836] hover:text-white'
                   }`}
                 >
-                  {cnt} Ban
+                  {s.name}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={handleAddSet}
+                className="flex items-center gap-1 px-2 py-1 rounded-md bg-[#0c0e12] hover:bg-[#1a1f2b] text-xs text-slate-300 border border-[#232836] cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Set
+              </button>
+              {sets.length > 1 && (
+                <button
+                  type="button"
+                  onClick={handleDeleteSet}
+                  className="p-1 rounded-md bg-[#0c0e12] hover:bg-red-950/60 text-slate-400 hover:text-red-300 border border-[#232836] cursor-pointer"
+                  title="Hapus set"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -967,67 +979,6 @@ export function DraftBoard({
             >
               <Download className="w-3.5 h-3.5" /> PNG
             </button>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#232836]">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {sets.map((s, idx) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => {
-                  setActiveSetIdx(idx);
-                  setManualSlot(null);
-                }}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
-                  idx === activeSetIdx
-                    ? 'bg-[#232938] text-white border border-slate-500'
-                    : 'bg-[#0c0e12] text-slate-400 border border-[#232836] hover:text-white'
-                }`}
-              >
-                {s.name}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={handleAddSet}
-              className="flex items-center gap-1 px-2 py-1 rounded-md bg-[#0c0e12] hover:bg-[#1a1f2b] text-xs text-slate-300 border border-[#232836] cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" /> Set
-            </button>
-            {sets.length > 1 && (
-              <button
-                type="button"
-                onClick={handleDeleteSet}
-                className="p-1 rounded-md bg-[#0c0e12] hover:bg-red-950/60 text-slate-400 hover:text-red-300 border border-[#232836] cursor-pointer"
-                title="Hapus set"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          <div
-            className={`px-3 py-1 rounded-md text-xs font-semibold border ${
-              isDraftComplete
-                ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
-                : manualSlot
-                ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
-                : nextTurn?.side === 'left'
-                ? 'bg-purple-500/10 border-purple-500/40 text-purple-300'
-                : 'bg-orange-500/10 border-orange-500/40 text-orange-300'
-            }`}
-          >
-            {isDraftComplete
-              ? 'Draft Selesai — Lihat hasil analisis Tim Ungu vs Tim Oren di bawah'
-              : manualSlot
-              ? `Edit Manual: ${manualSlot.side === 'left' ? leftTeamName : rightTeamName} ${
-                  manualSlot.phase === 'ban' ? 'Ban' : 'Pick'
-                } ${manualSlot.index + 1}`
-              : `Giliran: ${nextTurn.side === 'left' ? leftTeamName : rightTeamName} ${
-                  nextTurn.phase === 'ban' ? 'Ban' : 'Pick'
-                } ${nextTurn.index + 1}`}
           </div>
         </div>
       </div>
@@ -1294,53 +1245,55 @@ export function DraftBoard({
               </div>
             </div>
 
-            {/* Strictly 5 Columns Grid — aligned flush with compact 5-Pick hero columns */}
-            <div className="grid grid-cols-5 gap-2 flex-1 min-h-[250px] max-h-[305px] overflow-y-auto pr-1 content-start">
-              {filteredPokemon.map((p) => {
-                const isTaken = takenInSet.has(p.slug);
-                const isFearless = fearlessLocked.has(p.slug);
-                const isMustBan = rivalHighlights.mustBan.has(p.slug);
-                const isPriority = rivalHighlights.priority.has(p.slug);
-                const disabled =
-                  isTaken || (isFearless && (manualSlot?.phase ?? nextTurn?.phase) === 'pick');
+            {/* Strictly 5 Columns Grid — dynamically fills 100% of remaining height whether Helper is shown or hidden */}
+            <div className="relative flex-1 min-h-[280px]">
+              <div className="lg:absolute lg:inset-0 grid grid-cols-5 gap-2 overflow-y-auto pr-1 content-start max-h-[420px] lg:max-h-none">
+                {filteredPokemon.map((p) => {
+                  const isTaken = takenInSet.has(p.slug);
+                  const isFearless = fearlessLocked.has(p.slug);
+                  const isMustBan = rivalHighlights.mustBan.has(p.slug);
+                  const isPriority = rivalHighlights.priority.has(p.slug);
+                  const disabled =
+                    isTaken || (isFearless && (manualSlot?.phase ?? nextTurn?.phase) === 'pick');
 
-                return (
-                  <button
-                    key={p.slug}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => handleSelectPokemon(p.slug)}
-                    className={`relative flex flex-col items-center p-2 rounded-lg border transition text-center ${
-                      disabled
-                        ? 'opacity-30 grayscale cursor-not-allowed border-[#1e2330] bg-[#0c0e12]'
-                        : `cursor-pointer ${ROLE_META[p.role].tile}`
-                    }`}
-                  >
-                    <span className="absolute top-1 left-1.5 text-[9px] font-mono text-slate-200/80">
-                      #{String(p.pokedexNumber).padStart(3, '0')}
-                    </span>
-                    {isMustBan && !disabled && (
-                      <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold bg-red-600 text-white">
-                        BAN
+                  return (
+                    <button
+                      key={p.slug}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => handleSelectPokemon(p.slug)}
+                      className={`relative flex flex-col items-center p-2 rounded-lg border transition text-center ${
+                        disabled
+                          ? 'opacity-30 grayscale cursor-not-allowed border-[#1e2330] bg-[#0c0e12]'
+                          : `cursor-pointer ${ROLE_META[p.role].tile}`
+                      }`}
+                    >
+                      <span className="absolute top-1 left-1.5 text-[9px] font-mono text-slate-200/80">
+                        #{String(p.pokedexNumber).padStart(3, '0')}
                       </span>
-                    )}
-                    {!isMustBan && isPriority && !disabled && (
-                      <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold bg-orange-500 text-slate-950">
-                        PRIO
+                      {isMustBan && !disabled && (
+                        <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold bg-red-600 text-white">
+                          BAN
+                        </span>
+                      )}
+                      {!isMustBan && isPriority && !disabled && (
+                        <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold bg-orange-500 text-slate-950">
+                          PRIO
+                        </span>
+                      )}
+                      <div className="mt-2.5">
+                        <PokemonAvatar slug={p.slug} size="lg" />
+                      </div>
+                      <span className="mt-1.5 text-[11px] font-medium text-slate-200 leading-tight line-clamp-1">
+                        {p.displayName}
                       </span>
-                    )}
-                    <div className="mt-2.5">
-                      <PokemonAvatar slug={p.slug} size="lg" />
-                    </div>
-                    <span className="mt-1.5 text-[11px] font-medium text-slate-200 leading-tight line-clamp-1">
-                      {p.displayName}
-                    </span>
-                    {isFearless && !isTaken && (
-                      <span className="text-[8px] text-amber-400 font-semibold">Fearless</span>
-                    )}
-                  </button>
-                );
-              })}
+                      {isFearless && !isTaken && (
+                        <span className="text-[8px] text-amber-400 font-semibold">Fearless</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
