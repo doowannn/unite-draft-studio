@@ -776,7 +776,9 @@ export function getBanHelperRecommendations(
   unavailableSlugs: Set<string>,
   limit = 6,
   tierList?: CustomTierList | null,
-  remainingOurBans = 3
+  remainingOurBans = 3,
+  routeFilter?: RouteName | 'All',
+  pokemonOverrides?: PokemonOverridesMap | null
 ): HelperRecommendation[] {
   const tierLookup = buildTierLookup(tierList);
   const strategy = getBanStrategyGuidance(ourSide, tierList, unavailableSlugs, remainingOurBans);
@@ -855,8 +857,10 @@ export function getBanHelperRecommendations(
 
   const results: HelperRecommendation[] = [];
   for (const [slug, info] of scoreMap.entries()) {
-    const p = POKEMON_BY_SLUG[slug];
-    if (!p) continue;
+    const rawP = POKEMON_BY_SLUG[slug];
+    if (!rawP) continue;
+    const p = applyPokemonOverride(rawP, pokemonOverrides);
+    if (routeFilter && routeFilter !== 'All' && !p.routes.includes(routeFilter)) continue;
     results.push({
       pokemon: p,
       score: Number(info.score.toFixed(1)),

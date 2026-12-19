@@ -137,6 +137,14 @@ export function DraftBoard({
   const nextTurn = useMemo(() => getNextDraftTurn(activeSet, banCount), [activeSet, banCount]);
   const isDraftComplete = nextTurn === null;
 
+  // Automatically sync Live Draft Helper tab (Ban/Pick) & active team side with current turn
+  const activeTurnPhase = manualSlot?.phase ?? nextTurn?.phase ?? null;
+  const activeTurnSide = manualSlot?.side ?? nextTurn?.side ?? null;
+  useEffect(() => {
+    if (activeTurnPhase) setHelperMode(activeTurnPhase);
+    if (activeTurnSide) setHelperSide(activeTurnSide);
+  }, [activeTurnPhase, activeTurnSide]);
+
   const takenInSet = useMemo(() => getTakenInSet(activeSet), [activeSet]);
   const fearlessLocked = useMemo(
     () => (mode === 'fearless' ? getFearlessLockedSlugs(sets, activeSetIdx) : new Set<string>()),
@@ -266,9 +274,19 @@ export function DraftBoard({
       takenInSet,
       6,
       tierList,
-      remainingOurBans
+      remainingOurBans,
+      helperRoute,
+      pokemonOverrides
     );
-  }, [activeEnemyRival, helperSide, takenInSet, tierList, remainingOurBans]);
+  }, [
+    activeEnemyRival,
+    helperSide,
+    takenInSet,
+    tierList,
+    remainingOurBans,
+    helperRoute,
+    pokemonOverrides,
+  ]);
 
   const pushSets = (updater: (prev: DraftSet[]) => DraftSet[]) => {
     setHistory((h) => [...h.slice(-25), sets]);
@@ -1178,18 +1196,16 @@ export function DraftBoard({
                     {rightTeamName}
                   </button>
 
-                  {helperMode === 'pick' && (
-                    <select
-                      value={helperRoute}
-                      onChange={(e) => setHelperRoute(e.target.value as RouteName | 'All')}
-                      className="px-2 py-0.5 rounded bg-[#0c0e12] border border-[#232836] text-[11px] text-slate-300"
-                    >
-                      <option value="All">Semua Route</option>
-                      <option value="Upper Route">Upper Route</option>
-                      <option value="Jungle">Jungle</option>
-                      <option value="Lower Route">Lower Route</option>
-                    </select>
-                  )}
+                  <select
+                    value={helperRoute}
+                    onChange={(e) => setHelperRoute(e.target.value as RouteName | 'All')}
+                    className="px-2 py-0.5 rounded bg-[#0c0e12] border border-[#232836] text-[11px] text-slate-300"
+                  >
+                    <option value="All">Semua Route</option>
+                    <option value="Upper Route">Upper Route</option>
+                    <option value="Jungle">Jungle</option>
+                    <option value="Lower Route">Lower Route</option>
+                  </select>
                 </div>
               )}
             </div>
@@ -1308,6 +1324,9 @@ export function DraftBoard({
                           </div>
                           <div className="text-[10px] text-slate-400 line-clamp-2 mt-0.5">
                             {rec.reasons.join(' · ')}
+                          </div>
+                          <div className="text-[9px] text-slate-500 mt-0.5 truncate">
+                            Route: {rec.pokemon.routes.join(' / ')}
                           </div>
                         </div>
                       </button>
