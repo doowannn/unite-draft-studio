@@ -551,18 +551,18 @@ export function DraftBoard({
     return (
       <div className="rounded-xl border border-[#232836] bg-[#13161d] overflow-hidden flex flex-col">
         <div className={`h-1 w-full ${topBar}`} />
-        <div className="p-3.5 flex flex-col gap-3">
+        <div className="p-2.5 flex flex-col gap-2">
           {/* Header: Fixed Singkong Keju vs Dropdown Tim LCQ (no manual text input) */}
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className={`text-[11px] font-bold uppercase tracking-wider ${labelColor}`}>
+              <span className={`text-[10px] font-bold uppercase tracking-wider ${labelColor}`}>
                 {isLeft ? 'Tim Ungu · First Pick' : 'Tim Oren · Second Pick'}
               </span>
               {isMySide ? (
                 <button
                   type="button"
                   onClick={() => onOpenRivalDrawer(myTeam.id)}
-                  className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-purple-600/25 text-purple-200 hover:bg-purple-600/35 border border-purple-500/40 cursor-pointer"
+                  className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded bg-purple-600/25 text-purple-200 hover:bg-purple-600/35 border border-purple-500/40 cursor-pointer"
                 >
                   <BookOpen className="w-3 h-3" /> Notes Tim
                 </button>
@@ -571,7 +571,7 @@ export function DraftBoard({
                   <button
                     type="button"
                     onClick={() => onOpenRivalDrawer(rivalId)}
-                    className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-[#1a1f2b] text-slate-200 hover:bg-[#232938] border border-[#2a3142] cursor-pointer"
+                    className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded bg-[#1a1f2b] text-slate-200 hover:bg-[#232938] border border-[#2a3142] cursor-pointer"
                   >
                     <BookOpen className="w-3 h-3" /> Notes
                   </button>
@@ -580,11 +580,11 @@ export function DraftBoard({
             </div>
 
             {isMySide ? (
-              <div className="h-9 px-3 rounded-md bg-[#0c0e12] border border-purple-500/40 flex items-center justify-between gap-2">
-                <span className="text-sm font-display font-bold text-white truncate">
+              <div className="h-8 px-2.5 rounded-md bg-[#0c0e12] border border-purple-500/40 flex items-center justify-between gap-2">
+                <span className="text-xs font-display font-bold text-white truncate">
                   {teamName}
                 </span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-600/30 text-purple-200 font-semibold shrink-0">
+                <span className="text-[9px] px-1.5 py-0.2 rounded bg-purple-600/30 text-purple-200 font-semibold shrink-0">
                   {myTeam.tag}
                 </span>
               </div>
@@ -592,7 +592,7 @@ export function DraftBoard({
               <select
                 value={opponentRivalId}
                 onChange={(e) => setOpponentRivalId(e.target.value)}
-                className="w-full h-9 px-2.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-sm font-display font-bold text-white focus:outline-none focus:border-slate-500"
+                className="w-full h-8 px-2.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs font-display font-bold text-white focus:outline-none focus:border-slate-500"
               >
                 <option value="">{isLeft ? 'Tim Ungu (Pilih Tim LCQ...)' : 'Tim Oren (Pilih Tim LCQ...)'}</option>
                 {rivalTeams.map((t) => (
@@ -620,10 +620,10 @@ export function DraftBoard({
 
           {/* Bans */}
           <div>
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
               <Ban className="w-3 h-3 text-slate-400" /> Bans ({bans.filter(Boolean).length}/{banCount})
             </div>
-            <div className={`grid gap-2 ${banCount === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            <div className={`grid gap-1.5 ${banCount === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
               {bans.map((slug, idx) => {
                 const isTargeted =
                   (manualSlot?.phase === 'ban' &&
@@ -638,7 +638,7 @@ export function DraftBoard({
                   <div
                     key={idx}
                     onClick={() => setManualSlot({ phase: 'ban', side, index: idx })}
-                    className={`relative h-16 rounded-lg border flex flex-col items-center justify-center p-1 cursor-pointer transition ${
+                    className={`relative h-12 rounded-lg border flex flex-col items-center justify-center p-1 cursor-pointer transition ${
                       isTargeted
                         ? activeBorder
                         : 'border-[#232836] bg-[#0c0e12] hover:border-slate-600'
@@ -646,8 +646,8 @@ export function DraftBoard({
                   >
                     {p ? (
                       <>
-                        <PokemonAvatar slug={p.slug} size="sm" className="grayscale opacity-75" />
-                        <span className="text-[10px] text-slate-300 truncate max-w-full mt-0.5">
+                        <PokemonAvatar slug={p.slug} size="xs" className="grayscale opacity-75" />
+                        <span className="text-[9px] text-slate-300 truncate max-w-full mt-0.5">
                           {p.displayName}
                         </span>
                         <button
@@ -672,8 +672,8 @@ export function DraftBoard({
           </div>
 
           {/* Picks */}
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               <Check className="w-3 h-3 text-slate-400" /> Picks ({picks.filter(Boolean).length}/5)
             </div>
             {picks.map((slug, idx) => {
@@ -691,19 +691,19 @@ export function DraftBoard({
               const isSetupOpen = openSetupKey === setupKey;
 
               return (
-                <div key={idx} className="space-y-1.5">
+                <div key={idx} className="space-y-1">
                   <div
                     onClick={() => setManualSlot({ phase: 'pick', side, index: idx })}
-                    className={`relative h-[76px] flex items-center gap-2.5 px-2.5 rounded-lg border cursor-pointer transition ${
+                    className={`relative h-[60px] flex items-center gap-2 px-2 rounded-lg border cursor-pointer transition ${
                       isTargeted
                         ? activeBorder
                         : 'border-[#232836] bg-[#0c0e12] hover:border-slate-600'
                     }`}
                   >
                     {p ? (
-                      <div className="w-full flex items-center gap-2.5">
-                        <PokemonAvatar slug={p.slug} size="lg" />
-                        <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="w-full flex items-center gap-2">
+                        <PokemonAvatar slug={p.slug} size="md" className="!w-12 !h-12" />
+                        <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center justify-between gap-1.5">
                             <div className="flex items-center gap-1.5 min-w-0">
                               <span className="text-xs font-bold text-white truncate">
@@ -878,9 +878,9 @@ export function DraftBoard({
   };
 
   return (
-    <div className="max-w-[1520px] mx-auto px-4 py-3">
+    <div className="max-w-[1520px] mx-auto px-4 py-2">
       {/* Toolbar */}
-      <div className="rounded-xl border border-[#232836] bg-[#13161d] p-2.5 mb-3 space-y-2">
+      <div className="rounded-xl border border-[#232836] bg-[#13161d] p-2 mb-2.5 space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -1294,8 +1294,8 @@ export function DraftBoard({
               </div>
             </div>
 
-            {/* Strictly 5 Columns Grid — aligned flush with Pick hero columns */}
-            <div className="grid grid-cols-5 gap-2 flex-1 min-h-[340px] max-h-[378px] overflow-y-auto pr-1 content-start">
+            {/* Strictly 5 Columns Grid — aligned flush with compact 5-Pick hero columns */}
+            <div className="grid grid-cols-5 gap-2 flex-1 min-h-[250px] max-h-[305px] overflow-y-auto pr-1 content-start">
               {filteredPokemon.map((p) => {
                 const isTaken = takenInSet.has(p.slug);
                 const isFearless = fearlessLocked.has(p.slug);
