@@ -88,10 +88,24 @@ export function DraftBoard({
   const [draftName, setDraftName] = useState('Singkong Keju - LCQ Prep');
   const [mode, setMode] = useState<DraftMode>('normal');
   const [banCount, setBanCount] = useState<BanCount>(3);
-  const [leftTeamName, setLeftTeamName] = useState(myTeam.name || 'Singkong Keju');
-  const [rightTeamName, setRightTeamName] = useState('Tim Oren');
-  const [leftRivalId, setLeftRivalId] = useState<string>('');
-  const [rightRivalId, setRightRivalId] = useState<string>('');
+  const [myTeamSide, setMyTeamSide] = useState<TeamSide>('left');
+  const [opponentRivalId, setOpponentRivalId] = useState<string>('');
+
+  const opponentTeam = useMemo(
+    () => rivalTeams.find((t) => t.id === opponentRivalId) || null,
+    [rivalTeams, opponentRivalId]
+  );
+
+  const leftTeamName =
+    myTeamSide === 'left'
+      ? myTeam.name || 'Singkong Keju'
+      : opponentTeam?.name || 'Tim Ungu';
+  const rightTeamName =
+    myTeamSide === 'right'
+      ? myTeam.name || 'Singkong Keju'
+      : opponentTeam?.name || 'Tim Oren';
+  const leftRivalId = myTeamSide === 'right' ? opponentRivalId : '';
+  const rightRivalId = myTeamSide === 'left' ? opponentRivalId : '';
 
   const [sets, setSets] = useState<DraftSet[]>(() => [createEmptySet(0, 3)]);
   const [activeSetIdx, setActiveSetIdx] = useState(0);
@@ -121,10 +135,13 @@ export function DraftBoard({
     setDraftName(loadedDraft.draftName);
     setMode(loadedDraft.mode);
     setBanCount(loadedDraft.banCount);
-    setLeftTeamName(loadedDraft.leftTeamName);
-    setRightTeamName(loadedDraft.rightTeamName);
-    setLeftRivalId(loadedDraft.leftRivalId || '');
-    setRightRivalId(loadedDraft.rightRivalId || '');
+    if (loadedDraft.leftRivalId) {
+      setMyTeamSide('right');
+      setOpponentRivalId(loadedDraft.leftRivalId);
+    } else {
+      setMyTeamSide('left');
+      setOpponentRivalId(loadedDraft.rightRivalId || '');
+    }
     setSets(loadedDraft.sets.length > 0 ? loadedDraft.sets : [createEmptySet(0, loadedDraft.banCount)]);
     setActiveSetIdx(0);
     setHistory([]);
@@ -402,10 +419,7 @@ export function DraftBoard({
   };
 
   const handleSwapSides = () => {
-    setLeftTeamName(rightTeamName);
-    setRightTeamName(leftTeamName);
-    setLeftRivalId(rightRivalId);
-    setRightRivalId(leftRivalId);
+    setMyTeamSide((prev) => (prev === 'left' ? 'right' : 'left'));
     pushSets((prev) =>
       prev.map((s, idx) => {
         if (idx !== activeSetIdx) return s;
@@ -506,21 +520,10 @@ export function DraftBoard({
     }
   };
 
-  const handlePickRivalForSide = (side: TeamSide, rid: string) => {
-    const found = rivalTeams.find((t) => t.id === rid);
-    if (side === 'left') {
-      setLeftRivalId(rid);
-      if (found) setLeftTeamName(found.name);
-    } else {
-      setRightRivalId(rid);
-      if (found) setRightTeamName(found.name);
-    }
-  };
-
   const renderTeamColumn = (side: TeamSide) => {
     const isLeft = side === 'left';
+    const isMySide = side === myTeamSide;
     const teamName = isLeft ? leftTeamName : rightTeamName;
-    const setTeamName = isLeft ? setLeftTeamName : setRightTeamName;
     const rivalId = isLeft ? leftRivalId : rightRivalId;
     const bans = isLeft ? activeSet.leftBans : activeSet.rightBans;
     const picks = isLeft ? activeSet.leftPicks : activeSet.rightPicks;
@@ -536,43 +539,56 @@ export function DraftBoard({
       <div className="rounded-xl border border-[#232836] bg-[#13161d] overflow-hidden flex flex-col">
         <div className={`h-1 w-full ${topBar}`} />
         <div className="p-3.5 flex flex-col gap-3">
-          {/* Header */}
+          {/* Header: Fixed Singkong Keju vs Dropdown Tim LCQ (no manual text input) */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className={`text-[11px] font-bold uppercase tracking-wider ${labelColor}`}>
                 {isLeft ? 'Tim Ungu · First Pick' : 'Tim Oren · Second Pick'}
               </span>
-              {rivalId && (
+              {isMySide ? (
                 <button
                   type="button"
-                  onClick={() => onOpenRivalDrawer(rivalId)}
-                  className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-[#1a1f2b] text-slate-200 hover:bg-[#232938] border border-[#2a3142] cursor-pointer"
+                  onClick={() => onOpenRivalDrawer(myTeam.id)}
+                  className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-purple-600/25 text-purple-200 hover:bg-purple-600/35 border border-purple-500/40 cursor-pointer"
                 >
-                  <BookOpen className="w-3 h-3" /> Notes
+                  <BookOpen className="w-3 h-3" /> Notes Tim
                 </button>
+              ) : (
+                rivalId && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenRivalDrawer(rivalId)}
+                    className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-[#1a1f2b] text-slate-200 hover:bg-[#232938] border border-[#2a3142] cursor-pointer"
+                  >
+                    <BookOpen className="w-3 h-3" /> Notes
+                  </button>
+                )
               )}
             </div>
 
-            <input
-              type="text"
-              value={teamName}
-              onChange={(e) => setTeamName(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-sm font-display font-bold text-white focus:outline-none focus:border-slate-500"
-              placeholder={isLeft ? 'Tim Ungu' : 'Tim Oren'}
-            />
-
-            <select
-              value={rivalId}
-              onChange={(e) => handlePickRivalForSide(side, e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#232836] text-xs text-slate-300 focus:outline-none focus:border-slate-500"
-            >
-              <option value="">Muat Tim LCQ...</option>
-              {rivalTeams.map((t) => (
-                <option key={t.id} value={t.id}>
-                  [{t.tag}] {t.name}
-                </option>
-              ))}
-            </select>
+            {isMySide ? (
+              <div className="h-9 px-3 rounded-md bg-[#0c0e12] border border-purple-500/40 flex items-center justify-between gap-2">
+                <span className="text-sm font-display font-bold text-white truncate">
+                  {teamName}
+                </span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-600/30 text-purple-200 font-semibold shrink-0">
+                  {myTeam.tag}
+                </span>
+              </div>
+            ) : (
+              <select
+                value={opponentRivalId}
+                onChange={(e) => setOpponentRivalId(e.target.value)}
+                className="w-full h-9 px-2.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-sm font-display font-bold text-white focus:outline-none focus:border-slate-500"
+              >
+                <option value="">{isLeft ? 'Tim Ungu (Pilih Tim LCQ...)' : 'Tim Oren (Pilih Tim LCQ...)'}</option>
+                {rivalTeams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    [{t.tag}] {t.name}
+                  </option>
+                ))}
+              </select>
+            )}
 
             <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
               <span className="px-1.5 py-0.5 rounded bg-[#0c0e12] border border-[#232836] text-slate-300">
@@ -665,7 +681,7 @@ export function DraftBoard({
                 <div key={idx} className="space-y-1.5">
                   <div
                     onClick={() => setManualSlot({ phase: 'pick', side, index: idx })}
-                    className={`relative flex items-center gap-2.5 p-2 rounded-lg border cursor-pointer transition ${
+                    className={`relative h-[76px] flex items-center gap-2.5 px-2.5 rounded-lg border cursor-pointer transition ${
                       isTargeted
                         ? activeBorder
                         : 'border-[#232836] bg-[#0c0e12] hover:border-slate-600'
@@ -747,7 +763,7 @@ export function DraftBoard({
                         </div>
                       </div>
                     ) : (
-                      <div className="h-11 w-full flex items-center justify-between px-2 text-xs text-slate-500">
+                      <div className="w-full flex items-center justify-between px-2 text-xs text-slate-500">
                         <span>Pick {idx + 1}</span>
                         {isTargeted && (
                           <span className={`text-[10px] font-semibold ${labelColor}`}>
@@ -1021,8 +1037,7 @@ export function DraftBoard({
                 className="flex items-center gap-2 text-xs font-display font-bold text-slate-100 cursor-pointer"
               >
                 <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
-                Live Draft Helper ({myTeam.name}
-                {activeEnemyRival ? ` vs ${activeEnemyRival.name}` : ''})
+                Live Draft Helper
                 <span className="text-[11px] text-slate-500 font-normal">
                   {showHelper ? '(Sembunyikan)' : '(Tampilkan)'}
                 </span>
@@ -1256,8 +1271,8 @@ export function DraftBoard({
               </div>
             </div>
 
-            {/* Strictly 5 Columns Grid */}
-            <div className="grid grid-cols-5 gap-2 max-h-[380px] overflow-y-auto pr-1">
+            {/* Strictly 5 Columns Grid — height aligned with Pick hero boxes */}
+            <div className="grid grid-cols-5 gap-2 h-[412px] overflow-y-auto pr-1 content-start">
               {filteredPokemon.map((p) => {
                 const isTaken = takenInSet.has(p.slug);
                 const isFearless = fearlessLocked.has(p.slug);
@@ -1363,10 +1378,13 @@ export function DraftBoard({
                           setDraftName(d.draftName);
                           setMode(d.mode);
                           setBanCount(d.banCount);
-                          setLeftTeamName(d.leftTeamName);
-                          setRightTeamName(d.rightTeamName);
-                          setLeftRivalId(d.leftRivalId || '');
-                          setRightRivalId(d.rightRivalId || '');
+                          if (d.leftRivalId) {
+                            setMyTeamSide('right');
+                            setOpponentRivalId(d.leftRivalId);
+                          } else {
+                            setMyTeamSide('left');
+                            setOpponentRivalId(d.rightRivalId || '');
+                          }
                           setSets(d.sets);
                           setActiveSetIdx(0);
                           setShowHistoryModal(false);
