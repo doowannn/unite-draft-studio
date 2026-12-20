@@ -73,5 +73,6 @@ export const ALL_TRAITS: { key: PokemonTrait; label: string; desc: string }[] = 
   { key: 'Recovery', label: 'Recovery', desc: 'Heal untuk diri sendiri maupun rekan satu tim' },
   { key: 'Shield', label: 'Shield', desc: 'Memberikan shield tambahan saat teamfight' },
   { key: 'Disengage', label: 'Disengage', desc: 'Alat untuk mundur, reset posisi, atau mengusir dive' },
+  { key: 'Early-game pressure', label: 'Early-game pressure', desc: 'Kuat di fase lane awal & perebutan farm/Regi pertama (Lv 1–5)' },
   { key: 'Late-game scaling', label: 'Late-game scaling', desc: 'Semakin kuat saat memasuki fase Rayquaza (level 13+)' },
 ];

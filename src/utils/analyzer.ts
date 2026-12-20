@@ -3,6 +3,7 @@ import {
   applyPokemonOverride,
   detectTeamSynergies,
   evaluatePairSynergy,
+  resolveEffectivePokemon,
   type SynergyMatch,
 } from '../data/synergies';
 import type { PickSetup } from '../types/draft';
@@ -104,13 +105,14 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
   const tanksAndSupps = remaining.filter((p) => p.role === 'Defender' || p.role === 'Supporter');
   const carries = remaining.filter((p) => p.role !== 'Defender' && p.role !== 'Supporter');
 
-  const placeIntoLane = (p: PokemonData) => {
+  const placeIntoLane = (p: PokemonData, preferredLane?: 'Upper Route' | 'Lower Route') => {
     const prefersTop = p.routes.includes('Upper Route') && !p.routes.includes('Lower Route');
     const prefersBot = p.routes.includes('Lower Route') && !p.routes.includes('Upper Route');
+    const targetLane = prefersTop ? 'Upper Route' : prefersBot ? 'Lower Route' : preferredLane;
 
-    if (prefersTop && result['Upper Route'].length < 2) {
+    if (targetLane === 'Upper Route' && result['Upper Route'].length < 2) {
       result['Upper Route'].push(p);
-    } else if (prefersBot && result['Lower Route'].length < 2) {
+    } else if (targetLane === 'Lower Route' && result['Lower Route'].length < 2) {
       result['Lower Route'].push(p);
     } else if (result['Upper Route'].length <= result['Lower Route'].length && result['Upper Route'].length < 2) {
       result['Upper Route'].push(p);
@@ -121,10 +123,42 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
     }
   };
 
-  for (const p of tanksAndSupps) {
-    if (result['Upper Route'].length < 1) result['Upper Route'].push(p);
-    else if (result['Lower Route'].length < 1) result['Lower Route'].push(p);
-    else placeIntoLane(p);
+  // Prioritize explicit single-lane overrides/routes first, then Supporter -> Upper Route & Defender -> Lower Route
+  const orderedSupportFrontline = [...tanksAndSupps].sort((a, b) => {
+    const aSingle = a.routes.includes('Upper Route') !== a.routes.includes('Lower Route') ? 0 : 1;
+    const bSingle = b.routes.includes('Upper Route') !== b.routes.includes('Lower Route') ? 0 : 1;
+    if (aSingle !== bSingle) return aSingle - bSingle;
+    if (a.role === b.role) return 0;
+    return a.role === 'Supporter' ? -1 : 1;
+  });
+
+  for (const p of orderedSupportFrontline) {
+    const onlyTop = p.routes.includes('Upper Route') && !p.routes.includes('Lower Route');
+    const onlyBot = p.routes.includes('Lower Route') && !p.routes.includes('Upper Route');
+    const preferred: 'Upper Route' | 'Lower Route' = onlyTop
+      ? 'Upper Route'
+      : onlyBot
+      ? 'Lower Route'
+      : p.role === 'Supporter'
+      ? 'Upper Route'
+      : 'Lower Route';
+    const fallback: 'Upper Route' | 'Lower Route' =
+      preferred === 'Upper Route' ? 'Lower Route' : 'Upper Route';
+
+    const prefHasTankOrSupp = result[preferred].some(
+      (x) => x.role === 'Defender' || x.role === 'Supporter'
+    );
+    const fallHasTankOrSupp = result[fallback].some(
+      (x) => x.role === 'Defender' || x.role === 'Supporter'
+    );
+
+    if (!prefHasTankOrSupp && result[preferred].length < 2) {
+      result[preferred].push(p);
+    } else if (!fallHasTankOrSupp && result[fallback].length < 2) {
+      result[fallback].push(p);
+    } else {
+      placeIntoLane(p, preferred);
+    }
   }
   for (const p of carries) {
     placeIntoLane(p);
@@ -145,7 +179,7 @@ export function analyzeTeam(
     .filter((s): s is string => Boolean(s))
     .map((s) => POKEMON_BY_SLUG[s])
     .filter((p): p is PokemonData => Boolean(p))
-    .map((p) => applyPokemonOverride(p, options?.overrides));
+    .map((p) => resolveEffectivePokemon(p, options?.setupsBySlug?.[p.slug], options?.overrides));
 
   const roleCounts: Record<PokemonRole, number> = {
     Attacker: 0,
@@ -219,9 +253,15 @@ export function analyzeTeam(
     const initiation = traitCounts['Teamfight initiation'] || 0;
     const peel = traitCounts['Ally protection'] || 0;
     const secure = traitCounts['Objective Secure'] || 0;
+    const strongSecure = strongCounts['Objective Secure'] || 0;
+    const effectiveSecure = secure + strongSecure;
     const ccCount = traitCounts['Hindrance'] || 0;
+    const strongCCCount = strongCounts['Hindrance'] || 0;
+    const effectiveCC = ccCount + strongCCCount;
     const recovery = (traitCounts['Recovery'] || 0) + (traitCounts['Shield'] || 0);
     const burst = traitCounts['Burst damage'] || 0;
+    const earlyCount = traitCounts['Early-game pressure'] || 0;
+    const lateCount = traitCounts['Late-game scaling'] || 0;
 
     if (frontline >= 1 && (roleCounts.Defender >= 1 || roleCounts['All-Rounder'] >= 2)) {
       strengths.push('Frontline solid untuk menahan garis depan dan membuka visi bush saat war Rayquaza.');
@@ -238,11 +278,16 @@ export function analyzeTeam(
     if (physicalCount >= 1 && specialCount >= 1 && pokemon.length >= 4) {
       strengths.push('Campuran damage Physical & Special menyulitkan item defensif lawan.');
     }
-    if (secure >= 2) {
+    if (effectiveSecure >= 2) {
       strengths.push('Objective Secure kuat untuk perebutan Regi & Rayquaza.');
     }
     if (roleCounts.Defender >= 1 && roleCounts.Supporter >= 1) {
       strengths.push('Struktur role turnamen ideal (Defender + Supporter hadir).');
+    } else if (roleCounts.Defender === 2 && roleCounts.Supporter === 0) {
+      strengths.push('Struktur Double Defender solid (2 Exp. Share frontline kuat untuk kontrol area & objektif).');
+    }
+    if (earlyCount >= 2 && lateCount >= 1 && pokemon.length >= 4) {
+      strengths.push('Tempo draft seimbang antara Early-game pressure & Late-game scaling.');
     }
 
     // Detailed Weaknesses with Explanation & Actionable Suggestion
@@ -256,7 +301,7 @@ export function analyzeTeam(
       });
       missingElements.push('Frontline durability');
     }
-    if (ccCount < 2) {
+    if (effectiveCC === 0 || (pokemon.length >= 4 && effectiveCC < 2 && stats.cc < 62)) {
       weaknesses.push({
         title: 'Minim CC (Hindrance)',
         explanation:
@@ -276,13 +321,13 @@ export function analyzeTeam(
       });
       missingElements.push('Teamfight initiation');
     }
-    if (secure === 0) {
+    if (effectiveSecure === 0) {
       weaknesses.push({
         title: 'Objective Secure Lemah',
         explanation:
           'Minimnya skill burst last-hit membuat tim rawan kalah flip/steal pada Regi Bottom menit 7:00 maupun Rayquaza.',
         suggestion:
-          'Pastikan ada minimal 1–2 finisher objektif (Inteleon, Venusaur Solar Beam, Leafeon, Dragonite, atau Cinderace).',
+          'Pastikan ada minimal 1–2 finisher objektif besar (Blaziken, Dragonite Hyper Beam, Zacian, Inteleon, Venusaur Solar Beam, atau Leafeon).',
       });
       missingElements.push('Objective Secure');
     }
@@ -296,7 +341,7 @@ export function analyzeTeam(
       });
       missingElements.push('Burst damage');
     }
-    if (recovery === 0 && roleCounts.Supporter === 0) {
+    if (recovery === 0 && roleCounts.Supporter === 0 && roleCounts.Defender < 2) {
       weaknesses.push({
         title: 'Tanpa Supporter / Sustain Tim',
         explanation:
@@ -305,6 +350,15 @@ export function analyzeTeam(
           'Sertakan Supporter (Eldegoss, Blissey, Clefable, atau Hoopa) untuk menjaga tempo level dan sustain teamfight.',
       });
       missingElements.push('Recovery / Ally protection');
+    }
+    if (pokemon.length >= 4 && lateCount >= 3 && earlyCount === 0) {
+      weaknesses.push({
+        title: 'Terlalu Berat di Late Game (Minim Early Pressure)',
+        explanation:
+          'Terlalu banyak hero scaling tanpa early bully membuat tim rawan di-invade, kalah farm awal, dan kehilangan Regi pertama menit 7:00.',
+        suggestion:
+          'Sisipkan minimal 1–2 hero Early-game pressure (Mew, Mewtwo Y, Pikachu, Zacian, Leafeon, atau Snorlax) untuk menjaga tempo awal.',
+      });
     }
     if (pokemon.length >= 4 && rangedCount === 0) {
       weaknesses.push({
@@ -450,12 +504,23 @@ export function analyzeTeam(
       (pokemon.length >= 4 && carryCount < 2 ? 14 : 0) +
       (pokemon.length >= 4 && roleCounts.Attacker + roleCounts.Speedster >= 4 ? 10 : 0);
 
+    const effectiveSecureScore =
+      (traitCounts['Objective Secure'] || 0) + (strongCounts['Objective Secure'] || 0);
+    const supportUtilityPts =
+      roleCounts.Supporter === 1
+        ? 6
+        : roleCounts.Defender === 2 && roleCounts.Supporter === 0
+        ? 5
+        : roleCounts.Supporter >= 2
+        ? 2
+        : 0;
+
     const rawCompScore =
       (roleCounts.Defender >= 1 ? 7 : 0) +
-      (roleCounts.Supporter === 1 ? 6 : roleCounts.Supporter >= 2 ? 2 : 0) +
+      supportUtilityPts +
       (meleeCount >= 1 && rangedCount >= 1 ? 5 : 1) +
       (physicalCount >= 1 && specialCount >= 1 ? 4 : 1) +
-      ((traitCounts['Objective Secure'] || 0) >= 2 ? 4 : (traitCounts['Objective Secure'] || 0) >= 1 ? 2 : 0) +
+      (effectiveSecureScore >= 2 ? 4 : effectiveSecureScore >= 1 ? 2 : 0) +
       ((traitCounts['Teamfight initiation'] || 0) >= 1 ? 4 : 0) -
       weaknesses.length * 3 -
       roleStackPenalty;
@@ -672,13 +737,20 @@ export function getDraftHelperRecommendations(
   const tierLookup = buildTierLookup(context?.tierList);
 
   const candidates = POKEMON_LIST.map((p) =>
-    applyPokemonOverride(p, context?.pokemonOverrides)
+    resolveEffectivePokemon(p, undefined, context?.pokemonOverrides)
   ).filter((p) => {
     if (unavailableSlugs.has(p.slug)) return false;
     if (roleFilter && roleFilter !== 'All' && p.role !== roleFilter) return false;
-    // Smart role cap: if team already has a Supporter, don't suggest another Supporter unless user explicitly filters Supporter
-    if ((!roleFilter || roleFilter === 'All') && allyAnalysis.roleCounts.Supporter >= 1 && p.role === 'Supporter') {
-      return false;
+    // Smart role caps when user is on 'All' role filter:
+    // 1. If team already has a Supporter, don't suggest another Supporter.
+    // 2. If team already has 2 Defenders (double frontline / 2 Exp. Share), don't suggest Supporter or a 3rd Defender.
+    if (!roleFilter || roleFilter === 'All') {
+      if (allyAnalysis.roleCounts.Supporter >= 1 && p.role === 'Supporter') {
+        return false;
+      }
+      if (allyAnalysis.roleCounts.Defender >= 2 && (p.role === 'Supporter' || p.role === 'Defender')) {
+        return false;
+      }
     }
     if (routeFilter && routeFilter !== 'All' && !p.routes.includes(routeFilter)) return false;
     return true;
@@ -722,14 +794,30 @@ export function getDraftHelperRecommendations(
     }
 
     // 3. Role & composition gap bonuses
-    if (allyAnalysis.roleCounts.Defender === 0 && p.role === 'Defender') {
-      score += 2.4;
-      reasons.push('Isi Frontline / Defender +2.4');
-      tags.add('comp-gap');
-    }
-    if (allyAnalysis.roleCounts.Supporter === 0 && p.role === 'Supporter') {
-      score += 2.1;
-      reasons.push('Isi Supporter / Utility +2.1');
+    const frontlineUtilityCount =
+      allyAnalysis.roleCounts.Defender + allyAnalysis.roleCounts.Supporter;
+    const carryCount =
+      allyAnalysis.roleCounts.Attacker +
+      allyAnalysis.roleCounts.Speedster +
+      allyAnalysis.roleCounts['All-Rounder'];
+
+    if (frontlineUtilityCount < 2) {
+      if (allyAnalysis.roleCounts.Defender === 0 && p.role === 'Defender') {
+        score += 2.4;
+        reasons.push('Isi Frontline / Defender +2.4');
+        tags.add('comp-gap');
+      }
+      if (allyAnalysis.roleCounts.Supporter === 0 && p.role === 'Supporter') {
+        score += 2.1;
+        reasons.push('Isi Supporter / Utility +2.1');
+        tags.add('comp-gap');
+      }
+    } else if (
+      carryCount < 3 &&
+      (p.role === 'Attacker' || p.role === 'Speedster' || p.role === 'All-Rounder')
+    ) {
+      score += 1.8;
+      reasons.push('Lengkapi Damage Carry +1.8');
       tags.add('comp-gap');
     }
     if (allyAnalysis.roleCounts.Attacker === 0 && p.role === 'Attacker') {

@@ -291,4 +291,86 @@ describe('analyzer & draft helper', () => {
     );
     expect(recsAfterBlissey.every((r) => r.pokemon.role !== 'Supporter')).toBe(true);
   });
+
+  it('assigns Supporter to Upper Route and Defender to Lower Route (and splits 2 Defenders)', () => {
+    // Even when Defender is picked before Supporter
+    const standard = analyzeTeam(['umbreon', 'blissey', 'leafeon', 'pikachu', 'zacian']);
+    expect(standard.routes['Upper Route'].some((p) => p.slug === 'blissey')).toBe(true);
+    expect(standard.routes['Lower Route'].some((p) => p.slug === 'umbreon')).toBe(true);
+
+    // Double Defender splits across Lower and Upper
+    const doubleTank = analyzeTeam(['umbreon', 'slowbro', 'leafeon', 'pikachu', 'blaziken']);
+    const lowerDefs = doubleTank.routes['Lower Route'].filter((p) => p.role === 'Defender').length;
+    const upperDefs = doubleTank.routes['Upper Route'].filter((p) => p.role === 'Defender').length;
+    expect(lowerDefs).toBe(1);
+    expect(upperDefs).toBe(1);
+
+    // Explicit Setting Hero override (force Blissey to Lower Route) is still respected
+    const overridden = analyzeTeam(['blissey', 'umbreon', 'leafeon', 'pikachu', 'zacian'], {
+      overrides: { blissey: { routes: ['Lower Route'] } },
+    });
+    expect(overridden.routes['Lower Route'].some((p) => p.slug === 'blissey')).toBe(true);
+  });
+
+  it('stops recommending Supporters and Defenders once 2 Defenders are picked', () => {
+    const recs = getDraftHelperRecommendations(
+      ['umbreon', 'slowbro'],
+      [],
+      new Set(['umbreon', 'slowbro']),
+      'All',
+      'All',
+      8
+    );
+    expect(recs.length).toBeGreaterThan(0);
+    expect(recs.every((r) => r.pokemon.role !== 'Supporter' && r.pokemon.role !== 'Defender')).toBe(
+      true
+    );
+  });
+
+  it('evaluates CC accurately (no false Minim CC with Strong CC, Tsareena Stomp mini CC, 0-CC still flagged)', () => {
+    const oneStrongCC = analyzeTeam(['umbreon', 'cinderace', 'greninja', 'leafeon', 'zoroark']);
+    expect(oneStrongCC.weaknesses.some((w) => w.title.includes('Minim CC'))).toBe(false);
+
+    const zeroCC = analyzeTeam(['cinderace', 'greninja', 'leafeon', 'glaceon', 'zoroark']);
+    expect(zeroCC.weaknesses.some((w) => w.title.includes('Minim CC'))).toBe(true);
+
+    const tsareenaStomp = analyzeTeam(['tsareena'], {
+      setupsBySlug: {
+        tsareena: { move1: 'Stomp', move2: 'Grassy Glide', heldItems: ['', '', ''] },
+      },
+    });
+    expect(tsareenaStomp.pokemon[0].traits).toContain('Hindrance');
+
+    const tsareenaAxel = analyzeTeam(['tsareena'], {
+      setupsBySlug: {
+        tsareena: { move1: 'Triple Axel', move2: 'Trop Kick', heldItems: ['', '', ''] },
+      },
+    });
+    expect(tsareenaAxel.pokemon[0].traits).not.toContain('Hindrance');
+  });
+
+  it('evaluates Objective Secure (Raichu Stored Power not secure; Blaziken/Dragonite/Zacian Strong Secure) and Early Game (Mew/Mewtwo Y)', () => {
+    const raichuStored = analyzeTeam(['raichu'], {
+      setupsBySlug: {
+        raichu: { move1: 'Stored Power', move2: 'Thunderbolt', heldItems: ['', '', ''] },
+      },
+    });
+    expect(raichuStored.pokemon[0].traits).not.toContain('Objective Secure');
+
+    const eliteSecurers = analyzeTeam(['blaziken', 'dragonite', 'zacian'], {
+      setupsBySlug: {
+        dragonite: { move1: 'Dragon Dance', move2: 'Hyper Beam', heldItems: ['', '', ''] },
+      },
+    });
+    for (const p of eliteSecurers.pokemon) {
+      expect(p.traits).toContain('Objective Secure');
+      expect(p.strongTraits).toContain('Objective Secure');
+    }
+
+    const earlyCarry = analyzeTeam(['mew', 'mewtwoy']);
+    for (const p of earlyCarry.pokemon) {
+      expect(p.traits).toContain('Early-game pressure');
+      expect(p.traits).not.toContain('Late-game scaling');
+    }
+  });
 });

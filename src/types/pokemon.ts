@@ -22,6 +22,7 @@ export type PokemonTrait =
   | 'Recovery'
   | 'Shield'
   | 'Disengage'
+  | 'Early-game pressure'
   | 'Late-game scaling';
 
 export interface PokemonStats {
@@ -57,7 +58,7 @@ export interface PokemonData {
   };
   stats: PokemonStats;
   traits: PokemonTrait[];
-  strongTraits: ('Teamfight initiation' | 'Hindrance')[];
+  strongTraits: ('Teamfight initiation' | 'Hindrance' | 'Objective Secure')[];
 }
 
 export type ArchetypeTag =
