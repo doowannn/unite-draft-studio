@@ -144,13 +144,17 @@ const DEDICATED_JUNGLER_SLUGS = new Set([
   'zeraora', 'meowscarada', 'darkrai', 'rapidash', 'meowth', 'jolteon', 'morpeko',
 ]);
 
-// Jungle-flex scaling carries (play Jungle cleanly if no dedicated Speedster/Jungler is picked)
-const JUNGLE_FLEX_CARRY_SLUGS = new Set([
-  'blaziken', 'gardevoir', 'delphox', 'chandelure', 'mewtwoy', 'mewtwox',
-  'decidueye', 'miraidon', 'inteleon', 'raichu', 'duraludon', 'latios',
-  'charizard', 'mega-charizard-x', 'mega-charizard-y',
+// Jungle-flex carries (play Jungle cleanly if no dedicated Speedster/Jungler is picked)
+const JUNGLE_FLEX_ALLROUNDER_SLUGS = new Set([
+  'zacian', 'blaziken', 'charizard', 'mega-charizard-x', 'mega-charizard-y',
   'dragonite', 'tyranitar', 'garchomp', 'gyarados', 'mega-gyarados',
-  'zapdos', 'moltres', 'reshiram', 'palkia', 'yveltal', 'venusaur',
+  'mewtwox', 'moltres', 'palkia',
+]);
+
+const JUNGLE_FLEX_ATTACKER_SLUGS = new Set([
+  'gardevoir', 'delphox', 'chandelure', 'mewtwoy',
+  'decidueye', 'miraidon', 'inteleon', 'raichu', 'duraludon', 'latios',
+  'zapdos', 'reshiram', 'yveltal', 'venusaur',
 ]);
 
 // Carries that strongly prefer Upper Route (Top Lane: stackers, melee brawlers, skirmishers)
@@ -173,17 +177,36 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
 
   const remaining = [...team];
 
+  // If the team has ONLY 1 Bot-viable Attacker and at least 1 Jungle-capable Speedster/All-Rounder,
+  // keep that sole Attacker in Lower Route instead of pulling it into Jungle (which would strand a melee All-Rounder Bot).
+  const botViableAttackers = team.filter(
+    (p) => p.role === 'Attacker' && !(p.routes.length === 1 && p.routes[0] === 'Jungle')
+  );
+  const hasJungleMeleeCarry = team.some(
+    (p) =>
+      p.role === 'Speedster' ||
+      (p.role === 'All-Rounder' &&
+        (DEDICATED_JUNGLER_SLUGS.has(p.slug) || JUNGLE_FLEX_ALLROUNDER_SLUGS.has(p.slug)))
+  );
+  const soleBotAttackerSlug =
+    botViableAttackers.length === 1 && hasJungleMeleeCarry ? botViableAttackers[0].slug : null;
+
   const jungleScore = (p: PokemonData) => {
     let s = 0;
     const isPureJungle = p.routes.length === 1 && p.routes[0] === 'Jungle';
     if (isPureJungle) s += 75;
     else if (p.routes.includes('Jungle')) s += 14;
 
-    if (p.role === 'Speedster') s += 62;
-    else if (DEDICATED_JUNGLER_SLUGS.has(p.slug)) s += 56;
-    else if (JUNGLE_FLEX_CARRY_SLUGS.has(p.slug)) s += 34;
+    if (p.role === 'Speedster') s += 64;
+    else if (DEDICATED_JUNGLER_SLUGS.has(p.slug)) s += 58;
+    else if (JUNGLE_FLEX_ATTACKER_SLUGS.has(p.slug)) s += 46;
+    else if (JUNGLE_FLEX_ALLROUNDER_SLUGS.has(p.slug)) s += 38;
     else if (p.role === 'Attacker' || p.role === 'All-Rounder') s += 12;
     else if (p.role === 'Defender' || p.role === 'Supporter') s -= 45;
+
+    if (soleBotAttackerSlug === p.slug && !isPureJungle) {
+      s -= 36;
+    }
 
     return s + p.stats.mobility * 0.12 + p.stats.attack * 0.12;
   };

@@ -1891,8 +1891,7 @@
     "tier": "S",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -2758,8 +2757,7 @@
     "tier": "A+",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -4207,8 +4205,7 @@
     "tier": "TBD",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -4999,7 +4996,8 @@
     "tier": "A",
     "routes": [
       "Upper Route",
-      "Lower Route"
+      "Lower Route",
+      "Jungle"
     ],
     "moves": {
       "slot1": [

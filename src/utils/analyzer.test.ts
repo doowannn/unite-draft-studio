@@ -658,5 +658,19 @@ describe('analyzer & draft helper', () => {
     expect(comp4.routes.Jungle.map((p) => p.slug)).toEqual(['dodrio']);
     expect(comp4.routes['Upper Route'].map((p) => p.slug).sort()).toEqual(['eldegoss', 'mew']);
     expect(comp4.routes['Lower Route'].map((p) => p.slug).sort()).toEqual(['raichu', 'umbreon']);
+
+    // 5. Sole Bot Attacker + 2 All-Rounders (Eldegoss, Umbreon, Mewtwo Y, Zacian, Feraligatr):
+    // Mewtwo Y stays Lower Route with Defender, Zacian takes Jungle, Feraligatr takes Upper Route!
+    const comp5 = analyzeTeam(['eldegoss', 'umbreon', 'mewtwoy', 'zacian', 'feraligatr']);
+    expect(comp5.routes.Jungle.map((p) => p.slug)).toEqual(['zacian']);
+    expect(comp5.routes['Upper Route'].map((p) => p.slug).sort()).toEqual(['eldegoss', 'feraligatr']);
+    expect(comp5.routes['Lower Route'].map((p) => p.slug).sort()).toEqual(['mewtwoy', 'umbreon']);
+
+    // 6. 2 Attackers + 1 All-Rounder (Gardevoir, Pikachu, Zacian, Umbreon, Blissey):
+    // Scaling mage Gardevoir jungles, Zacian goes Upper, Pikachu goes Lower!
+    const comp6 = analyzeTeam(['gardevoir', 'pikachu', 'zacian', 'umbreon', 'blissey']);
+    expect(comp6.routes.Jungle.map((p) => p.slug)).toEqual(['gardevoir']);
+    expect(comp6.routes['Upper Route'].map((p) => p.slug).sort()).toEqual(['blissey', 'zacian']);
+    expect(comp6.routes['Lower Route'].map((p) => p.slug).sort()).toEqual(['pikachu', 'umbreon']);
   });
 });

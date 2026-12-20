@@ -127,11 +127,11 @@ const LANE_ONLY_CARRIES = new Set([
   'pikachu', 'ninetales', 'espeon', 'sylveon', 'cramorant', 'armarouge', 'mew',
   'lucario', 'mega-lucario', 'buzzwole', 'tsareena', 'machamp', 'azumarill',
   'dhelmise', 'tinkaton', 'aegislash', 'scizor', 'suicune', 'sirfetchd',
-  'metagross', 'falinks', 'zacian',
+  'metagross', 'falinks', 'feraligatr', 'empoleon', 'solgaleo',
 ]);
 
 const FLEX_ALL_ROUTES_CARRIES = new Set([
-  'blaziken', 'ceruledge', 'mimikyu', 'charizard', 'mega-charizard-x', 'mega-charizard-y',
+  'zacian', 'blaziken', 'ceruledge', 'mimikyu', 'charizard', 'mega-charizard-x', 'mega-charizard-y',
   'dragonite', 'tyranitar', 'garchomp', 'gyarados', 'mega-gyarados',
   'venusaur', 'raichu', 'gardevoir', 'delphox', 'chandelure', 'decidueye',
   'inteleon', 'miraidon', 'mewtwoy', 'mewtwox', 'duraludon',
