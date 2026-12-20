@@ -275,4 +275,20 @@ describe('analyzer & draft helper', () => {
     expect(metaBalanced.overallScore).toBeGreaterThanOrEqual(82);
     expect(metaBalanced.overallScore - weakBalanced.overallScore).toBeGreaterThanOrEqual(25);
   });
+
+  it('penalizes 3-Supporter comp with clear weakness and stops suggesting Supporters once 1 is picked', () => {
+    const threeSupp = analyzeTeam(['blissey', 'clefable', 'eldegoss', 'umbreon', 'raichu']);
+    expect(threeSupp.overallScore).toBeLessThan(60);
+    expect(threeSupp.weaknesses.some((w) => w.title.includes('Terlalu Banyak Supporter'))).toBe(true);
+
+    const recsAfterBlissey = getDraftHelperRecommendations(
+      ['blissey'],
+      [],
+      new Set(['blissey']),
+      'All',
+      'All',
+      6
+    );
+    expect(recsAfterBlissey.every((r) => r.pokemon.role !== 'Supporter')).toBe(true);
+  });
 });

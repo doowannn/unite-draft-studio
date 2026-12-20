@@ -338,6 +338,59 @@ export function analyzeTeam(
         } agar damage tim tetap sulit ditahan.`,
       });
     }
+
+    // Role Over-stacking & Carry Deficit Checks
+    const carryCount = roleCounts.Attacker + roleCounts.Speedster + roleCounts['All-Rounder'];
+    const squishyCarryCount = roleCounts.Attacker + roleCounts.Speedster;
+
+    if (roleCounts.Supporter >= 3) {
+      weaknesses.push({
+        title: `Terlalu Banyak Supporter (${roleCounts.Supporter} Supporter)`,
+        explanation:
+          'Memakai 3+ Supporter membuat output damage tim sangat rendah, lambat melakukan rip Regi/Rayquaza, dan mudah kalah tempo farm di mid-to-late game.',
+        suggestion:
+          'Idealnya tim hanya memakai 1 Supporter (maksimal 2 untuk skenario khusus hypercarry). Ganti slot Supporter berlebih dengan Damage Carry atau Bruiser.',
+      });
+      missingElements.push('Burst damage');
+    } else if (roleCounts.Supporter === 2) {
+      weaknesses.push({
+        title: 'Double Supporter (2 Supporter)',
+        explanation:
+          'Membawa 2 Supporter mengurangi tekanan damage dan membuat tim sangat bergantung pada 1 carry utama; jika carry tumbang, war langsung kalah.',
+        suggestion:
+          'Pastikan salah satu pick adalah hypercarry scaling kuat, atau ganti Supporter kedua menjadi Defender / All-Rounder.',
+      });
+    }
+
+    if (roleCounts.Defender >= 3) {
+      weaknesses.push({
+        title: `Terlalu Banyak Defender (${roleCounts.Defender} Defender)`,
+        explanation:
+          'Tim terlalu pasif dengan 3+ Defender sehingga kekurangan burst damage untuk menghabisi target dan lambat mengamankan objektif.',
+        suggestion:
+          'Cukup bawa 1–2 Defender; ganti Defender berlebih dengan Attacker, Speedster, atau All-Rounder.',
+      });
+    }
+
+    if (pokemon.length >= 4 && carryCount < 2) {
+      weaknesses.push({
+        title: `Kekurangan Damage Carry (Hanya ${carryCount} Carry)`,
+        explanation:
+          'Tim tidak memiliki cukup sumber damage utama untuk memenangkan teamfight 5v5 maupun menghancurkan Rayquaza.',
+        suggestion:
+          'Minimal miliki 2–3 Damage Carry (Attacker / Speedster / All-Rounder) agar output damage tim terjaga.',
+      });
+    }
+
+    if (pokemon.length >= 4 && squishyCarryCount >= 4) {
+      weaknesses.push({
+        title: `Terlalu Banyak Carry Squishy (${squishyCarryCount} Attacker/Speedster)`,
+        explanation:
+          'Komposisi terlalu tipis dan berebut sumber EXP (jungle/lane), sangat mudah diratakan oleh combo engage atau diver lawan.',
+        suggestion:
+          'Kurangi Attacker/Speedster dan sisipkan Defender serta Supporter Exp. Share.',
+      });
+    }
   }
 
   const activeSynergies = detectTeamSynergies(pokemon, options?.setupsBySlug, options?.overrides);
@@ -389,15 +442,23 @@ export function analyzeTeam(
       });
     }
 
-    // 2. Composition & Role Balance (0 - 30 pts)
+    // 2. Composition & Role Balance (0 - 30 pts) with strict role-stacking penalties
+    const carryCount = roleCounts.Attacker + roleCounts.Speedster + roleCounts['All-Rounder'];
+    const roleStackPenalty =
+      (roleCounts.Supporter >= 3 ? 22 : roleCounts.Supporter === 2 ? 8 : 0) +
+      (roleCounts.Defender >= 3 ? 14 : 0) +
+      (pokemon.length >= 4 && carryCount < 2 ? 14 : 0) +
+      (pokemon.length >= 4 && roleCounts.Attacker + roleCounts.Speedster >= 4 ? 10 : 0);
+
     const rawCompScore =
       (roleCounts.Defender >= 1 ? 7 : 0) +
-      (roleCounts.Supporter >= 1 ? 6 : 0) +
+      (roleCounts.Supporter === 1 ? 6 : roleCounts.Supporter >= 2 ? 2 : 0) +
       (meleeCount >= 1 && rangedCount >= 1 ? 5 : 1) +
       (physicalCount >= 1 && specialCount >= 1 ? 4 : 1) +
       ((traitCounts['Objective Secure'] || 0) >= 2 ? 4 : (traitCounts['Objective Secure'] || 0) >= 1 ? 2 : 0) +
       ((traitCounts['Teamfight initiation'] || 0) >= 1 ? 4 : 0) -
-      weaknesses.length * 3;
+      weaknesses.length * 3 -
+      roleStackPenalty;
     const compScore = Math.max(0, Math.min(30, rawCompScore));
 
     // 3. 6-Stat Baseline (0 - 20 pts)
@@ -409,7 +470,8 @@ export function analyzeTeam(
     const topSynergySum = activeSynergies.slice(0, 3).reduce((acc, s) => acc + s.score, 0);
     const synergyScore = Math.min(10, topSynergySum * 1.35);
 
-    overallScore = Math.max(20, Math.min(98, Math.round(metaScore + compScore + statScore + synergyScore)));
+    const rawTotal = metaScore + compScore + statScore + synergyScore - Math.round(roleStackPenalty * 0.65);
+    overallScore = Math.max(20, Math.min(98, Math.round(rawTotal)));
   }
 
   const ratingLabel =
@@ -614,6 +676,10 @@ export function getDraftHelperRecommendations(
   ).filter((p) => {
     if (unavailableSlugs.has(p.slug)) return false;
     if (roleFilter && roleFilter !== 'All' && p.role !== roleFilter) return false;
+    // Smart role cap: if team already has a Supporter, don't suggest another Supporter unless user explicitly filters Supporter
+    if ((!roleFilter || roleFilter === 'All') && allyAnalysis.roleCounts.Supporter >= 1 && p.role === 'Supporter') {
+      return false;
+    }
     if (routeFilter && routeFilter !== 'All' && !p.routes.includes(routeFilter)) return false;
     return true;
   });
@@ -670,6 +736,14 @@ export function getDraftHelperRecommendations(
       score += 1.5;
       reasons.push('Tambah Ranged Carry +1.5');
       tags.add('comp-gap');
+    }
+
+    // Prevent role over-stacking in general recommendations
+    if (!roleFilter || roleFilter === 'All') {
+      if (allyAnalysis.roleCounts.Defender >= 2 && p.role === 'Defender') score -= 5.5;
+      if (allyAnalysis.roleCounts.Speedster >= 2 && p.role === 'Speedster') score -= 5.0;
+      if (allyAnalysis.roleCounts.Attacker >= 2 && p.role === 'Attacker') score -= 3.5;
+      if (allyAnalysis.roleCounts['All-Rounder'] >= 3 && p.role === 'All-Rounder') score -= 4.0;
     }
 
     for (const missing of allyAnalysis.missingElements) {
