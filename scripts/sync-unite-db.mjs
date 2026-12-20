@@ -361,11 +361,17 @@ function deriveStatsAndTraits(p) {
     traits.add('Disengage');
   }
   if (UTILITY_STUN_SLUGS.has(slug)) {
+    traits.delete('Burst damage');
+    traits.delete('Sustained fighting');
+    traits.add('Teamfight initiation');
     traits.add('Ally protection');
     traits.add('Disengage');
     traits.add('Hindrance');
     strongTraits.add('Hindrance');
+    stats.attack = Math.min(stats.attack, 66);
+    stats.durability = Math.max(stats.durability, 78);
     stats.cc = Math.max(stats.cc, 94);
+    stats.objectives = Math.min(stats.objectives, 68);
   }
   if (ELITE_RIP_STAT_SLUGS.has(slug)) {
     stats.objectives = Math.max(stats.objectives, 86);

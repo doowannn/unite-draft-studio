@@ -6,6 +6,7 @@ import {
   Crosshair,
   ShieldAlert,
 } from 'lucide-react';
+import { UTILITY_SUPPORT_FLEX_SLUGS } from '../data/synergies';
 import type { PokemonOverridesMap, PokemonRole, PokemonStats } from '../types/pokemon';
 import {
   analyzeMatchupAgainst,
@@ -204,6 +205,11 @@ function TeamDetailColumn({
               </span>
             ))}
           </div>
+          {analysis.pokemon.some((p) => UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)) && (
+            <div className="mt-1.5 text-[10px] text-cyan-300/90">
+              Suicune dihitung sebagai Utility Supp/Def (bukan Carry)
+            </div>
+          )}
         </div>
 
         <div className="p-2.5 rounded-lg bg-[#13161d] border border-[#232836]">

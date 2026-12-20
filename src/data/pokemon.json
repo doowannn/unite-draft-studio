@@ -2233,22 +2233,20 @@
       "battleItem": "Full Heal"
     },
     "stats": {
-      "attack": 86,
-      "durability": 68,
+      "attack": 66,
+      "durability": 78,
       "cc": 94,
       "mobility": 66,
-      "objectives": 80,
-      "teamfight": 98
+      "objectives": 68,
+      "teamfight": 96
     },
     "traits": [
       "Teamfight initiation",
-      "Burst damage",
-      "Sustained fighting",
+      "Ally protection",
       "Ranged Poke",
       "Hindrance",
-      "Early-game pressure",
-      "Ally protection",
-      "Disengage"
+      "Disengage",
+      "Early-game pressure"
     ],
     "strongTraits": [
       "Hindrance"

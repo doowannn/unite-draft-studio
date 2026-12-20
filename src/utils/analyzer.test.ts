@@ -786,4 +786,88 @@ describe('analyzer & draft helper', () => {
     expect(suicuneComp.routes['Upper Route'].map((p) => p.slug).sort()).toEqual(['suicune', 'zacian']);
     expect(suicuneComp.routes['Lower Route'].map((p) => p.slug).sort()).toEqual(['mewtwoy', 'umbreon']);
   });
+
+  it('strictly honors Setting Hero route overrides in assignRoutes and treats Suicune strictly as Defender/Support (never Carry)', () => {
+    const userOverrides = {
+      eldegoss: { routes: ['Upper Route' as const] },
+      mewtwoy: { routes: ['Lower Route' as const] },
+      feraligatr: { routes: ['Upper Route' as const] },
+      zacian: { routes: ['Upper Route' as const, 'Jungle' as const] },
+      machamp: { routes: ['Jungle' as const, 'Lower Route' as const] },
+      espeon: { routes: ['Lower Route' as const] },
+      moltres: { routes: ['Upper Route' as const] },
+      suicune: { routes: ['Upper Route' as const, 'Lower Route' as const] },
+    };
+
+    // 1. User's exact 5-pick & 4-pick draft with Setting Hero overrides
+    const full5 = analyzeTeam(['eldegoss', 'zacian', 'feraligatr', 'mewtwoy', 'umbreon'], {
+      overrides: userOverrides,
+    });
+    expect(full5.routes.Jungle.map((p) => p.slug)).toEqual(['zacian']);
+    expect(full5.routes['Upper Route'].map((p) => p.slug).sort()).toEqual(['eldegoss', 'feraligatr']);
+    expect(full5.routes['Lower Route'].map((p) => p.slug).sort()).toEqual(['mewtwoy', 'umbreon']);
+
+    const partial4 = analyzeTeam(['eldegoss', 'zacian', 'feraligatr', 'mewtwoy'], {
+      overrides: userOverrides,
+    });
+    expect(partial4.routes.Jungle.map((p) => p.slug)).toEqual(['zacian']);
+    expect(partial4.routes['Upper Route'].map((p) => p.slug).sort()).toEqual(['eldegoss', 'feraligatr']);
+    expect(partial4.routes['Lower Route'].map((p) => p.slug)).toEqual(['mewtwoy']);
+
+    // 2. Non-Jungle Mewtwo Y NEVER steals Jungle from Jungle-enabled Machamp even with 2 Attackers
+    const machampJungle = analyzeTeam(['eldegoss', 'umbreon', 'mewtwoy', 'espeon', 'machamp'], {
+      overrides: userOverrides,
+    });
+    expect(machampJungle.routes.Jungle.map((p) => p.slug)).toEqual(['machamp']);
+
+    // 3. Even if all 5 heroes have no Jungle route configured, sole Bot Mewtwo Y stays Lower Route
+    const noJungleFallback = analyzeTeam(['eldegoss', 'umbreon', 'mewtwoy', 'moltres', 'feraligatr'], {
+      overrides: userOverrides,
+    });
+    expect(noJungleFallback.routes.Jungle.map((p) => p.slug)).not.toEqual(['mewtwoy']);
+    expect(noJungleFallback.routes['Lower Route'].map((p) => p.slug)).toContain('mewtwoy');
+
+    // 4. Suicune strictly acts as Defender/Support (NEVER Carry):
+    // 4a. Eldegoss + Suicune puts Suicune in Lower Route (Defender/Utility slot), Zacian Jungle, Feraligatr Upper
+    const eldeSuicune = analyzeTeam(['eldegoss', 'suicune', 'mewtwoy', 'zacian', 'feraligatr'], {
+      overrides: userOverrides,
+    });
+    expect(eldeSuicune.routes.Jungle.map((p) => p.slug)).toEqual(['zacian']);
+    expect(eldeSuicune.routes['Upper Route'].map((p) => p.slug).sort()).toEqual(['eldegoss', 'feraligatr']);
+    expect(eldeSuicune.routes['Lower Route'].map((p) => p.slug).sort()).toEqual(['mewtwoy', 'suicune']);
+
+    // 4b. Eldegoss + Umbreon + Suicune = 3 Tank/Support slots -> triggers weakness!
+    const threeTankSupp = analyzeTeam(['eldegoss', 'umbreon', 'suicune', 'zacian', 'mewtwoy']);
+    expect(threeTankSupp.weaknesses.some((w) => w.title.includes('Terlalu Banyak Tank/Support'))).toBe(true);
+
+    // 4c. Suicune is NOT counted as a Carry in Carry Deficit check
+    const lowCarryWithSuicune = analyzeTeam(['suicune', 'umbreon', 'snorlax', 'eldegoss', 'pikachu']);
+    expect(lowCarryWithSuicune.weaknesses.some((w) => w.title.includes('Kekurangan Damage Carry (Hanya 1 Carry)'))).toBe(true);
+
+    // 4d. Once 2 Tank/Support slots are filled (Eldegoss + Umbreon), Helper NEVER recommends Suicune
+    const recsAfterTankSupp = getDraftHelperRecommendations(
+      ['eldegoss', 'umbreon'],
+      [],
+      new Set(['eldegoss', 'umbreon']),
+      'All',
+      'All',
+      20
+    );
+    expect(recsAfterTankSupp.some((r) => r.pokemon.slug === 'suicune')).toBe(false);
+
+    // 4e. Once Eldegoss + Suicune are picked (2 Tank/Support slots), Helper stops suggesting Supporters/Defenders
+    const recsAfterEldeSuicune = getDraftHelperRecommendations(
+      ['eldegoss', 'suicune'],
+      [],
+      new Set(['eldegoss', 'suicune']),
+      'All',
+      'All',
+      20
+    );
+    expect(
+      recsAfterEldeSuicune.some(
+        (r) => r.pokemon.role === 'Supporter' || r.pokemon.role === 'Defender'
+      )
+    ).toBe(false);
+  });
 });

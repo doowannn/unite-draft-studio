@@ -169,7 +169,7 @@ const TOP_PREF_CARRY_SLUGS = new Set([
   'falinks', 'tinkaton', 'metagross', 'charizard', 'mega-charizard-x', 'mega-charizard-y',
   'garchomp', 'tyranitar', 'dragonite', 'ceruledge', 'sirfetchd', 'pawmot', 'quaquaval',
   'feraligatr', 'empoleon', 'solgaleo', 'mewtwox', 'urshifu', 'mimikyu',
-  'sylveon', 'armarouge', 'suicune', 'dodrio', 'flareon', 'moltres',
+  'sylveon', 'armarouge', 'dodrio', 'flareon', 'moltres',
 ]);
 
 export function assignRoutes(team: PokemonData[]): RouteAssignment {
@@ -182,36 +182,64 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
 
   const remaining = [...team];
 
-  // If the team has ONLY 1 Bot-viable Attacker and at least 1 Jungle-capable Speedster/All-Rounder,
-  // keep that sole Attacker in Lower Route instead of pulling it into Jungle (which would strand a melee All-Rounder Bot).
+  const isSupportOrTankSlot = (p: PokemonData) =>
+    p.role === 'Defender' || p.role === 'Supporter' || UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug);
+
+  // If the team has ONLY 1 Bot-viable Attacker and at least 1 Jungle-capable Speedster/All-Rounder
+  // (or 2+ All-Rounder carries when nobody on the team has Jungle configured),
+  // keep that sole Attacker in Lower Route instead of pulling it into Jungle.
   const botViableAttackers = team.filter(
     (p) => p.role === 'Attacker' && !(p.routes.length === 1 && p.routes[0] === 'Jungle')
   );
-  const hasJungleMeleeCarry = team.some(
-    (p) =>
-      p.role === 'Speedster' ||
-      (p.role === 'All-Rounder' &&
-        (DEDICATED_JUNGLER_SLUGS.has(p.slug) || JUNGLE_FLEX_ALLROUNDER_SLUGS.has(p.slug)))
+  const nonUtilityAllRounders = team.filter(
+    (p) => p.role === 'All-Rounder' && !UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)
   );
+  const anyCarryHasJungle = team.some(
+    (p) => !isSupportOrTankSlot(p) && p.routes.includes('Jungle')
+  );
+  const hasJungleMeleeCarry =
+    team.some(
+      (p) =>
+        (p.role === 'Speedster' && (p.routes.includes('Jungle') || !anyCarryHasJungle)) ||
+        (p.role === 'All-Rounder' &&
+          !UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug) &&
+          p.routes.includes('Jungle'))
+    ) ||
+    (!anyCarryHasJungle && nonUtilityAllRounders.length >= 2);
   const soleBotAttackerSlug =
     botViableAttackers.length === 1 && hasJungleMeleeCarry ? botViableAttackers[0].slug : null;
 
   const jungleScore = (p: PokemonData) => {
     let s = 0;
     const isPureJungle = p.routes.length === 1 && p.routes[0] === 'Jungle';
-    if (isPureJungle) s += 75;
-    else if (p.routes.includes('Jungle')) s += 14;
+    const hasJungleRoute = p.routes.includes('Jungle');
 
-    if (p.role === 'Speedster') s += 64;
-    else if (DEDICATED_JUNGLER_SLUGS.has(p.slug)) s += 58;
-    else if (JUNGLE_FLEX_ATTACKER_SLUGS.has(p.slug)) s += 46;
-    else if (JUNGLE_FLEX_ALLROUNDER_SLUGS.has(p.slug)) s += 38;
-    else if (UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)) s -= 40;
-    else if (p.role === 'Attacker' || p.role === 'All-Rounder') s += 12;
-    else if (p.role === 'Defender' || p.role === 'Supporter') s -= 45;
+    // Primary law: strictly honor effective p.routes (including user's Setting Hero overrides!)
+    if (isSupportOrTankSlot(p)) {
+      s -= 120;
+    } else if (isPureJungle) {
+      s += 300;
+    } else if (hasJungleRoute) {
+      s += 150;
+    }
+
+    if (isSupportOrTankSlot(p)) {
+      // Utility Stun (Suicune), Defenders, Supporters never take Jungle over carries
+      s -= 40;
+    } else if (p.role === 'Speedster') {
+      s += 44;
+    } else if (DEDICATED_JUNGLER_SLUGS.has(p.slug)) {
+      s += 38;
+    } else if (JUNGLE_FLEX_ATTACKER_SLUGS.has(p.slug) && hasJungleRoute) {
+      s += 30;
+    } else if (JUNGLE_FLEX_ALLROUNDER_SLUGS.has(p.slug)) {
+      s += hasJungleRoute ? 22 : 14;
+    } else if (p.role === 'Attacker' || p.role === 'All-Rounder') {
+      s += 10;
+    }
 
     if (soleBotAttackerSlug === p.slug && !isPureJungle) {
-      s -= 36;
+      s -= 30;
     }
 
     return s + p.stats.mobility * 0.12 + p.stats.attack * 0.12;
@@ -220,8 +248,6 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
   const jungler = remaining.shift();
   if (jungler) result.Jungle.push(jungler);
 
-  const isSupportOrTankSlot = (p: PokemonData) =>
-    p.role === 'Defender' || p.role === 'Supporter' || UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug);
   const tanksAndSupps = remaining.filter(isSupportOrTankSlot);
   const carries = remaining.filter((p) => !isSupportOrTankSlot(p));
 
@@ -283,9 +309,9 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
     }
   }
 
-  // Frontline Bruiser Bottom Anchor (e.g. Tsareena + Early Attacker when team runs 1 Support & 0 Defender):
+  // Frontline Bruiser Bottom Anchor (e.g. Tsareena + Early Attacker when team runs 1 Support, 0 Defender, and 3 lane carries):
   // Keep Lower Route anchored with a Frontline Bruiser so Upper Support pairs with the Top carry cleanly.
-  if (result['Lower Route'].length === 0 && result['Upper Route'].length === 1) {
+  if (result['Lower Route'].length === 0 && result['Upper Route'].length === 1 && carries.length >= 3) {
     const hasLaneAttacker = carries.some((c) => c.role === 'Attacker');
     const botFrontCandidates = carries.filter(
       (c) =>
@@ -568,9 +594,14 @@ export function analyzeTeam(
       });
     }
 
-    // Role Over-stacking & Carry Deficit Checks
-    const carryCount = roleCounts.Attacker + roleCounts.Speedster + roleCounts['All-Rounder'];
+    // Role Over-stacking & Carry Deficit Checks (Suicune counts as Defender/Support Utility, NOT Carry!)
+    const carryCount =
+      roleCounts.Attacker +
+      roleCounts.Speedster +
+      roleCounts['All-Rounder'] -
+      utilitySupportFlexCount;
     const squishyCarryCount = roleCounts.Attacker + roleCounts.Speedster;
+    const tankSuppCount = roleCounts.Supporter + roleCounts.Defender + utilitySupportFlexCount;
 
     if (roleCounts.Supporter >= 3) {
       weaknesses.push({
@@ -599,6 +630,15 @@ export function analyzeTeam(
         suggestion:
           'Cukup bawa 1–2 Defender; ganti Defender berlebih dengan Attacker, Speedster, atau All-Rounder.',
       });
+    } else if (tankSuppCount >= 3 && roleCounts.Supporter < 3 && utilitySupportFlexCount >= 1) {
+      weaknesses.push({
+        title: `Terlalu Banyak Tank/Support (${tankSuppCount} Slot)`,
+        explanation:
+          'Suicune berperan sebagai Utility Stun (setara Defender/Supporter), bukan damage carry. Membawa 3+ slot Tank/Support membuat tim kekurangan damage untuk teamfight dan RIP objektif.',
+        suggestion:
+          'Kombinasikan maksimal 2 slot Tank/Support (misal Suicune + Defender atau Suicune + Supporter), lalu isi 3 slot sisanya dengan Damage Carry.',
+      });
+      missingElements.push('Burst damage');
     }
 
     if (pokemon.length >= 4 && carryCount < 2) {
@@ -673,20 +713,30 @@ export function analyzeTeam(
     }
 
     // 2. Composition & Role Balance (0 - 30 pts) with strict role-stacking penalties
-    const carryCount = roleCounts.Attacker + roleCounts.Speedster + roleCounts['All-Rounder'];
+    const utilitySupportFlexCount = pokemon.filter((p) => UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)).length;
+    const carryCount =
+      roleCounts.Attacker +
+      roleCounts.Speedster +
+      roleCounts['All-Rounder'] -
+      utilitySupportFlexCount;
+    const tankSuppCount = roleCounts.Supporter + roleCounts.Defender + utilitySupportFlexCount;
     const roleStackPenalty =
       (roleCounts.Supporter >= 3 ? 22 : roleCounts.Supporter === 2 ? 8 : 0) +
       (roleCounts.Defender >= 3 ? 14 : 0) +
+      (tankSuppCount >= 3 && roleCounts.Supporter < 3 && roleCounts.Defender < 3 && utilitySupportFlexCount >= 1
+        ? 14
+        : 0) +
       (pokemon.length >= 4 && carryCount < 2 ? 14 : 0) +
       (pokemon.length >= 4 && roleCounts.Attacker + roleCounts.Speedster >= 4 ? 10 : 0);
 
-    const utilitySupportFlexCount = pokemon.filter((p) => UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)).length;
     const effectiveSupportCount = roleCounts.Supporter + utilitySupportFlexCount;
     const supportUtilityPts =
-      effectiveSupportCount === 1
+      tankSuppCount >= 3
+        ? 2
+        : effectiveSupportCount === 1
         ? 6
         : roleCounts.Supporter === 1 && utilitySupportFlexCount >= 1
-        ? 5
+        ? 6
         : roleCounts.Defender === 2 && effectiveSupportCount === 0
         ? 5
         : roleCounts.Supporter >= 2
@@ -1135,15 +1185,19 @@ export function getDraftPickPhaseInfo(allyAnalysis: TeamAnalysis): DraftPickPhas
   const jungleFilled = allyAnalysis.pokemon.some(
     (p) =>
       p.role === 'Speedster' ||
-      DEDICATED_JUNGLER_SLUGS.has(p.slug)
+      DEDICATED_JUNGLER_SLUGS.has(p.slug) ||
+      (p.routes.length === 1 && p.routes[0] === 'Jungle')
   );
   const utilityFlexCount = allyAnalysis.pokemon.filter((p) =>
     UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)
   ).length;
+  const tankSuppCount =
+    allyAnalysis.roleCounts.Supporter + allyAnalysis.roleCounts.Defender + utilityFlexCount;
   const upperSupportFilled =
     allyAnalysis.roleCounts.Supporter >= 1 ||
     utilityFlexCount >= 1 ||
-    allyAnalysis.roleCounts.Defender >= 2;
+    allyAnalysis.roleCounts.Defender >= 2 ||
+    tankSuppCount >= 2;
   const frontlineFilled =
     (allyAnalysis.traits.find((t) => t.key === 'Frontline durability')?.count || 0) >= 1;
   const carryCount =
@@ -1201,14 +1255,20 @@ export function getDraftHelperRecommendations(
     for (const t of ins.recommendedTraits) counterTraits.add(t);
   }
 
+  const allyUtilityFlexCount = allyAnalysis.pokemon.filter((p) =>
+    UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)
+  ).length;
+  const allyTankSuppCount =
+    allyAnalysis.roleCounts.Supporter + allyAnalysis.roleCounts.Defender + allyUtilityFlexCount;
+
   // Slot-aware indexing of Active Team player pool:
   // Disable pool bonuses for roles/lanes that are already filled!
   const isPlayerSlotOpen = (playerRoleRaw: string): boolean => {
     const r = playerRoleRaw.toLowerCase();
     if (r.includes('jung') || r.includes('center')) return !phaseInfo.jungleFilled;
-    if (r.includes('supp')) return !phaseInfo.upperSupportFilled;
+    if (r.includes('supp')) return !phaseInfo.upperSupportFilled && allyTankSuppCount < 2;
     if (r.includes('def')) {
-      return allyAnalysis.roleCounts.Defender === 0 || (allyAnalysis.roleCounts.Defender === 1 && allyAnalysis.roleCounts.Supporter === 0);
+      return allyTankSuppCount < 2;
     }
     return true;
   };
@@ -1238,11 +1298,16 @@ export function getDraftHelperRecommendations(
 
   // Role-aware Enemy LCQ team priority picks for Deny / Steal value
   const enemyPhaseInfo = getDraftPickPhaseInfo(enemyAnalysis);
+  const enemyUtilityFlexCount = enemyAnalysis.pokemon.filter((p) =>
+    UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)
+  ).length;
+  const enemyTankSuppCount =
+    enemyAnalysis.roleCounts.Supporter + enemyAnalysis.roleCounts.Defender + enemyUtilityFlexCount;
   const isEnemyRoleOpen = (playerRoleRaw: string): boolean => {
     const r = playerRoleRaw.toLowerCase();
     if (r.includes('jung') || r.includes('center')) return !enemyPhaseInfo.jungleFilled;
-    if (r.includes('supp')) return !enemyPhaseInfo.upperSupportFilled;
-    if (r.includes('def')) return enemyAnalysis.roleCounts.Defender < 2;
+    if (r.includes('supp')) return !enemyPhaseInfo.upperSupportFilled && enemyTankSuppCount < 2;
+    if (r.includes('def')) return enemyTankSuppCount < 2;
     return true;
   };
 
@@ -1277,10 +1342,6 @@ export function getDraftHelperRecommendations(
     topMetaCount >= 6 && (!roleFilter || roleFilter === 'All') && (!routeFilter || routeFilter === 'All');
   const isGeneralRoleFilter = !roleFilter || roleFilter === 'All';
 
-  const allyUtilityFlexCount = allyAnalysis.pokemon.filter((p) =>
-    UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)
-  ).length;
-
   const baseCandidates = POKEMON_LIST.map((p) =>
     resolveEffectivePokemon(p, undefined, context?.pokemonOverrides)
   ).filter((p) => {
@@ -1289,15 +1350,16 @@ export function getDraftHelperRecommendations(
     if (routeFilter && routeFilter !== 'All' && !p.routes.includes(routeFilter)) return false;
 
     // Smart role & slot caps when user is on 'All' role filter:
+    // Suicune is treated as a Defender/Support Utility slot (never a 3rd Tank/Support carry!)
     if (isGeneralRoleFilter) {
-      if (
-        (allyAnalysis.roleCounts.Supporter >= 1 ||
-          (allyUtilityFlexCount >= 1 && allyAnalysis.roleCounts.Defender >= 1)) &&
-        p.role === 'Supporter'
-      ) {
+      const isCandidateTankOrSupp =
+        p.role === 'Supporter' ||
+        p.role === 'Defender' ||
+        UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug);
+      if (allyAnalysis.roleCounts.Supporter >= 1 && p.role === 'Supporter') {
         return false;
       }
-      if (allyAnalysis.roleCounts.Defender >= 2 && (p.role === 'Supporter' || p.role === 'Defender')) {
+      if (allyTankSuppCount >= 2 && isCandidateTankOrSupp) {
         return false;
       }
       // Once Jungle is filled, block redundant pure-Jungle-only heroes
@@ -1387,12 +1449,20 @@ export function getDraftHelperRecommendations(
       tags.add('deny');
     }
 
-    // 3. Draft Phase Awareness (Pick 1-2: Meta + Flex 3 Lane + Blind Safe; avoid counter-prone carries early)
+    // 3. Draft Phase Awareness (Pick 1-2: Meta + Flex 3 Lane / Lane-Jungle Flex + Blind Safe; avoid counter-prone carries early)
     if (phaseInfo.phase === 'early') {
       if (p.routes.length >= 3 && !COUNTER_PRONE_CARRY_SLUGS.has(p.slug)) {
         score += 1.4;
         reasons.push('Flex 3 Lane (Sulit Dibaca) +1.4');
         tags.add('flex-3lane');
+      } else if (
+        p.routes.length === 2 &&
+        p.routes.includes('Jungle') &&
+        !COUNTER_PRONE_CARRY_SLUGS.has(p.slug)
+      ) {
+        score += 0.9;
+        reasons.push('Flex Lane/Jungle +0.9');
+        tags.add('blind-safe');
       }
       if (BLIND_SAFE_SLUGS.has(p.slug)) {
         score += 1.3;
@@ -1436,13 +1506,25 @@ export function getDraftHelperRecommendations(
       if (!slotHint) slotHint = 'Frontline';
     }
 
-    // Upper Support / Utility Stun (Supporter or Suicune): gently boosted if still open, NOT forced over frontline carries
+    // Upper Support / Utility Stun (Supporter or Suicune as Support/Defender slot):
     if (!phaseInfo.upperSupportFilled && (p.role === 'Supporter' || isUtilityFlexHero)) {
       const pts = 1.9 * (phaseInfo.phase === 'early' ? 1.1 : slotFillMult);
       score += pts;
-      reasons.push(`${isUtilityFlexHero ? 'Isi Utility Stun (Flex Supp)' : 'Isi Upper Support'} +${pts.toFixed(1)}`);
+      reasons.push(`${isUtilityFlexHero ? 'Isi Utility Supp/Def (Suicune)' : 'Isi Upper Support'} +${pts.toFixed(1)}`);
       tags.add('comp-gap');
-      if (!slotHint) slotHint = isUtilityFlexHero ? 'Utility CC' : 'Upper Supp';
+      if (!slotHint) slotHint = isUtilityFlexHero ? 'Utility Supp/Def' : 'Upper Supp';
+    } else if (
+      isUtilityFlexHero &&
+      allyTankSuppCount === 1 &&
+      allyAnalysis.roleCounts.Supporter === 1 &&
+      allyAnalysis.roleCounts.Defender === 0
+    ) {
+      // Suicune paired with a Supporter takes the 2nd Support/Defender Utility slot (not Carry!)
+      const pts = 1.5 * slotFillMult;
+      score += pts;
+      reasons.push(`Isi Slot Utility Def/Supp +${pts.toFixed(1)}`);
+      tags.add('comp-gap');
+      if (!slotHint) slotHint = 'Utility Supp/Def';
     } else if (
       (phaseInfo.upperSupportFilled || phaseInfo.frontlineFilled) &&
       carryCount < 3 &&
@@ -1455,15 +1537,6 @@ export function getDraftHelperRecommendations(
       tags.add('comp-gap');
     }
 
-    if (
-      isGeneralRoleFilter &&
-      isUtilityFlexHero &&
-      allyAnalysis.roleCounts.Supporter >= 1 &&
-      allyAnalysis.roleCounts.Defender >= 1
-    ) {
-      score -= 2.2;
-    }
-
     if (allyAnalysis.roleCounts.Attacker === 0 && p.role === 'Attacker' && allyAnalysis.pokemon.length >= 2) {
       score += 1.4 * slotFillMult;
       reasons.push('Tambah Ranged Carry');
@@ -1472,11 +1545,14 @@ export function getDraftHelperRecommendations(
 
     // Prevent role over-stacking in general recommendations
     if (isGeneralRoleFilter) {
-      if (allyAnalysis.roleCounts.Defender >= 2 && p.role === 'Defender') score -= 5.5;
+      const realAllRounderCarries = allyAnalysis.roleCounts['All-Rounder'] - allyUtilityFlexCount;
+      if (allyTankSuppCount >= 2 && (p.role === 'Defender' || p.role === 'Supporter' || isUtilityFlexHero)) {
+        score -= 5.5;
+      }
       if (allyAnalysis.roleCounts.Speedster >= 2 && p.role === 'Speedster') score -= 6.5;
       if (allyAnalysis.roleCounts.Attacker >= 3 && p.role === 'Attacker') score -= 7.5;
       else if (allyAnalysis.roleCounts.Attacker >= 2 && p.role === 'Attacker') score -= 4.5;
-      if (allyAnalysis.roleCounts['All-Rounder'] >= 3 && p.role === 'All-Rounder') score -= 4.5;
+      if (realAllRounderCarries >= 3 && p.role === 'All-Rounder' && !isUtilityFlexHero) score -= 4.5;
     }
 
     for (const missing of allyAnalysis.missingElements) {
