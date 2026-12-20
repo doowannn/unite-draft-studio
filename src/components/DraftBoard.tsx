@@ -286,12 +286,14 @@ export function DraftBoard({
       ? helperOverride.side
       : activeTurnSide;
 
-  const setHelperMode = (nextMode: 'pick' | 'ban') =>
+  const setHelperMode = (nextMode: 'pick' | 'ban') => {
+    setPreviewSlug(null);
     setHelperOverride((prev) => ({
       turnKey: currentTurnKey,
       side: prev?.turnKey === currentTurnKey ? prev.side : undefined,
       mode: nextMode,
     }));
+  };
   const setHelperSide = (nextSide: TeamSide) =>
     setHelperOverride((prev) => ({
       turnKey: currentTurnKey,
@@ -1866,37 +1868,44 @@ export function DraftBoard({
             </div>
 
             {showHelper && helperMode === 'pick' && (
-              <div className="mt-2.5 space-y-2">
+              <div className="mt-2 space-y-1.5">
                 <div
-                  className={`px-2.5 py-1.5 rounded-lg border text-xs ${
+                  className={`h-[48px] px-2.5 rounded-lg border text-xs flex items-center justify-between gap-2.5 overflow-hidden ${
                     helperSide === 'left'
                       ? 'bg-purple-950/25 border-purple-500/35'
                       : 'bg-orange-950/25 border-orange-500/35'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-white text-[11px]">
-                        Saran Pick — {helperSide === 'left' ? leftTeamName : rightTeamName}
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-semibold text-slate-200">
-                        {helperPhaseInfo.phaseLabel}
-                      </span>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center justify-between gap-1.5 flex-nowrap overflow-hidden whitespace-nowrap">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-bold text-white text-[11px] leading-tight truncate">
+                          Saran Pick — {helperSide === 'left' ? leftTeamName : rightTeamName}
+                        </span>
+                        <span className="shrink-0 px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-semibold text-slate-200 leading-none">
+                          {helperPhaseInfo.phaseLabel}
+                        </span>
+                      </div>
+                      {helperPhaseInfo.openSlots.length > 0 && (
+                        <span className="shrink-0 text-[9px] text-slate-300 leading-none">
+                          Slot:{' '}
+                          <strong className="text-slate-100">
+                            {helperPhaseInfo.openSlots.slice(0, 3).join(', ')}
+                          </strong>
+                        </span>
+                      )}
                     </div>
-                    {helperPhaseInfo.openSlots.length > 0 && (
-                      <span className="text-[9px] text-slate-300">
-                        Slot:{' '}
-                        <strong className="text-slate-100">
-                          {helperPhaseInfo.openSlots.slice(0, 3).join(', ')}
-                        </strong>
-                      </span>
-                    )}
+                    <div
+                      className="text-[10px] text-slate-300 leading-tight truncate"
+                      title={pickAdviceText}
+                    >
+                      {pickAdviceText}
+                    </div>
                   </div>
-                  <div className="text-[10px] text-slate-300 mt-0.5">{pickAdviceText}</div>
                 </div>
 
-                {/* Pick Recommendation Cards with Direct 1-Line Reason (P0.1) & What-If Cek Button (P1.5) */}
-                <div className="grid grid-cols-2 xl:grid-cols-3 gap-1.5">
+                {/* Pick Recommendation Cards — Locked h-[48px] & min-h matching Ban Helper */}
+                <div className="grid grid-cols-2 xl:grid-cols-3 gap-1.5 min-h-[156px] xl:min-h-[102px] content-start">
                   {helperRecs.map((rec) => {
                     const isPreviewed = activePreviewSlug === rec.pokemon.slug;
                     return (
@@ -1904,7 +1913,7 @@ export function DraftBoard({
                         key={rec.pokemon.slug}
                         title={rec.reasons.join(' · ')}
                         onClick={() => handleSelectPokemon(rec.pokemon.slug)}
-                        className={`flex items-center gap-2 p-1.5 rounded-lg bg-[#0c0e12] border text-left cursor-pointer transition ${
+                        className={`h-[48px] flex items-center gap-2 px-2 py-1 rounded-lg bg-[#0c0e12] border text-left cursor-pointer transition overflow-hidden ${
                           isPreviewed
                             ? 'border-cyan-400 ring-1 ring-cyan-400/40'
                             : 'border-[#232836] hover:border-slate-500'
@@ -1913,11 +1922,11 @@ export function DraftBoard({
                         <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1">
-                            <span className="text-[11px] font-semibold text-white truncate">
+                            <span className="text-[11px] font-semibold text-white leading-tight truncate">
                               {rec.pokemon.displayName}
                             </span>
                             <div className="flex items-center gap-1 shrink-0">
-                              <span className="text-[10px] font-semibold text-emerald-400">
+                              <span className="text-[10px] font-semibold text-emerald-400 leading-none">
                                 +{rec.score}
                               </span>
                               <button
@@ -1929,7 +1938,7 @@ export function DraftBoard({
                                   );
                                 }}
                                 title="Simulasi What-If (Cek dampak skor, route, & sinergi sebelum pilih)"
-                                className={`px-1 py-0.5 rounded text-[9px] font-semibold border cursor-pointer ${
+                                className={`px-1 py-0.5 rounded text-[9px] leading-none font-semibold border cursor-pointer ${
                                   isPreviewed
                                     ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200'
                                     : 'bg-[#13161d] border-[#262c3a] text-slate-400 hover:text-white'
@@ -2080,10 +2089,10 @@ export function DraftBoard({
             )}
 
             {showHelper && helperMode === 'ban' && (
-              <div className="mt-2.5 space-y-2">
-                {/* P0.1: Distinct Ban Strategy Banner with Right-Aligned Open S+ Avatar Icons */}
+              <div className="mt-2 space-y-1.5">
+                {/* P0.1: Distinct Ban Strategy Banner — Locked h-[48px] matching Pick Strategy Banner */}
                 <div
-                  className={`flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg border text-xs ${
+                  className={`h-[48px] flex items-center justify-between gap-2.5 px-2.5 rounded-lg border text-xs overflow-hidden ${
                     banStrategy.mode === 'first-pick-trim-splus'
                       ? 'bg-rose-950/35 border-rose-500/55'
                       : banStrategy.mode === 'full-deny'
@@ -2098,8 +2107,18 @@ export function DraftBoard({
                   }`}
                 >
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="font-bold text-white text-[11px]">{banStrategy.headline}</div>
-                    <div className="text-[10px] text-slate-300">{banStrategy.detail}</div>
+                    <div
+                      className="font-bold text-white text-[11px] leading-tight truncate"
+                      title={banStrategy.headline}
+                    >
+                      {banStrategy.headline}
+                    </div>
+                    <div
+                      className="text-[10px] text-slate-300 leading-tight truncate"
+                      title={banStrategy.detail}
+                    >
+                      {banStrategy.detail}
+                    </div>
                   </div>
                   {banStrategy.openSPlusSlugs.length > 0 && (
                     <div className="shrink-0 flex items-center gap-1.5">
@@ -2122,11 +2141,13 @@ export function DraftBoard({
                 </div>
 
                 {banHelperRecs.length === 0 ? (
-                  <p className="text-xs text-slate-400 py-1">
-                    Belum ada rekomendasi Ban tersedia. Atur Target Ban di Notes Tim LCQ atau isi Tier S+/S di menu <strong>Tier List</strong>.
-                  </p>
+                  <div className="min-h-[156px] xl:min-h-[102px] flex items-center px-2 rounded-lg bg-[#0c0e12] border border-[#232836]">
+                    <p className="text-xs text-slate-400">
+                      Belum ada rekomendasi Ban tersedia. Atur Target Ban di Notes Tim LCQ atau isi Tier S+/S di menu <strong>Tier List</strong>.
+                    </p>
+                  </div>
                 ) : (
-                  <div className="grid grid-cols-2 xl:grid-cols-3 gap-1.5">
+                  <div className="grid grid-cols-2 xl:grid-cols-3 gap-1.5 min-h-[156px] xl:min-h-[102px] content-start">
                     {banHelperRecs.map((rec) => {
                       const isTrimSPlus = rec.reasons.some((r) => r.includes('Wajib Ban 1 S+'));
                       return (
@@ -2135,19 +2156,19 @@ export function DraftBoard({
                           type="button"
                           title={rec.reasons.join(' · ')}
                           onClick={() => handleSelectPokemon(rec.pokemon.slug)}
-                          className="flex items-center gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-red-500/30 hover:border-red-400 text-left cursor-pointer"
+                          className="h-[48px] flex items-center gap-2 px-2 py-1 rounded-lg bg-[#0c0e12] border border-red-500/30 hover:border-red-400 text-left cursor-pointer overflow-hidden"
                         >
                           <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-1">
-                              <span className="text-[11px] font-semibold text-white truncate">
+                              <span className="text-[11px] font-semibold text-white leading-tight truncate">
                                 {rec.pokemon.displayName}
                               </span>
                               <div className="flex items-center gap-1 shrink-0">
-                                <span className="text-[10px] font-semibold text-red-300">
+                                <span className="text-[10px] font-semibold text-red-300 leading-none">
                                   +{rec.score}
                                 </span>
-                                <span className="text-[9px] font-bold px-1 rounded bg-red-600/80 text-white">
+                                <span className="text-[9px] leading-none font-bold px-1 py-0.5 rounded bg-red-600/80 text-white">
                                   BAN
                                 </span>
                               </div>
@@ -2301,39 +2322,41 @@ export function DraftBoard({
                       type="button"
                       disabled={disabled}
                       onClick={() => handleSelectPokemon(p.slug)}
-                      className={`relative flex flex-col items-center p-2 rounded-lg border transition text-center ${
+                      className={`relative flex flex-col items-center px-1.5 pt-1.5 pb-1 rounded-lg border transition text-center ${
                         disabled
                           ? 'opacity-30 grayscale cursor-not-allowed border-[#1e2330] bg-[#0c0e12]'
                           : `cursor-pointer ${ROLE_META[p.role].tile}`
                       }`}
                     >
-                      <span className="absolute top-1 left-1.5 text-[9px] font-mono text-slate-200/80">
+                      <span className="absolute top-0.5 left-1 text-[8px] leading-none font-mono text-slate-200/80">
                         #{String(p.pokedexNumber).padStart(3, '0')}
                       </span>
                       {isMustBan && !disabled && (
-                        <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold bg-red-600 text-white">
+                        <span className="absolute top-0.5 right-1 px-1 py-0.5 rounded text-[8px] leading-none font-bold bg-red-600 text-white">
                           BAN
                         </span>
                       )}
                       {!isMustBan && isPriority && !disabled && (
-                        <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold bg-orange-500 text-slate-950">
+                        <span className="absolute top-0.5 right-1 px-1 py-0.5 rounded text-[8px] leading-none font-bold bg-orange-500 text-slate-950">
                           PRIO
                         </span>
                       )}
                       {!isMustBan && !isPriority && isMyPool && !disabled && (
-                        <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold bg-purple-600 text-white">
+                        <span className="absolute top-0.5 right-1 px-1 py-0.5 rounded text-[8px] leading-none font-bold bg-purple-600 text-white">
                           {myTeam.tag || 'SKJ'}
                         </span>
                       )}
-                      <div className="mt-2.5">
+                      {isFearless && !isTaken && (
+                        <span className="absolute top-0.5 right-1 px-1 py-0.5 rounded text-[7px] leading-none font-bold bg-amber-500/25 text-amber-300">
+                          FL
+                        </span>
+                      )}
+                      <div className="mt-0.5">
                         <PokemonAvatar slug={p.slug} size="lg" />
                       </div>
-                      <span className="mt-1.5 text-[11px] font-medium text-slate-200 leading-tight line-clamp-1">
+                      <span className="mt-1 text-[11px] font-medium text-slate-200 leading-tight line-clamp-1">
                         {p.displayName}
                       </span>
-                      {isFearless && !isTaken && (
-                        <span className="text-[8px] text-amber-400 font-semibold">Fearless</span>
-                      )}
                     </button>
                   );
                 })}
