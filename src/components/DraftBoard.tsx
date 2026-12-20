@@ -212,7 +212,6 @@ export function DraftBoard({
     mode?: 'pick' | 'ban';
     side?: TeamSide;
   } | null>(null);
-  const [helperRoute, setHelperRoute] = useState<RouteName | 'All'>('All');
   const [previewSlug, setPreviewSlug] = useState<string | null>(null);
   const [showEnemyPredictions, setShowEnemyPredictions] = useState(false);
 
@@ -474,7 +473,7 @@ export function DraftBoard({
       enemy,
       unavailableInSetAndFearless,
       roleFilter,
-      helperRoute,
+      'All',
       6,
       {
         myTeam: helperActiveTeamNotes,
@@ -491,7 +490,6 @@ export function DraftBoard({
     helperSide,
     activeSet,
     roleFilter,
-    helperRoute,
     helperActiveTeamNotes,
     helperEnemyTeamNotes,
     tierList,
@@ -553,7 +551,7 @@ export function DraftBoard({
       6,
       tierList,
       remainingOurBans,
-      helperRoute,
+      'All',
       pokemonOverrides,
       helperTeamLabel,
       helperActiveTeamNotes
@@ -564,7 +562,6 @@ export function DraftBoard({
     unavailableInSetAndFearless,
     tierList,
     remainingOurBans,
-    helperRoute,
     pokemonOverrides,
     helperTeamLabel,
     helperActiveTeamNotes,
@@ -1850,16 +1847,20 @@ export function DraftBoard({
                     {rightTeamName}
                   </button>
 
-                  <select
-                    value={helperRoute}
-                    onChange={(e) => setHelperRoute(e.target.value as RouteName | 'All')}
-                    className="px-2 py-0.5 rounded bg-[#0c0e12] border border-[#232836] text-[11px] text-slate-300"
+                  <button
+                    type="button"
+                    onClick={() => setShowEnemyPredictions((v) => !v)}
+                    title="Tampilkan / sembunyikan prediksi pool hero lawan tersisa dari Notes Tim LCQ"
+                    className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer border transition ${
+                      showEnemyPredictions
+                        ? 'bg-orange-500/25 border-orange-400 text-orange-200'
+                        : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-white'
+                    }`}
                   >
-                    <option value="All">Semua Route</option>
-                    <option value="Upper Route">Upper Route</option>
-                    <option value="Jungle">Jungle</option>
-                    <option value="Lower Route">Lower Route</option>
-                  </select>
+                    <span>
+                      Prediksi{enemyPredictions.length > 0 ? ` (${enemyPredictions.length})` : ''}
+                    </span>
+                  </button>
                 </div>
               )}
             </div>
@@ -1939,52 +1940,58 @@ export function DraftBoard({
                               </button>
                             </div>
                           </div>
-                          {(rec.tags.length > 0 || rec.customTier) && (
-                            <div className="flex flex-wrap gap-1 mt-0.5">
+                          {(Boolean(rec.customTier) ||
+                            rec.tags.some((t) =>
+                              [
+                                'hard-counter',
+                                'flex-3lane',
+                                'blind-safe',
+                                'synergy',
+                                'my-pool',
+                                'deny',
+                                'counter',
+                              ].includes(t)
+                            )) && (
+                            <div className="flex items-center gap-1 flex-nowrap overflow-hidden whitespace-nowrap mt-0.5">
                               {rec.customTier && (
                                 <span
-                                  className={`text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
+                                  className={`shrink-0 text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
                                 >
                                   {rec.customTier}
                                 </span>
                               )}
                               {rec.tags.includes('hard-counter') && (
-                                <span className="text-[9px] px-1 rounded bg-rose-500/25 text-rose-200 font-bold">
+                                <span className="shrink-0 text-[9px] px-1 rounded bg-rose-500/25 text-rose-200 font-bold">
                                   Hard Counter
                                 </span>
                               )}
-                              {rec.tags.includes('slot-fill') && rec.slotHint && (
-                                <span className="text-[9px] px-1 rounded bg-cyan-500/20 text-cyan-300 font-semibold">
-                                  Slot {rec.slotHint}
-                                </span>
-                              )}
                               {rec.tags.includes('flex-3lane') && (
-                                <span className="text-[9px] px-1 rounded bg-indigo-500/25 text-indigo-200 font-semibold">
+                                <span className="shrink-0 text-[9px] px-1 rounded bg-indigo-500/25 text-indigo-200 font-semibold">
                                   Flex 3 Lane
                                 </span>
                               )}
                               {rec.tags.includes('blind-safe') && !rec.tags.includes('flex-3lane') && (
-                                <span className="text-[9px] px-1 rounded bg-sky-500/20 text-sky-300 font-semibold">
+                                <span className="shrink-0 text-[9px] px-1 rounded bg-sky-500/20 text-sky-300 font-semibold">
                                   Blind Safe
                                 </span>
                               )}
                               {rec.tags.includes('synergy') && (
-                                <span className="text-[9px] px-1 rounded bg-teal-500/20 text-teal-300 font-semibold">
+                                <span className="shrink-0 text-[9px] px-1 rounded bg-teal-500/20 text-teal-300 font-semibold">
                                   Sinergi
                                 </span>
                               )}
                               {rec.tags.includes('my-pool') && (
-                                <span className="text-[9px] px-1 rounded bg-purple-500/20 text-purple-300 font-semibold">
+                                <span className="shrink-0 text-[9px] px-1 rounded bg-purple-500/20 text-purple-300 font-semibold">
                                   Pool {helperActiveTeamNotes?.tag || myTeam.tag}
                                 </span>
                               )}
                               {rec.tags.includes('deny') && (
-                                <span className="text-[9px] px-1 rounded bg-orange-500/20 text-orange-300 font-semibold">
+                                <span className="shrink-0 text-[9px] px-1 rounded bg-orange-500/20 text-orange-300 font-semibold">
                                   Deny
                                 </span>
                               )}
                               {rec.tags.includes('counter') && !rec.tags.includes('hard-counter') && (
-                                <span className="text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300 font-semibold">
+                                <span className="shrink-0 text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300 font-semibold">
                                   Counter
                                 </span>
                               )}
@@ -2146,26 +2153,26 @@ export function DraftBoard({
                                 </span>
                               </div>
                             </div>
-                            <div className="flex flex-wrap gap-1 mt-0.5">
+                            <div className="flex items-center gap-1 flex-nowrap overflow-hidden whitespace-nowrap mt-0.5">
                               {rec.customTier && (
                                 <span
-                                  className={`text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
+                                  className={`shrink-0 text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
                                 >
                                   {rec.customTier}
                                 </span>
                               )}
                               {isTrimSPlus && (
-                                <span className="text-[9px] px-1 rounded bg-rose-500/30 border border-rose-400/50 text-rose-100 font-bold">
+                                <span className="shrink-0 text-[9px] px-1 rounded bg-rose-500/30 border border-rose-400/50 text-rose-100 font-bold">
                                   Pangkas S+
                                 </span>
                               )}
                               {rec.tags.includes('target-ban') && (
-                                <span className="text-[9px] px-1 rounded bg-orange-500/20 text-orange-300 font-semibold">
+                                <span className="shrink-0 text-[9px] px-1 rounded bg-orange-500/20 text-orange-300 font-semibold">
                                   Target Lawan
                                 </span>
                               )}
                               {!isTrimSPlus && rec.tags.includes('tier-meta') && (
-                                <span className="text-[9px] px-1 rounded bg-rose-500/20 text-rose-200 font-semibold">
+                                <span className="shrink-0 text-[9px] px-1 rounded bg-rose-500/20 text-rose-200 font-semibold">
                                   Prioritas Meta
                                 </span>
                               )}
@@ -2182,48 +2189,55 @@ export function DraftBoard({
               </div>
             )}
 
-            {/* P1.4: Toggleable Opponent Remaining Role & Pool Predictor Strip (Powered by Notes Tim LCQ) */}
-            {showHelper && opponentTeam && enemyPredictions.length > 0 && (
+            {/* P1.4: Opponent Remaining Role & Pool Predictor Panel (Controlled by Header "Prediksi" Button) */}
+            {showHelper && showEnemyPredictions && (
               <div className="mt-2 pt-2 border-t border-[#232836] space-y-1.5">
-                <button
-                  type="button"
-                  onClick={() => setShowEnemyPredictions((v) => !v)}
-                  className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-orange-300 cursor-pointer"
-                >
-                  <span>Prediksi Pool Lawan Tersisa ({opponentTeam.name})</span>
-                  <span className="text-[10px] text-slate-500 font-normal normal-case tracking-normal">
-                    {showEnemyPredictions ? '(Sembunyikan)' : '(Tampilkan)'}
-                  </span>
-                </button>
-                {showEnemyPredictions && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {enemyPredictions.map((ep) => (
-                      <div
-                        key={`${ep.playerSlot}-${ep.ign}`}
-                        className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#0c0e12] border border-[#232836] text-[10px]"
-                      >
-                        <span className="font-semibold text-slate-300">
-                          {ep.ign} <span className="text-slate-500">({ep.role}):</span>
-                        </span>
-                        <div className="flex items-center gap-1">
-                          {ep.candidates.slice(0, 3).map((c) => (
-                            <button
-                              key={c.slug}
-                              type="button"
-                              onClick={() => handleSelectPokemon(c.slug)}
-                              title={`${POKEMON_BY_SLUG[c.slug]?.displayName || c.slug} (${c.tier}) — Klik untuk pilih ke slot aktif`}
-                              className="inline-flex items-center gap-1 pr-1.5 rounded bg-[#13161d] hover:bg-[#1e2433] border border-[#2a3142] text-slate-200 cursor-pointer"
-                            >
-                              <PokemonAvatar slug={c.slug} size="xs" />
-                              <span className="text-[10px]">
-                                {POKEMON_BY_SLUG[c.slug]?.displayName || c.slug}
-                              </span>
-                            </button>
-                          ))}
+                {!opponentTeam ? (
+                  <p className="text-[11px] text-slate-400">
+                    Pilih Tim LCQ lawan pada dropdown tim untuk melihat prediksi pool hero lawan yang tersisa.
+                  </p>
+                ) : (myTeamSide === 'left' ? rightAnalysis : leftAnalysis).pokemon.length >= 5 ? (
+                  <p className="text-[11px] text-slate-400">
+                    Semua 5 slot pick {opponentTeam.name} sudah terisi.
+                  </p>
+                ) : enemyPredictions.length === 0 ? (
+                  <p className="text-[11px] text-slate-400">
+                    Belum ada kandidat tersisa di Notes Tim LCQ untuk {opponentTeam.name} (isi Priority Pick player atau pool sudah terkunci).
+                  </p>
+                ) : (
+                  <>
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-orange-300">
+                      Prediksi Pool Lawan Tersisa ({opponentTeam.name})
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {enemyPredictions.map((ep) => (
+                        <div
+                          key={`${ep.playerSlot}-${ep.ign}`}
+                          className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#0c0e12] border border-[#232836] text-[10px]"
+                        >
+                          <span className="font-semibold text-slate-300">
+                            {ep.ign} <span className="text-slate-500">({ep.role}):</span>
+                          </span>
+                          <div className="flex items-center gap-1">
+                            {ep.candidates.slice(0, 3).map((c) => (
+                              <button
+                                key={c.slug}
+                                type="button"
+                                onClick={() => handleSelectPokemon(c.slug)}
+                                title={`${POKEMON_BY_SLUG[c.slug]?.displayName || c.slug} (${c.tier}) — Klik untuk pilih ke slot aktif`}
+                                className="inline-flex items-center gap-1 pr-1.5 rounded bg-[#13161d] hover:bg-[#1e2433] border border-[#2a3142] text-slate-200 cursor-pointer"
+                              >
+                                <PokemonAvatar slug={c.slug} size="xs" />
+                                <span className="text-[10px]">
+                                  {POKEMON_BY_SLUG[c.slug]?.displayName || c.slug}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  </>
                 )}
               </div>
             )}
