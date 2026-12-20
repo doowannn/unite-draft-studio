@@ -274,19 +274,10 @@ function deriveStatsAndTraits(p) {
   if (range === 'Ranged' && (role === 'Attacker' || areaCount >= 2 || sureHitCount >= 1)) {
     traits.add('Ranged Poke');
   }
-  if (stats.objectives >= 74 || hasExecuteOrSecure) {
-    traits.add('Objective Secure');
-  }
-
   const STRONG_SECURE_SLUGS = new Set([
     'blaziken', 'dragonite', 'zacian', 'inteleon', 'venusaur', 'decidueye',
     'urshifu', 'leafeon', 'talonflame', 'lucario', 'mega-lucario', 'mew',
     'gardevoir', 'miraidon', 'duraludon', 'cinderace', 'chandelure',
-  ]);
-  const NON_SECURE_SLUGS = new Set([
-    'raichu', 'ninetales', 'psyduck', 'sylveon', 'glaceon', 'cramorant',
-    'scizor', 'azumarill', 'metagross', 'falinks', 'latias', 'dragapult',
-    'rapidash', 'meowth', 'scyther', 'trevenant',
   ]);
   const EXTRA_CC_SLUGS = new Set([
     'darkrai', 'delphox', 'espeon', 'eldegoss', 'latias', 'gyarados',
@@ -307,12 +298,14 @@ function deriveStatsAndTraits(p) {
   ]);
 
   const slug = toSlug(p.name);
+  // Objective Secure is strictly reserved for elite burst last-hitters
   if (STRONG_SECURE_SLUGS.has(slug)) {
     traits.add('Objective Secure');
     strongTraits.add('Objective Secure');
     stats.objectives = Math.max(stats.objectives, 88);
-  } else if (NON_SECURE_SLUGS.has(slug) || role === 'Defender' || role === 'Supporter') {
+  } else {
     traits.delete('Objective Secure');
+    strongTraits.delete('Objective Secure');
   }
   if (dashCount >= 1 || role === 'Speedster' || stats.mobility >= 70) {
     traits.add('Mobility');

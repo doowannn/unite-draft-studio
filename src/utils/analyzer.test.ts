@@ -409,4 +409,20 @@ describe('analyzer & draft helper', () => {
     );
     expect(bans[0].pokemon.slug).toBe('hoopa');
   });
+
+  it('assigns Mimikyu to Jungle over Zacian even when Zacian is picked first, and flags weak Objective Secure when no elite finisher is picked', () => {
+    const zacianFirst = analyzeTeam(['zacian', 'mimikyu', 'umbreon', 'blissey', 'pikachu']);
+    expect(zacianFirst.routes.Jungle[0].slug).toBe('mimikyu');
+    expect(zacianFirst.routes.Jungle.some((p) => p.slug === 'zacian')).toBe(false);
+
+    const noEliteSecure = analyzeTeam(['pikachu', 'charizard', 'umbreon', 'blissey', 'dodrio']);
+    expect(noEliteSecure.weaknesses.some((w) => w.title.includes('Objective Secure Lemah'))).toBe(
+      true
+    );
+
+    const oneEliteSecure = analyzeTeam(['pikachu', 'blaziken', 'umbreon', 'blissey', 'dodrio']);
+    expect(oneEliteSecure.weaknesses.some((w) => w.title.includes('Objective Secure Lemah'))).toBe(
+      false
+    );
+  });
 });

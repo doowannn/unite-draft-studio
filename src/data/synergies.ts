@@ -201,6 +201,7 @@ export function resolveEffectivePokemon(
       traits.add('Objective Secure');
       strong.add('Objective Secure');
     } else if (moves.includes('outrage')) {
+      traits.delete('Objective Secure');
       strong.delete('Objective Secure');
     }
   }
@@ -210,6 +211,7 @@ export function resolveEffectivePokemon(
       traits.add('Objective Secure');
       strong.add('Objective Secure');
     } else if (moves.includes('surging strikes')) {
+      traits.delete('Objective Secure');
       strong.delete('Objective Secure');
     }
   }
@@ -239,18 +241,39 @@ export function resolveEffectivePokemon(
       traits.add('Objective Secure');
       strong.add('Objective Secure');
     } else if (moves.includes('liquidation')) {
+      traits.delete('Objective Secure');
       strong.delete('Objective Secure');
     }
   }
 
-  if (p.slug === 'leafeon' && moves.includes('solar blade')) {
-    traits.add('Objective Secure');
-    strong.add('Objective Secure');
+  if (p.slug === 'cinderace') {
+    if (moves.includes('pyro ball')) {
+      traits.add('Objective Secure');
+      strong.add('Objective Secure');
+    } else if (moves.includes('blaze kick')) {
+      traits.delete('Objective Secure');
+      strong.delete('Objective Secure');
+    }
   }
 
-  if (p.slug === 'duraludon' && moves.includes('dragon pulse')) {
-    traits.add('Objective Secure');
-    strong.add('Objective Secure');
+  if (p.slug === 'leafeon') {
+    if (moves.includes('solar blade')) {
+      traits.add('Objective Secure');
+      strong.add('Objective Secure');
+    } else if (moves.includes('razor leaf')) {
+      traits.delete('Objective Secure');
+      strong.delete('Objective Secure');
+    }
+  }
+
+  if (p.slug === 'duraludon') {
+    if (moves.includes('dragon pulse')) {
+      traits.add('Objective Secure');
+      strong.add('Objective Secure');
+    } else if (moves.includes('flash cannon')) {
+      traits.delete('Objective Secure');
+      strong.delete('Objective Secure');
+    }
   }
 
   if (p.slug === 'blaziken' || p.slug === 'zacian') {

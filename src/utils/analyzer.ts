@@ -79,6 +79,22 @@ export interface BanStrategyGuidance {
   openSPlusSlugs: string[];
 }
 
+const PRIMARY_JUNGLER_SLUGS = new Set([
+  'mimikyu', 'ceruledge', 'urshifu', 'blaziken', 'scyther',
+  'greninja', 'cinderace', 'dragapult', 'glaceon', 'decidueye',
+  'gardevoir', 'delphox', 'chandelure', 'mewtwoy',
+  'charizard', 'mega-charizard-x', 'mega-charizard-y',
+  'tyranitar', 'garchomp', 'dragonite', 'gyarados', 'mega-gyarados',
+  'leafeon', 'zoroark', 'dodrio', 'absol', 'gengar', 'talonflame',
+  'zeraora', 'meowscarada', 'darkrai', 'rapidash', 'meowth', 'jolteon',
+]);
+
+const LANE_FIRST_CARRY_SLUGS = new Set([
+  'zacian', 'lucario', 'mega-lucario', 'buzzwole', 'pikachu', 'mew',
+  'espeon', 'cramorant', 'ninetales', 'azumarill', 'tsareena', 'machamp',
+  'aegislash', 'dhelmise', 'tinkaton', 'scizor', 'suicune', 'miraidon',
+]);
+
 export function assignRoutes(team: PokemonData[]): RouteAssignment {
   const result: RouteAssignment = {
     'Upper Route': [],
@@ -91,12 +107,19 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
 
   const jungleScore = (p: PokemonData) => {
     let s = 0;
-    if (p.routes.includes('Jungle')) s += 40;
-    if (p.role === 'Speedster') s += 35;
-    if (p.role === 'Attacker') s += 20;
-    if (p.role === 'All-Rounder') s += 18;
-    if (p.role === 'Defender' || p.role === 'Supporter') s -= 30;
-    return s + p.stats.mobility * 0.2 + p.stats.attack * 0.2;
+    const isPureJungle = p.routes.length === 1 && p.routes[0] === 'Jungle';
+    if (isPureJungle) s += 45;
+    else if (p.routes.includes('Jungle')) s += 35;
+
+    if (p.role === 'Speedster') s += 32;
+    else if (p.role === 'Attacker') s += 18;
+    else if (p.role === 'All-Rounder') s += 16;
+    else if (p.role === 'Defender' || p.role === 'Supporter') s -= 35;
+
+    if (PRIMARY_JUNGLER_SLUGS.has(p.slug)) s += 22;
+    if (LANE_FIRST_CARRY_SLUGS.has(p.slug) && !isPureJungle) s -= 16;
+
+    return s + p.stats.mobility * 0.15 + p.stats.attack * 0.15;
   };
   remaining.sort((a, b) => jungleScore(b) - jungleScore(a));
   const jungler = remaining.shift();
@@ -278,7 +301,7 @@ export function analyzeTeam(
     if (physicalCount >= 1 && specialCount >= 1 && pokemon.length >= 4) {
       strengths.push('Campuran damage Physical & Special menyulitkan item defensif lawan.');
     }
-    if (effectiveSecure >= 2) {
+    if (secure >= 1) {
       strengths.push('Objective Secure kuat untuk perebutan Regi & Rayquaza.');
     }
     if (roleCounts.Defender >= 1 && roleCounts.Supporter >= 1) {
@@ -504,8 +527,6 @@ export function analyzeTeam(
       (pokemon.length >= 4 && carryCount < 2 ? 14 : 0) +
       (pokemon.length >= 4 && roleCounts.Attacker + roleCounts.Speedster >= 4 ? 10 : 0);
 
-    const effectiveSecureScore =
-      (traitCounts['Objective Secure'] || 0) + (strongCounts['Objective Secure'] || 0);
     const supportUtilityPts =
       roleCounts.Supporter === 1
         ? 6
@@ -521,7 +542,7 @@ export function analyzeTeam(
       supportUtilityPts +
       (meleeCount >= 1 && rangedCount >= 1 ? 5 : 1) +
       (physicalCount >= 1 && specialCount >= 1 ? 4 : 1) +
-      (effectiveSecureScore >= 2 ? 4 : effectiveSecureScore >= 1 ? 2 : 0) +
+      ((traitCounts['Objective Secure'] || 0) >= 1 ? 4 : 0) +
       ((traitCounts['Teamfight initiation'] || 0) >= 1 ? 4 : 0) -
       weaknesses.length * 3 -
       roleStackPenalty;

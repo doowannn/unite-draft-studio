@@ -101,7 +101,6 @@
     "traits": [
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Frontline durability",
       "Disengage",
       "Hindrance",
@@ -154,7 +153,6 @@
     "traits": [
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Frontline durability",
       "Disengage",
       "Late-game scaling"
@@ -206,7 +204,6 @@
     "traits": [
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Frontline durability",
       "Late-game scaling"
     ],
@@ -316,7 +313,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Hindrance",
       "Early-game pressure"
     ],
@@ -690,7 +686,6 @@
     "traits": [
       "Teamfight initiation",
       "Sustained fighting",
-      "Objective Secure",
       "Hindrance",
       "Frontline durability",
       "Disengage"
@@ -852,7 +847,6 @@
     "traits": [
       "Ally protection",
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Shield",
@@ -905,7 +899,6 @@
     },
     "traits": [
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Disengage"
@@ -1118,7 +1111,6 @@
     "traits": [
       "Teamfight initiation",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage",
@@ -1282,7 +1274,6 @@
     },
     "traits": [
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Disengage"
     ],
@@ -1334,7 +1325,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -1496,7 +1486,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Early-game pressure"
     ],
     "strongTraits": []
@@ -1547,7 +1536,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage",
@@ -1661,7 +1649,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage",
@@ -1716,7 +1703,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Early-game pressure"
     ],
@@ -1873,7 +1859,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Disengage",
       "Late-game scaling"
@@ -1926,7 +1911,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -2033,7 +2017,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Hindrance",
       "Early-game pressure"
     ],
@@ -2248,7 +2231,6 @@
       "Burst damage",
       "Sustained fighting",
       "Ranged Poke",
-      "Objective Secure",
       "Hindrance",
       "Early-game pressure"
     ],
@@ -2304,7 +2286,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Frontline durability",
@@ -2582,7 +2563,6 @@
     "traits": [
       "Ally protection",
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Disengage",
@@ -2741,7 +2721,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Early-game pressure"
     ],
@@ -2794,7 +2773,6 @@
     "traits": [
       "Teamfight initiation",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -2849,7 +2827,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Frontline durability",
@@ -3178,7 +3155,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage",
@@ -3232,7 +3208,6 @@
     },
     "traits": [
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Hindrance"
     ],
@@ -3339,7 +3314,6 @@
     },
     "traits": [
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Disengage",
       "Early-game pressure"
@@ -3446,7 +3420,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Disengage",
       "Late-game scaling"
@@ -3500,7 +3473,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Disengage",
       "Hindrance",
@@ -3553,7 +3525,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Disengage",
@@ -3663,7 +3634,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Shield",
@@ -3873,8 +3843,7 @@
     },
     "traits": [
       "Burst damage",
-      "Ranged Poke",
-      "Objective Secure"
+      "Ranged Poke"
     ],
     "strongTraits": []
   },
@@ -4036,7 +4005,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -4145,7 +4113,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -4200,7 +4167,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Hindrance"
@@ -4253,7 +4219,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -4308,7 +4273,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Hindrance",
       "Frontline durability",
       "Early-game pressure"
@@ -4361,7 +4325,6 @@
     },
     "traits": [
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Disengage"
@@ -4684,8 +4647,7 @@
     },
     "traits": [
       "Burst damage",
-      "Ranged Poke",
-      "Objective Secure"
+      "Ranged Poke"
     ],
     "strongTraits": []
   },
@@ -4736,7 +4698,6 @@
     "traits": [
       "Teamfight initiation",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -4888,7 +4849,6 @@
     },
     "traits": [
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Disengage"
     ],
@@ -5162,7 +5122,6 @@
     },
     "traits": [
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Disengage"
     ],
@@ -5213,7 +5172,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Late-game scaling"
     ],
     "strongTraits": []
@@ -5317,7 +5275,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -5369,7 +5326,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Late-game scaling"
@@ -5424,7 +5380,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -5478,7 +5433,6 @@
     "traits": [
       "Teamfight initiation",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Hindrance"
