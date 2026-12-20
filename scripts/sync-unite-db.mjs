@@ -306,8 +306,10 @@ function deriveStatsAndTraits(p) {
   ]);
   const EXTRA_CC_SLUGS = new Set([
     'darkrai', 'delphox', 'espeon', 'eldegoss', 'latias', 'gyarados',
-    'dhelmise', 'tinkaton', 'charizard', 'mewtwox',
+    'dhelmise', 'tinkaton', 'charizard', 'mega-charizard-x', 'mewtwox',
   ]);
+  const UTILITY_STUN_SLUGS = new Set(['suicune']);
+  const ELITE_RIP_STAT_SLUGS = new Set(['zacian', 'blaziken', 'dragonite', 'ceruledge']);
   const EARLY_GAME_SLUGS = new Set([
     'mew', 'mewtwoy', 'mewtwox', 'zacian', 'miraidon', 'suicune', 'pikachu',
     'cramorant', 'espeon', 'leafeon', 'absol', 'zoroark', 'lucario', 'snorlax',
@@ -358,6 +360,17 @@ function deriveStatsAndTraits(p) {
   if (hasDisengage || role === 'Supporter') {
     traits.add('Disengage');
   }
+  if (UTILITY_STUN_SLUGS.has(slug)) {
+    traits.add('Ally protection');
+    traits.add('Disengage');
+    traits.add('Hindrance');
+    strongTraits.add('Hindrance');
+    stats.cc = Math.max(stats.cc, 94);
+  }
+  if (ELITE_RIP_STAT_SLUGS.has(slug)) {
+    stats.objectives = Math.max(stats.objectives, 86);
+  }
+
   // Early-game pressure vs Late-game scaling (curated competitive power spikes)
   if (EARLY_GAME_SLUGS.has(slug)) {
     traits.add('Early-game pressure');

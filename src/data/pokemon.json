@@ -155,7 +155,9 @@
       "Sustained fighting",
       "Frontline durability",
       "Disengage",
-      "Late-game scaling"
+      "Late-game scaling",
+      "Hindrance",
+      "Teamfight initiation"
     ],
     "strongTraits": []
   },
@@ -2233,7 +2235,7 @@
     "stats": {
       "attack": 86,
       "durability": 68,
-      "cc": 84,
+      "cc": 94,
       "mobility": 66,
       "objectives": 80,
       "teamfight": 98
@@ -2244,7 +2246,9 @@
       "Sustained fighting",
       "Ranged Poke",
       "Hindrance",
-      "Early-game pressure"
+      "Early-game pressure",
+      "Ally protection",
+      "Disengage"
     ],
     "strongTraits": [
       "Hindrance"
@@ -5391,7 +5395,7 @@
       "durability": 76,
       "cc": 62,
       "mobility": 94,
-      "objectives": 80,
+      "objectives": 86,
       "teamfight": 90
     },
     "traits": [

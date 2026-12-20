@@ -420,6 +420,40 @@ export function evaluatePairSynergy(
     return { score: 1.9, reason: `Sinergi Brawl Deathball: Ho-Oh (Revive Frontline) + ${a.displayName}` };
   }
 
+  // Combo Lock-CC + Burst Follow-up (e.g. Mamoswine / Machamp / Suicune / Psyduck + Espeon)
+  const checkLockBurst = (lock: PokemonData, burst: PokemonData) => {
+    if (!LOCK_SETUP_SLUGS.has(lock.slug) || !BURST_FOLLOWUP_MAGE_SLUGS.has(burst.slug)) return null;
+    const isIconicLock =
+      ['mamoswine', 'machamp', 'suicune', 'psyduck', 'buzzwole', 'slowbro'].includes(lock.slug) &&
+      ['espeon', 'gardevoir', 'chandelure', 'ninetales'].includes(burst.slug);
+    return {
+      score: isIconicLock ? 2.5 : 1.9,
+      reason: `Kombo Lock-Burst: ${lock.displayName} (Lock CC) + ${burst.displayName}`,
+    };
+  };
+  const lockBurstAB = checkLockBurst(a, b);
+  if (lockBurstAB) return lockBurstAB;
+  const lockBurstBA = checkLockBurst(b, a);
+  if (lockBurstBA) return lockBurstBA;
+
+  // Combo Upper Lane Pressure: Early Top Carry (Zacian / Moltres / etc.) + Ranged Support (Hoopa / Eldegoss / Psyduck / Suicune)
+  const checkUpperPressure = (carry: PokemonData, supp: PokemonData) => {
+    if (!UPPER_PRESSURE_CARRY_SLUGS.has(carry.slug) || !RANGED_UTILITY_SUPPORT_SLUGS.has(supp.slug)) {
+      return null;
+    }
+    const isTopEarlyCore =
+      ['zacian', 'moltres', 'lucario', 'mega-lucario', 'buzzwole', 'blaziken'].includes(carry.slug) ||
+      carry.traits.includes('Early-game pressure');
+    return {
+      score: isTopEarlyCore ? 2.4 : 2.0,
+      reason: `Kombo Upper Lane Pressure: ${carry.displayName} + ${supp.displayName}`,
+    };
+  };
+  const upperAB = checkUpperPressure(a, b);
+  if (upperAB) return upperAB;
+  const upperBA = checkUpperPressure(b, a);
+  if (upperBA) return upperBA;
+
   // Eldegoss / Alcremie + Auto-Attacker / Hypercarry / Bruiser
   if ((a.slug === 'eldegoss' || a.slug === 'alcremie') && (bArch.has('auto-attacker') || bArch.has('hypercarry') || bArch.has('bruiser'))) {
     return { score: 1.9, reason: `Sinergi ${a.displayName} (Heal/Shield) + ${b.displayName}` };
@@ -441,6 +475,22 @@ export function evaluatePairSynergy(
   if (b.slug === 'hoopa' && (aArch.has('bruiser') || aArch.has('poke'))) {
     return { score: 1.7, reason: `Sinergi Hoopa (Hyperspace Reset) + ${a.displayName}` };
   }
+
+  // Frontline Bruiser Bottom + Early Attacker (e.g. Tsareena + Pikachu / Espeon / Mew / Ninetales)
+  const checkFrontlineBotEarly = (front: PokemonData, att: PokemonData) => {
+    const isEarlyAtt =
+      EARLY_LANE_ATTACKER_SLUGS.has(att.slug) ||
+      (att.role === 'Attacker' && att.traits.includes('Early-game pressure'));
+    if (!FRONTLINE_LANE_BRUISER_SLUGS.has(front.slug) || !isEarlyAtt) return null;
+    return {
+      score: front.slug === 'tsareena' ? 2.1 : 1.8,
+      reason: `Kombo Frontline Bot + Early Attacker: ${front.displayName} + ${att.displayName}`,
+    };
+  };
+  const frontBotAB = checkFrontlineBotEarly(a, b);
+  if (frontBotAB) return frontBotAB;
+  const frontBotBA = checkFrontlineBotEarly(b, a);
+  if (frontBotBA) return frontBotBA;
 
   // Engage Tank + Dive / Pick-off Comp
   if (aArch.has('engage-tank') && bArch.has('dive')) {
@@ -484,10 +534,38 @@ export function evaluatePairSynergy(
   return null;
 }
 
+// All-Rounders played competitively as Utility Stun / Exp. Share Support (like Psyduck)
+export const UTILITY_SUPPORT_FLEX_SLUGS = new Set(['suicune']);
+
+// Combo Lock-CC initiators + Burst follow-up mages (e.g. Mamoswine/Machamp + Espeon)
+export const LOCK_SETUP_SLUGS = new Set([
+  'mamoswine', 'machamp', 'buzzwole', 'slowbro', 'umbreon',
+  'wigglytuff', 'suicune', 'psyduck', 'pikachu', 'snorlax',
+]);
+export const BURST_FOLLOWUP_MAGE_SLUGS = new Set([
+  'espeon', 'gardevoir', 'chandelure', 'ninetales', 'delphox', 'mew', 'armarouge', 'miraidon',
+]);
+
+// Upper Lane Pressure Carry + Ranged Utility Support (e.g. Zacian/Moltres + Hoopa/Eldegoss/Psyduck/Suicune)
+export const UPPER_PRESSURE_CARRY_SLUGS = new Set([
+  'zacian', 'moltres', 'lucario', 'mega-lucario', 'blaziken', 'buzzwole', 'feraligatr', 'tsareena', 'machamp',
+]);
+export const RANGED_UTILITY_SUPPORT_SLUGS = new Set([
+  'hoopa', 'eldegoss', 'psyduck', 'suicune', 'latias',
+]);
+
+// Frontline Lane Bruisers (can anchor Bottom Lane paired with an Early Attacker without a Defender)
+export const FRONTLINE_LANE_BRUISER_SLUGS = new Set([
+  'tsareena', 'machamp', 'dhelmise', 'blaziken', 'buzzwole', 'feraligatr',
+]);
+export const EARLY_LANE_ATTACKER_SLUGS = new Set([
+  'pikachu', 'espeon', 'ninetales', 'mew', 'sylveon', 'cramorant', 'armarouge', 'miraidon', 'mewtwoy', 'latios',
+]);
+
 export const BLIND_SAFE_SLUGS = new Set([
   'umbreon', 'slowbro', 'ho-oh', 'snorlax', 'blastoise', 'trevenant', 'lapras', 'mamoswine', 'vaporeon',
   'blissey', 'clefable', 'eldegoss', 'hoopa', 'wigglytuff', 'mr-mime', 'psyduck', 'alcremie',
-  'mew', 'pikachu', 'zacian', 'blaziken', 'suicune', 'miraidon', 'mewtwoy', 'mewtwox', 'mimikyu', 'leafeon',
+  'mew', 'pikachu', 'zacian', 'moltres', 'blaziken', 'suicune', 'miraidon', 'mewtwoy', 'mewtwox', 'mimikyu', 'leafeon',
 ]);
 
 export const COUNTER_PRONE_CARRY_SLUGS = new Set([
@@ -496,13 +574,25 @@ export const COUNTER_PRONE_CARRY_SLUGS = new Set([
 ]);
 
 export const LANE_EXP_SHARE_SLUGS = new Set([
-  'snorlax', 'wigglytuff', 'eldegoss', 'mr-mime', 'psyduck', 'mamoswine', 'hoopa', 'umbreon',
+  'snorlax', 'wigglytuff', 'eldegoss', 'mr-mime', 'psyduck', 'suicune', 'mamoswine', 'hoopa', 'umbreon',
   'blissey', 'clefable', 'slowbro', 'ho-oh', 'alcremie', 'blastoise', 'trevenant', 'latias',
 ]);
 
 export const HARD_DIVE_SLUGS = new Set([
   'zoroark', 'leafeon', 'mimikyu', 'absol', 'talonflame', 'darkrai', 'dodrio',
   'zeraora', 'meowscarada', 'gengar', 'ceruledge', 'rapidash', 'scyther',
+]);
+
+// Squishy burst Assassins that struggle heavily into point-and-click / lock-target heroes
+export const ASSASSIN_SLUGS = new Set([
+  'zoroark', 'absol', 'gengar', 'talonflame', 'leafeon', 'dodrio',
+  'zeraora', 'meowscarada', 'darkrai', 'scyther', 'meowth', 'jolteon', 'greninja',
+]);
+
+// Lock-target / guaranteed point-and-click anti-assassin counters
+export const TARGET_LOCK_ANTI_ASSASSIN_SLUGS = new Set([
+  'morpeko', 'mimikyu', 'rapidash', 'mega-charizard-x', 'charizard',
+  'machamp', 'pikachu', 'slowbro', 'umbreon',
 ]);
 
 export const DASH_RELIANT_SLUGS = new Set([
@@ -515,7 +605,7 @@ export const IMMOBILE_GLASS_CARRY_SLUGS = new Set([
 ]);
 
 export const PEEL_PROTECTOR_SLUGS = new Set([
-  'blissey', 'clefable', 'umbreon', 'slowbro', 'wigglytuff', 'snorlax', 'mr-mime', 'ho-oh', 'eldegoss',
+  'blissey', 'clefable', 'umbreon', 'slowbro', 'wigglytuff', 'snorlax', 'mr-mime', 'ho-oh', 'eldegoss', 'suicune', 'psyduck',
 ]);
 
 export const SHIELD_HEAVY_SLUGS = new Set([
@@ -524,17 +614,25 @@ export const SHIELD_HEAVY_SLUGS = new Set([
 
 export const ANTI_SHIELD_SLUGS = new Set(['tyranitar', 'urshifu']);
 
-export const ANTI_DIVE_LOCKDOWN_SLUGS = new Set(['slowbro', 'umbreon', 'pikachu', 'wigglytuff', 'snorlax', 'mr-mime']);
+export const ANTI_DIVE_LOCKDOWN_SLUGS = new Set([
+  'slowbro', 'umbreon', 'pikachu', 'wigglytuff', 'snorlax', 'mr-mime', 'suicune', 'psyduck', 'mamoswine',
+]);
 
 export const HEAVY_CC_SLUGS = new Set([
   'darkrai', 'wigglytuff', 'pikachu', 'ninetales', 'mamoswine', 'trevenant',
-  'suicune', 'psyduck', 'blastoise', 'snorlax', 'mr-mime', 'delphox', 'articuno',
+  'suicune', 'psyduck', 'blastoise', 'snorlax', 'mr-mime', 'delphox', 'articuno', 'machamp',
+]);
+
+export const ELITE_OBJECTIVE_RIP_SLUGS = new Set([
+  'zacian', 'blaziken', 'dragonite', 'ceruledge',
+  'cinderace', 'decidueye', 'dragapult', 'garchomp', 'duraludon', 'glaceon',
 ]);
 
 export const OBJECTIVE_RIP_SLUGS = new Set([
+  'zacian', 'blaziken', 'dragonite', 'ceruledge',
   'cinderace', 'decidueye', 'dragapult', 'garchomp', 'duraludon', 'raichu',
-  'urshifu', 'greninja', 'glaceon', 'mewtwoy', 'tyranitar', 'blaziken',
-  'dragonite', 'gyarados', 'mega-gyarados', 'zacian', 'ceruledge', 'venusaur',
+  'urshifu', 'greninja', 'glaceon', 'mewtwoy', 'tyranitar',
+  'gyarados', 'mega-gyarados', 'venusaur',
   'miraidon', 'charizard', 'mega-charizard-x', 'mega-charizard-y', 'scizor',
   'absol', 'mewtwox',
 ]);
@@ -569,6 +667,8 @@ export function evaluateHeroMatchup(
     enemySlugs.has('clefable') && !enemyClefableMoves.includes('follow me');
 
   const enemyDivers = enemyTeam.filter((e) => HARD_DIVE_SLUGS.has(e.slug));
+  const enemyAssassins = enemyTeam.filter((e) => ASSASSIN_SLUGS.has(e.slug));
+  const enemyTargetLockers = enemyTeam.filter((e) => TARGET_LOCK_ANTI_ASSASSIN_SLUGS.has(e.slug));
   const enemyDashHeavy = enemyTeam.filter((e) => DASH_RELIANT_SLUGS.has(e.slug));
   const enemyImmobileBackline = enemyTeam.filter(
     (e) =>
@@ -596,8 +696,19 @@ export function evaluateHeroMatchup(
     );
   }
 
-  // 2. Lockdown tanks/supports hard-counter Dive & Hypercarries
-  if (ANTI_DIVE_LOCKDOWN_SLUGS.has(candidate.slug) && enemyDivers.length >= 1) {
+  // 2a. Target-Lock Anti-Assassin counters (Morpeko, Mimikyu, Rapidash, Mega Charizard X, Machamp, Pikachu, Slowbro, Umbreon)
+  let triggeredLockCounter = false;
+  if (TARGET_LOCK_ANTI_ASSASSIN_SLUGS.has(candidate.slug) && enemyAssassins.length >= 1) {
+    const pts = enemyAssassins.length >= 2 ? 3.2 : 2.6;
+    hardCounterBonus += pts;
+    hardCounterReasons.push(
+      `Hard Counter Lock-Target vs Assassin (${enemyAssassins.slice(0, 2).map((e) => e.displayName).join('/')})`
+    );
+    triggeredLockCounter = true;
+  }
+
+  // 2b. Lockdown tanks/utility supports hard-counter Dive & Hypercarries
+  if (!triggeredLockCounter && ANTI_DIVE_LOCKDOWN_SLUGS.has(candidate.slug) && enemyDivers.length >= 1) {
     const pts = enemyDivers.length >= 2 ? 3.1 : 2.5;
     hardCounterBonus += pts;
     hardCounterReasons.push(
@@ -613,11 +724,12 @@ export function evaluateHeroMatchup(
     );
   }
 
-  // 4. Dive Assassins hard-counter Immobile Poke/Backline carries (when enemy doesn't hold Gravity Clefable)
+  // 4. Dive Assassins hard-counter Immobile Poke/Backline carries (when enemy lacks Gravity Clefable & target-lock counters)
   if (
     HARD_DIVE_SLUGS.has(candidate.slug) &&
     enemyImmobileBackline.length >= 1 &&
-    !enemyHasClefableGravity
+    !enemyHasClefableGravity &&
+    (!ASSASSIN_SLUGS.has(candidate.slug) || enemyTargetLockers.length === 0)
   ) {
     const pts = enemyImmobileBackline.length >= 2 ? 3.0 : 2.3;
     hardCounterBonus += pts;
@@ -632,9 +744,9 @@ export function evaluateHeroMatchup(
     hardCounterReasons.push(`Hard Counter Anti-Shield vs ${enemyShieldHeavy.slice(0, 2).map((e) => e.displayName).join('/')}`);
   }
 
-  // 6. Disengage / Peel frontliners counter heavy Melee Brawl
+  // 6. Disengage / Peel frontliners & Utility Stun (Suicune / Psyduck) counter heavy Melee Brawl
   if (
-    ['wigglytuff', 'mr-mime', 'snorlax', 'blastoise', 'suicune'].includes(candidate.slug) &&
+    ['wigglytuff', 'mr-mime', 'snorlax', 'blastoise', 'suicune', 'psyduck'].includes(candidate.slug) &&
     enemyBruisers.length >= 2
   ) {
     hardCounterBonus += 2.4;
@@ -663,7 +775,23 @@ export function evaluateHeroMatchup(
     antiSynergyReasons.push('Anti-Synergy: ter-counter Clefable Gravity');
   }
 
-  // 3. 3rd Late-game EXP-hungry scaler anti-synergy
+  // 3. Assassin into Enemy Target-Lock (Morpeko, Mimikyu, Rapidash, Mega Charizard X, Machamp, Pikachu, Slowbro, Umbreon)
+  if (ASSASSIN_SLUGS.has(candidate.slug) && enemyTargetLockers.length >= 1) {
+    const lockNames = enemyTargetLockers
+      .slice(0, 2)
+      .map((e) => e.displayName)
+      .join('/');
+    if (enemyTargetLockers.length >= 2) {
+      blocked = true;
+      antiSynergyPenalty += 5.5;
+      antiSynergyReasons.push(`Anti-Synergy: Assassin sangat sulit vs lock-target (${lockNames})`);
+    } else {
+      antiSynergyPenalty += 3.2;
+      antiSynergyReasons.push(`Sulit sebagai Assassin vs lock-target (${lockNames})`);
+    }
+  }
+
+  // 4. 3rd Late-game EXP-hungry scaler anti-synergy
   if (allyLateScalers >= 2 && candidate.traits.includes('Late-game scaling')) {
     blocked = true;
     antiSynergyPenalty += 5.5;

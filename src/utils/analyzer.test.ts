@@ -673,4 +673,117 @@ describe('analyzer & draft helper', () => {
     expect(comp6.routes['Upper Route'].map((p) => p.slug).sort()).toEqual(['blissey', 'zacian']);
     expect(comp6.routes['Lower Route'].map((p) => p.slug).sort()).toEqual(['pikachu', 'umbreon']);
   });
+
+  it('encodes competitive UNITE comp knowledge: Lock-Burst, Upper Pressure, Tsareena Bot Frontline, Early 3-Lane Flex, Last Pick Balance, RIP shredders, Target-Lock anti-assassin, and Suicune Utility Stun', () => {
+    // 1. Combo Lock + Burst (Mamoswine / Machamp + Espeon)
+    const mamoEspeon = evaluatePairSynergy(POKEMON_BY_SLUG.mamoswine, POKEMON_BY_SLUG.espeon);
+    const machampEspeon = evaluatePairSynergy(POKEMON_BY_SLUG.machamp, POKEMON_BY_SLUG.espeon);
+    expect(mamoEspeon?.score).toBeGreaterThanOrEqual(2.4);
+    expect(machampEspeon?.score).toBeGreaterThanOrEqual(2.4);
+    expect(mamoEspeon?.reason).toContain('Lock-Burst');
+    expect(machampEspeon?.reason).toContain('Lock-Burst');
+
+    // 2. Combo Upper Lane Pressure (Zacian / Moltres + Hoopa / Eldegoss / Psyduck)
+    for (const carry of ['zacian', 'moltres']) {
+      for (const supp of ['hoopa', 'eldegoss', 'psyduck']) {
+        const syn = evaluatePairSynergy(POKEMON_BY_SLUG[carry], POKEMON_BY_SLUG[supp]);
+        expect(syn?.score).toBeGreaterThanOrEqual(2.3);
+        expect(syn?.reason).toContain('Upper Lane Pressure');
+      }
+    }
+
+    // 3. Frontline Tsareena Bottom + Early Attacker (synergy + route assignment without Defender)
+    const tsarPika = evaluatePairSynergy(POKEMON_BY_SLUG.tsareena, POKEMON_BY_SLUG.pikachu);
+    expect(tsarPika?.score).toBeGreaterThanOrEqual(2.0);
+    expect(tsarPika?.reason).toContain('Frontline Bot');
+
+    const botFrontComp = analyzeTeam(['hoopa', 'moltres', 'leafeon', 'tsareena', 'pikachu']);
+    expect(botFrontComp.routes.Jungle.map((p) => p.slug)).toEqual(['leafeon']);
+    expect(botFrontComp.routes['Upper Route'].map((p) => p.slug).sort()).toEqual(['hoopa', 'moltres']);
+    expect(botFrontComp.routes['Lower Route'].map((p) => p.slug).sort()).toEqual(['pikachu', 'tsareena']);
+
+    // 4. Early Pick rewards Meta + 3-Lane Flex (Zacian / Moltres / Blaziken get 'flex-3lane' tag)
+    const flexTierList = {
+      'S+': ['zacian'],
+      S: ['moltres', 'blaziken', 'umbreon', 'pikachu'],
+      'A+': ['espeon', 'suicune', 'hoopa', 'tsareena', 'ceruledge'],
+      A: ['machamp', 'mamoswine'],
+      B: [],
+      C: [],
+    };
+    const earlyRecs = getDraftHelperRecommendations([], [], new Set(), 'All', 'All', 6, {
+      tierList: flexTierList,
+    });
+    expect(earlyRecs.some((r) => r.pokemon.slug === 'zacian' && r.tags.includes('flex-3lane'))).toBe(true);
+    expect(earlyRecs.some((r) => r.pokemon.slug === 'moltres' && r.tags.includes('flex-3lane'))).toBe(true);
+
+    // 5. Last Pick prioritizes Balance & Safe from Enemy Counters (blocks Assassin into Target-Lock at Pick 5)
+    const phaseLast = getDraftPickPhaseInfo(analyzeTeam(['hoopa', 'zacian', 'pikachu', 'tsareena']));
+    expect(phaseLast.phase).toBe('last');
+    expect(phaseLast.phaseLabel).toContain('Balance');
+
+    const lastPickVsLock = getDraftHelperRecommendations(
+      ['hoopa', 'zacian', 'pikachu', 'tsareena'],
+      ['umbreon', 'machamp', 'espeon', 'eldegoss'],
+      new Set(['hoopa', 'zacian', 'pikachu', 'tsareena', 'umbreon', 'machamp', 'espeon', 'eldegoss']),
+      'All',
+      'All',
+      8,
+      {
+        tierList: {
+          'S+': ['zoroark'],
+          S: ['mimikyu', 'blaziken', 'ceruledge', 'moltres'],
+          'A+': ['suicune', 'mamoswine', 'slowbro'],
+          A: [],
+          B: [],
+          C: [],
+        },
+      }
+    );
+    // Zoroark (Assassin) is blocked at Last Pick into Umbreon + Machamp lock-target even if S+!
+    expect(lastPickVsLock.some((r) => r.pokemon.slug === 'zoroark')).toBe(false);
+
+    // 6. Objective RIP heroes: Zacian, Blaziken, Dragonite, Ceruledge trigger RIP win condition
+    const ripComp = analyzeTeam(['ceruledge', 'zacian', 'umbreon', 'eldegoss', 'espeon']);
+    const ripWins = computeWinConditions(ripComp);
+    expect(ripWins.some((w) => w.key === 'rip-objective')).toBe(true);
+
+    // 7. Assassins vs Target-Lock (Morpeko, Mimikyu, Rapidash, Mega Charizard X, Machamp, Pikachu)
+    for (const locker of ['morpeko', 'mimikyu', 'rapidash', 'mega-charizard-x', 'machamp', 'pikachu']) {
+      const counterEval = evaluateHeroMatchup(
+        POKEMON_BY_SLUG[locker],
+        [POKEMON_BY_SLUG.zoroark],
+        []
+      );
+      expect(counterEval.hardCounterBonus, `${locker} should counter zoroark`).toBeGreaterThanOrEqual(2.5);
+
+      const assassinVsOne = evaluateHeroMatchup(
+        POKEMON_BY_SLUG.zoroark,
+        [POKEMON_BY_SLUG[locker]],
+        []
+      );
+      expect(assassinVsOne.antiSynergyPenalty, `zoroark penalized vs ${locker}`).toBeGreaterThanOrEqual(3.0);
+    }
+    const assassinVsTwo = evaluateHeroMatchup(
+      POKEMON_BY_SLUG.absol,
+      [POKEMON_BY_SLUG.pikachu, POKEMON_BY_SLUG.mimikyu],
+      []
+    );
+    expect(assassinVsTwo.blocked).toBe(true);
+
+    // 8. Suicune treated as Utility Stun (like Psyduck) despite All-Rounder tag
+    expect(POKEMON_BY_SLUG.suicune.strongTraits).toContain('Hindrance');
+    expect(POKEMON_BY_SLUG.suicune.stats.cc).toBeGreaterThanOrEqual(90);
+
+    const suicunePhase = getDraftPickPhaseInfo(analyzeTeam(['suicune']));
+    expect(suicunePhase.upperSupportFilled).toBe(true);
+    expect(suicunePhase.openSlots).not.toContain('Upper Support');
+    expect(suicunePhase.openSlots).toContain('Lane Carry');
+
+    const suicuneComp = analyzeTeam(['suicune', 'umbreon', 'zacian', 'mewtwoy', 'mimikyu']);
+    expect(suicuneComp.weaknesses.some((w) => w.title.includes('Tanpa Supporter'))).toBe(false);
+    expect(suicuneComp.routes.Jungle.map((p) => p.slug)).toEqual(['mimikyu']);
+    expect(suicuneComp.routes['Upper Route'].map((p) => p.slug).sort()).toEqual(['suicune', 'zacian']);
+    expect(suicuneComp.routes['Lower Route'].map((p) => p.slug).sort()).toEqual(['mewtwoy', 'umbreon']);
+  });
 });

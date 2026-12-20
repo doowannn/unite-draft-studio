@@ -1,16 +1,20 @@
 import { ALL_TRAITS, POKEMON_BY_SLUG, POKEMON_LIST } from '../data/pokemonCatalog';
 import {
   applyPokemonOverride,
+  ASSASSIN_SLUGS,
   BLIND_SAFE_SLUGS,
   COUNTER_PRONE_CARRY_SLUGS,
   detectTeamSynergies,
+  ELITE_OBJECTIVE_RIP_SLUGS,
   evaluateHeroMatchup,
   evaluatePairSynergy,
+  FRONTLINE_LANE_BRUISER_SLUGS,
   getEffectiveArchetypes,
   HARD_DIVE_SLUGS,
   OBJECTIVE_RIP_SLUGS,
   PEEL_PROTECTOR_SLUGS,
   resolveEffectivePokemon,
+  UTILITY_SUPPORT_FLEX_SLUGS,
   type SynergyMatch,
 } from '../data/synergies';
 import type { PickSetup } from '../types/draft';
@@ -114,6 +118,7 @@ export interface HelperRecommendation {
     | 'tier-meta'
     | 'synergy'
     | 'blind-safe'
+    | 'flex-3lane'
     | 'slot-fill'
   )[];
   customTier?: TierRank;
@@ -201,6 +206,7 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
     else if (DEDICATED_JUNGLER_SLUGS.has(p.slug)) s += 58;
     else if (JUNGLE_FLEX_ATTACKER_SLUGS.has(p.slug)) s += 46;
     else if (JUNGLE_FLEX_ALLROUNDER_SLUGS.has(p.slug)) s += 38;
+    else if (UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)) s -= 40;
     else if (p.role === 'Attacker' || p.role === 'All-Rounder') s += 12;
     else if (p.role === 'Defender' || p.role === 'Supporter') s -= 45;
 
@@ -214,8 +220,10 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
   const jungler = remaining.shift();
   if (jungler) result.Jungle.push(jungler);
 
-  const tanksAndSupps = remaining.filter((p) => p.role === 'Defender' || p.role === 'Supporter');
-  const carries = remaining.filter((p) => p.role !== 'Defender' && p.role !== 'Supporter');
+  const isSupportOrTankSlot = (p: PokemonData) =>
+    p.role === 'Defender' || p.role === 'Supporter' || UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug);
+  const tanksAndSupps = remaining.filter(isSupportOrTankSlot);
+  const carries = remaining.filter((p) => !isSupportOrTankSlot(p));
 
   const placeIntoLane = (p: PokemonData, preferredLane?: 'Upper Route' | 'Lower Route') => {
     const prefersTop = p.routes.includes('Upper Route') && !p.routes.includes('Lower Route');
@@ -235,34 +243,36 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
     }
   };
 
-  // Prioritize explicit single-lane overrides/routes first, then Supporter -> Upper Route & Defender -> Lower Route
+  // Prioritize explicit single-lane overrides/routes first, then Supporter / Utility Flex (Suicune) -> Upper Route & Defender -> Lower Route
   const orderedSupportFrontline = [...tanksAndSupps].sort((a, b) => {
     const aSingle = a.routes.includes('Upper Route') !== a.routes.includes('Lower Route') ? 0 : 1;
     const bSingle = b.routes.includes('Upper Route') !== b.routes.includes('Lower Route') ? 0 : 1;
     if (aSingle !== bSingle) return aSingle - bSingle;
-    if (a.role === b.role) return 0;
-    return a.role === 'Supporter' ? -1 : 1;
+    const aIsSuppLike = a.role === 'Supporter' || UTILITY_SUPPORT_FLEX_SLUGS.has(a.slug);
+    const bIsSuppLike = b.role === 'Supporter' || UTILITY_SUPPORT_FLEX_SLUGS.has(b.slug);
+    if (aIsSuppLike === bIsSuppLike) {
+      if (a.role === b.role) return 0;
+      return a.role === 'Supporter' ? -1 : 1;
+    }
+    return aIsSuppLike ? -1 : 1;
   });
 
   for (const p of orderedSupportFrontline) {
     const onlyTop = p.routes.includes('Upper Route') && !p.routes.includes('Lower Route');
     const onlyBot = p.routes.includes('Lower Route') && !p.routes.includes('Upper Route');
+    const isSuppLike = p.role === 'Supporter' || UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug);
     const preferred: 'Upper Route' | 'Lower Route' = onlyTop
       ? 'Upper Route'
       : onlyBot
       ? 'Lower Route'
-      : p.role === 'Supporter'
+      : isSuppLike
       ? 'Upper Route'
       : 'Lower Route';
     const fallback: 'Upper Route' | 'Lower Route' =
       preferred === 'Upper Route' ? 'Lower Route' : 'Upper Route';
 
-    const prefHasTankOrSupp = result[preferred].some(
-      (x) => x.role === 'Defender' || x.role === 'Supporter'
-    );
-    const fallHasTankOrSupp = result[fallback].some(
-      (x) => x.role === 'Defender' || x.role === 'Supporter'
-    );
+    const prefHasTankOrSupp = result[preferred].some(isSupportOrTankSlot);
+    const fallHasTankOrSupp = result[fallback].some(isSupportOrTankSlot);
 
     if (!prefHasTankOrSupp && result[preferred].length < 2) {
       result[preferred].push(p);
@@ -270,6 +280,29 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
       result[fallback].push(p);
     } else {
       placeIntoLane(p, preferred);
+    }
+  }
+
+  // Frontline Bruiser Bottom Anchor (e.g. Tsareena + Early Attacker when team runs 1 Support & 0 Defender):
+  // Keep Lower Route anchored with a Frontline Bruiser so Upper Support pairs with the Top carry cleanly.
+  if (result['Lower Route'].length === 0 && result['Upper Route'].length === 1) {
+    const hasLaneAttacker = carries.some((c) => c.role === 'Attacker');
+    const botFrontCandidates = carries.filter(
+      (c) =>
+        FRONTLINE_LANE_BRUISER_SLUGS.has(c.slug) &&
+        !(c.routes.includes('Upper Route') && !c.routes.includes('Lower Route'))
+    );
+    if (hasLaneAttacker && botFrontCandidates.length > 0) {
+      botFrontCandidates.sort((a, b) => {
+        // Tsareena is the premier Bottom Frontline bruiser; otherwise prefer bruisers without Upper Early Pressure lock
+        const rank = (x: PokemonData) =>
+          (x.slug === 'tsareena' ? 10 : 0) + (x.traits.includes('Early-game pressure') ? -2 : 2);
+        return rank(b) - rank(a);
+      });
+      const botAnchor = botFrontCandidates[0];
+      result['Lower Route'].push(botAnchor);
+      const idx = carries.findIndex((c) => c.slug === botAnchor.slug);
+      if (idx >= 0) carries.splice(idx, 1);
     }
   }
 
@@ -480,13 +513,16 @@ export function analyzeTeam(
       });
       missingElements.push('Burst damage');
     }
-    if (recovery === 0 && roleCounts.Supporter === 0 && roleCounts.Defender < 2) {
+    const utilitySupportFlexCount = pokemon.filter((p) => UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)).length;
+    const effectiveSupportCount = roleCounts.Supporter + utilitySupportFlexCount;
+
+    if (recovery === 0 && effectiveSupportCount === 0 && roleCounts.Defender < 2) {
       weaknesses.push({
         title: 'Tanpa Supporter / Sustain Tim',
         explanation:
           'Dalam war berkepanjangan atau duel poke sebelum Rayquaza, HP tim cepat terkikis tanpa heal/shield maupun Exp. Share.',
         suggestion:
-          'Sertakan Supporter (Eldegoss, Blissey, Clefable, atau Hoopa) untuk menjaga tempo level dan sustain teamfight.',
+          'Sertakan Supporter (Eldegoss, Blissey, Clefable, Hoopa, Psyduck) atau Utility Stun seperti Suicune untuk menjaga tempo dan kontrol teamfight.',
       });
       missingElements.push('Recovery / Ally protection');
     }
@@ -644,10 +680,14 @@ export function analyzeTeam(
       (pokemon.length >= 4 && carryCount < 2 ? 14 : 0) +
       (pokemon.length >= 4 && roleCounts.Attacker + roleCounts.Speedster >= 4 ? 10 : 0);
 
+    const utilitySupportFlexCount = pokemon.filter((p) => UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)).length;
+    const effectiveSupportCount = roleCounts.Supporter + utilitySupportFlexCount;
     const supportUtilityPts =
-      roleCounts.Supporter === 1
+      effectiveSupportCount === 1
         ? 6
-        : roleCounts.Defender === 2 && roleCounts.Supporter === 0
+        : roleCounts.Supporter === 1 && utilitySupportFlexCount >= 1
+        ? 5
+        : roleCounts.Defender === 2 && effectiveSupportCount === 0
         ? 5
         : roleCounts.Supporter >= 2
         ? 2
@@ -723,10 +763,12 @@ export function analyzeMatchupAgainst(enemy: TeamAnalysis): MatchupInsight[] {
   const traitMap = Object.fromEntries(enemy.traits.map((t) => [t.key, t.count]));
 
   const diveThreat = (enemy.roleCounts.Speedster || 0) + (traitMap['Mobility'] || 0);
-  if (diveThreat >= 3 || (enemy.roleCounts.Speedster >= 1 && enemy.meleeCount >= 3)) {
+  const enemyHasAssassins = enemy.pokemon.some((p) => ASSASSIN_SLUGS.has(p.slug));
+  if (diveThreat >= 3 || (enemy.roleCounts.Speedster >= 1 && enemy.meleeCount >= 3) || enemyHasAssassins) {
     insights.push({
-      title: 'Lawan Banyak Diver / Mobilitas Tinggi',
-      detail: 'Nilai Ally protection, CC (Hindrance), dan Frontline durability meningkat untuk menahan dive mereka.',
+      title: 'Lawan Banyak Diver / Assassin Mobilitas Tinggi',
+      detail:
+        'Nilai lock-target (Pikachu, Machamp, Mimikyu, Morpeko, Rapidash, Mega Charizard X, Slowbro, Umbreon) & Ally protection meningkat tajam untuk menghentikan diver mereka.',
       recommendedTraits: ['Ally protection', 'Hindrance', 'Frontline durability'],
       severity: 'warning',
     });
@@ -821,6 +863,7 @@ export function computeWinConditions(
   ).length;
   const protectorCount = team.pokemon.filter((p) => PEEL_PROTECTOR_SLUGS.has(p.slug)).length;
   const ripHeroes = team.pokemon.filter((p) => OBJECTIVE_RIP_SLUGS.has(p.slug));
+  const eliteRipHeroes = team.pokemon.filter((p) => ELITE_OBJECTIVE_RIP_SLUGS.has(p.slug));
   const secureHeroes = team.pokemon.filter((p) => p.traits.includes('Objective Secure'));
 
   const hasEnemy = Boolean(enemy && enemy.pokemon.length >= 2);
@@ -912,16 +955,25 @@ export function computeWinConditions(
     });
   }
 
-  // 5. RIP / Burn Objektif Cepat
-  if (ripHeroes.length >= 2 || (ripHeroes.length >= 1 && team.stats.objectives >= 78 && team.stats.attack >= 74)) {
+  // 5. RIP / Burn Objektif Cepat (Zacian, Blaziken, Dragonite, Ceruledge, ADC Shredders)
+  if (
+    ripHeroes.length >= 2 ||
+    (eliteRipHeroes.length >= 1 && team.stats.objectives >= 70) ||
+    (ripHeroes.length >= 1 && team.stats.objectives >= 78 && team.stats.attack >= 74)
+  ) {
     const edge = hasEnemy && enemySecure === 0;
-    const ripNames = ripHeroes
+    const prioritizedRip = [
+      ...eliteRipHeroes,
+      ...ripHeroes.filter((p) => !ELITE_OBJECTIVE_RIP_SLUGS.has(p.slug)),
+    ];
+    const ripNames = prioritizedRip
       .slice(0, 2)
       .map((p) => p.displayName)
       .join('/');
     const score =
       ripHeroes.length * 1.7 +
-      (team.stats.objectives >= 80 ? 1.0 : 0) +
+      eliteRipHeroes.length * 1.15 +
+      (team.stats.objectives >= 76 ? 0.9 : 0) +
       (edge ? 2.4 : 0);
     candidates.push({
       score,
@@ -1034,10 +1086,14 @@ export function getMatchupItemAudit(
     });
   }
 
-  if (ally.roleCounts.Supporter >= 1 || ally.roleCounts.Defender >= 1) {
+  if (
+    ally.roleCounts.Supporter >= 1 ||
+    ally.roleCounts.Defender >= 1 ||
+    ally.pokemon.some((p) => UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug))
+  ) {
     items.push({
       item: 'Exp. Share',
-      reason: 'Pastikan Upper Support / Defender membawa Exp. Share untuk akselerasi level carry.',
+      reason: 'Pastikan Upper Support / Utility (Suicune/Psyduck) / Defender membawa Exp. Share untuk akselerasi level carry.',
       severity: 'recommended',
     });
   }
@@ -1071,24 +1127,30 @@ export function getDraftPickPhaseInfo(allyAnalysis: TeamAnalysis): DraftPickPhas
   const phase: DraftPickPhaseInfo['phase'] = count <= 1 ? 'early' : count <= 3 ? 'mid' : 'last';
   const phaseLabel =
     phase === 'early'
-      ? 'Pick 1–2 · Blind Safe'
+      ? 'Pick 1–2 · Meta & Flex 3 Lane'
       : phase === 'mid'
       ? 'Pick 3–4 · Sinergi Core'
-      : 'Pick 5 · Counter & Tutup Slot';
+      : 'Pick 5 · Balance & Aman Counter';
 
   const jungleFilled = allyAnalysis.pokemon.some(
     (p) =>
       p.role === 'Speedster' ||
       DEDICATED_JUNGLER_SLUGS.has(p.slug)
   );
+  const utilityFlexCount = allyAnalysis.pokemon.filter((p) =>
+    UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)
+  ).length;
   const upperSupportFilled =
-    allyAnalysis.roleCounts.Supporter >= 1 || allyAnalysis.roleCounts.Defender >= 2;
+    allyAnalysis.roleCounts.Supporter >= 1 ||
+    utilityFlexCount >= 1 ||
+    allyAnalysis.roleCounts.Defender >= 2;
   const frontlineFilled =
     (allyAnalysis.traits.find((t) => t.key === 'Frontline durability')?.count || 0) >= 1;
   const carryCount =
     allyAnalysis.roleCounts.Attacker +
     allyAnalysis.roleCounts.Speedster +
-    allyAnalysis.roleCounts['All-Rounder'];
+    allyAnalysis.roleCounts['All-Rounder'] -
+    utilityFlexCount;
 
   const openSlots: string[] = [];
   if (!jungleFilled) openSlots.push('Jungle');
@@ -1215,6 +1277,10 @@ export function getDraftHelperRecommendations(
     topMetaCount >= 6 && (!roleFilter || roleFilter === 'All') && (!routeFilter || routeFilter === 'All');
   const isGeneralRoleFilter = !roleFilter || roleFilter === 'All';
 
+  const allyUtilityFlexCount = allyAnalysis.pokemon.filter((p) =>
+    UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)
+  ).length;
+
   const baseCandidates = POKEMON_LIST.map((p) =>
     resolveEffectivePokemon(p, undefined, context?.pokemonOverrides)
   ).filter((p) => {
@@ -1224,7 +1290,13 @@ export function getDraftHelperRecommendations(
 
     // Smart role & slot caps when user is on 'All' role filter:
     if (isGeneralRoleFilter) {
-      if (allyAnalysis.roleCounts.Supporter >= 1 && p.role === 'Supporter') return false;
+      if (
+        (allyAnalysis.roleCounts.Supporter >= 1 ||
+          (allyUtilityFlexCount >= 1 && allyAnalysis.roleCounts.Defender >= 1)) &&
+        p.role === 'Supporter'
+      ) {
+        return false;
+      }
       if (allyAnalysis.roleCounts.Defender >= 2 && (p.role === 'Supporter' || p.role === 'Defender')) {
         return false;
       }
@@ -1236,11 +1308,15 @@ export function getDraftHelperRecommendations(
     return true;
   });
 
+  // Phase weights:
+  // - Pick 1-2: Meta + Flex 3 Lane + Blind Safe
+  // - Pick 3-4: Core Synergy + Slot Fill
+  // - Pick 5 (Last Pick): Balance & Close Gaps + Safe from Enemy Counters (Hard Counter is bonus, NOT mandatory)
   const synergyMult =
-    phaseInfo.phase === 'mid' ? 1.25 : phaseInfo.phase === 'last' ? 1.1 : 1.0;
+    phaseInfo.phase === 'mid' ? 1.25 : phaseInfo.phase === 'last' ? 1.2 : 1.0;
   const hardCounterMult =
-    phaseInfo.phase === 'last' ? 1.45 : phaseInfo.phase === 'mid' ? 1.15 : 1.0;
-  const slotFillMult = phaseInfo.phase === 'last' ? 1.5 : phaseInfo.phase === 'mid' ? 1.15 : 0.85;
+    phaseInfo.phase === 'last' ? 1.05 : phaseInfo.phase === 'mid' ? 1.15 : 1.0;
+  const slotFillMult = phaseInfo.phase === 'last' ? 1.75 : phaseInfo.phase === 'mid' ? 1.15 : 0.85;
 
   const evaluateCandidate = (p: PokemonData) => {
     let score = 0;
@@ -1255,8 +1331,9 @@ export function getDraftHelperRecommendations(
       context?.pokemonOverrides,
       context?.enemySetupsBySlug
     );
+    let effectiveBlocked = matchup.blocked;
 
-    // 0. Synergy with already-picked allies (Dive / Brawl / Lane 2v2 / Blissey / Comfey / Hoopa)
+    // 0. Synergy with already-picked allies (Lock-Burst / Upper Pressure / Frontline Bot / Dive / Brawl / Blissey / Hoopa)
     for (const ally of allyAnalysis.pokemon) {
       const syn = evaluatePairSynergy(
         ally,
@@ -1273,7 +1350,7 @@ export function getDraftHelperRecommendations(
       }
     }
 
-    // 0b. Aggressive Hero-vs-Hero Hard Counter & Anti-Synergy
+    // 0b. Hero-vs-Hero Counter & Anti-Synergy (on Last Pick, avoiding enemy counters weighs heavier than forcing a counter)
     if (matchup.hardCounterBonus > 0) {
       const weighted = matchup.hardCounterBonus * hardCounterMult;
       score += weighted;
@@ -1284,7 +1361,14 @@ export function getDraftHelperRecommendations(
       }
     }
     if (matchup.antiSynergyPenalty > 0) {
-      score -= matchup.antiSynergyPenalty;
+      const penaltyMult = phaseInfo.phase === 'last' ? 1.45 : 1.0;
+      score -= matchup.antiSynergyPenalty * penaltyMult;
+      if (phaseInfo.phase === 'last' && matchup.antiSynergyPenalty >= 3.0) {
+        effectiveBlocked = true;
+      }
+    } else if (phaseInfo.phase === 'last' && !matchup.blocked && enemyAnalysis.pokemon.length >= 3) {
+      score += 0.8;
+      reasons.push('Aman dari Counter Lawan +0.8');
     }
 
     // 1. Active team player pool (slot-aware!)
@@ -1303,8 +1387,13 @@ export function getDraftHelperRecommendations(
       tags.add('deny');
     }
 
-    // 3. Draft Phase Awareness (Pick 1-2 Blind Safe vs Counter-Prone Carry)
+    // 3. Draft Phase Awareness (Pick 1-2: Meta + Flex 3 Lane + Blind Safe; avoid counter-prone carries early)
     if (phaseInfo.phase === 'early') {
+      if (p.routes.length >= 3 && !COUNTER_PRONE_CARRY_SLUGS.has(p.slug)) {
+        score += 1.4;
+        reasons.push('Flex 3 Lane (Sulit Dibaca) +1.4');
+        tags.add('flex-3lane');
+      }
       if (BLIND_SAFE_SLUGS.has(p.slug)) {
         score += 1.3;
         reasons.push('Blind Pick Aman +1.3');
@@ -1316,6 +1405,7 @@ export function getDraftHelperRecommendations(
     }
 
     // 4. Flexible 5-Slot & Composition Gap Bonuses (No mandatory 2 Exp. Share)
+    const isUtilityFlexHero = UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug);
     const isPrimaryJungler =
       p.role === 'Speedster' ||
       (p.routes.length === 1 && p.routes[0] === 'Jungle') ||
@@ -1323,7 +1413,8 @@ export function getDraftHelperRecommendations(
     const carryCount =
       allyAnalysis.roleCounts.Attacker +
       allyAnalysis.roleCounts.Speedster +
-      allyAnalysis.roleCounts['All-Rounder'];
+      allyAnalysis.roleCounts['All-Rounder'] -
+      allyUtilityFlexCount;
 
     if (!phaseInfo.jungleFilled && isPrimaryJungler && allyAnalysis.pokemon.length >= 1) {
       const pts = 2.0 * slotFillMult;
@@ -1345,22 +1436,32 @@ export function getDraftHelperRecommendations(
       if (!slotHint) slotHint = 'Frontline';
     }
 
-    // Upper Support (mostly Exp. Share): gently boosted if still open, but NOT forced over frontline carries
-    if (!phaseInfo.upperSupportFilled && p.role === 'Supporter') {
+    // Upper Support / Utility Stun (Supporter or Suicune): gently boosted if still open, NOT forced over frontline carries
+    if (!phaseInfo.upperSupportFilled && (p.role === 'Supporter' || isUtilityFlexHero)) {
       const pts = 1.9 * (phaseInfo.phase === 'early' ? 1.1 : slotFillMult);
       score += pts;
-      reasons.push(`Isi Upper Support +${pts.toFixed(1)}`);
+      reasons.push(`${isUtilityFlexHero ? 'Isi Utility Stun (Flex Supp)' : 'Isi Upper Support'} +${pts.toFixed(1)}`);
       tags.add('comp-gap');
-      if (!slotHint) slotHint = 'Upper Supp';
+      if (!slotHint) slotHint = isUtilityFlexHero ? 'Utility CC' : 'Upper Supp';
     } else if (
       (phaseInfo.upperSupportFilled || phaseInfo.frontlineFilled) &&
       carryCount < 3 &&
+      !isUtilityFlexHero &&
       (p.role === 'Attacker' || p.role === 'Speedster' || p.role === 'All-Rounder')
     ) {
       const pts = 1.6 * slotFillMult;
       score += pts;
       reasons.push(`Lengkapi Lane Carry +${pts.toFixed(1)}`);
       tags.add('comp-gap');
+    }
+
+    if (
+      isGeneralRoleFilter &&
+      isUtilityFlexHero &&
+      allyAnalysis.roleCounts.Supporter >= 1 &&
+      allyAnalysis.roleCounts.Defender >= 1
+    ) {
+      score -= 2.2;
     }
 
     if (allyAnalysis.roleCounts.Attacker === 0 && p.role === 'Attacker' && allyAnalysis.pokemon.length >= 2) {
@@ -1423,22 +1524,35 @@ export function getDraftHelperRecommendations(
     }
 
     if (allyAnalysis.pokemon.length >= 2) {
+      const dmgBalancePts = phaseInfo.phase === 'last' ? 1.6 : 0.9;
       if (allyAnalysis.physicalCount === 0 && p.damageType === 'Physical') {
-        score += 0.9;
-        reasons.push('Tambah Physical damage');
+        score += dmgBalancePts;
+        reasons.push('Seimbangkan Physical damage');
+        tags.add('comp-gap');
       } else if (allyAnalysis.specialCount === 0 && p.damageType === 'Special') {
-        score += 0.9;
-        reasons.push('Tambah Special damage');
+        score += dmgBalancePts;
+        reasons.push('Seimbangkan Special damage');
+        tags.add('comp-gap');
+      }
+      if (phaseInfo.phase === 'last') {
+        if (allyAnalysis.rangedCount === 0 && p.range === 'Ranged') {
+          score += 1.8;
+          reasons.push('Seimbangkan jarak Ranged');
+          tags.add('comp-gap');
+        } else if (allyAnalysis.meleeCount === 0 && p.range === 'Melee') {
+          score += 1.8;
+          reasons.push('Seimbangkan jarak Melee');
+          tags.add('comp-gap');
+        }
       }
     }
 
-    // 6. Meta-Tier-Dominant Scoring (single source of truth from TIER_META; S+ boosted in Early Pick)
+    // 6. Meta-Tier-Dominant Scoring (single source of truth from TIER_META; S+/S boosted in Early Pick)
     const customTier = tierLookup.get(p.slug);
     if (customTier) {
-      const bonus =
-        customTier === 'S+' && phaseInfo.phase === 'early'
-          ? TIER_META['S+'].pickBonus + 1.2
-          : TIER_META[customTier].pickBonus;
+      const earlyMetaBoost =
+        phaseInfo.phase === 'early' ? (customTier === 'S+' ? 1.2 : customTier === 'S' ? 0.5 : 0) : 0;
+      const bonus = TIER_META[customTier].pickBonus + earlyMetaBoost;
       score += bonus;
       if (customTier === 'S+' || customTier === 'S' || customTier === 'A+') {
         reasons.push(`Tier List ${customTier} +${bonus.toFixed(1)}`);
@@ -1459,7 +1573,7 @@ export function getDraftHelperRecommendations(
         customTier,
         slotHint,
       },
-      blocked: matchup.blocked,
+      blocked: effectiveBlocked,
       customTier,
     };
   };

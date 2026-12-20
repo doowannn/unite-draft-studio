@@ -355,8 +355,15 @@ export function DraftBoard({
     const targetAnalysis = helperSide === 'left' ? leftAnalysis : rightAnalysis;
     const teamLabel = helperSide === 'left' ? leftTeamName : rightTeamName;
     const poolLabel = helperActiveTeamNotes ? `Pool ${helperActiveTeamNotes.name}` : 'Pool Meta';
-    if (targetAnalysis.pokemon.length === 0) {
-      return `Prioritaskan hero S+ / ${poolLabel} atau flex pick kuat untuk membuka draft ${teamLabel}.`;
+    if (targetAnalysis.pokemon.length <= 1) {
+      return `Prioritaskan hero Meta (S+/S) & fleksibel 3 lane (sulit dibaca lawan) atau ${poolLabel} untuk membuka draft ${teamLabel}.`;
+    }
+    if (targetAnalysis.pokemon.length >= 4) {
+      if (targetAnalysis.missingElements.length > 0) {
+        const topGaps = targetAnalysis.missingElements.slice(0, 2).join(' & ');
+        return `Last Pick ${teamLabel}: fokus balance & tutup kekurangan (${topGaps}) serta aman dari hard counter lawan.`;
+      }
+      return `Last Pick ${teamLabel}: komposisi sudah seimbang — pilih hero aman dari counter lawan yang memperkuat sinergi tim.`;
     }
     if (targetAnalysis.missingElements.length > 0) {
       const topGaps = targetAnalysis.missingElements.slice(0, 2).join(' & ');
@@ -1491,7 +1498,12 @@ export function DraftBoard({
                                 Slot {rec.slotHint}
                               </span>
                             )}
-                            {rec.tags.includes('blind-safe') && (
+                            {rec.tags.includes('flex-3lane') && (
+                              <span className="text-[9px] px-1 rounded bg-indigo-500/25 text-indigo-200 font-semibold">
+                                Flex 3 Lane
+                              </span>
+                            )}
+                            {rec.tags.includes('blind-safe') && !rec.tags.includes('flex-3lane') && (
                               <span className="text-[9px] px-1 rounded bg-sky-500/20 text-sky-300 font-semibold">
                                 Blind Safe
                               </span>
