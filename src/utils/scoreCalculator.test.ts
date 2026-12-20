@@ -62,4 +62,19 @@ describe('Rayquaza Map Score Calculator', () => {
     expect(m.right.totalScore).toBe(0);
     expect(m.left.goals['top-t1'].broken).toBe(false);
   });
+
+  it('requires 1 dunk @50 + 1 dunk @1 (not just 1 dunk @50) when trailing by exact 100 pts, and Regieleki always scores +20 even in Final Stretch', () => {
+    let m = createInitialScoreMatch('Singkong Keju', 'Tim Oren');
+    m = { ...m, isFinalStretch: true };
+    m = applyScoreEvent(m, { scoringTeam: 'right', targetGoalId: 'top-t1', aeosEnergy: 50 });
+    expect(m.right.totalScore).toBe(100);
+
+    const advice = getLeftTeamAdvice(m);
+    expect(advice.diff).toBe(-100);
+    expect(advice.detail).toContain('1 dunk @50 (2x) + 1 dunk @1 (2x)');
+
+    // Regieleki in Final Stretch still adds exactly +20 pts (not doubled to 40)
+    m = applyRegielekiPush(m, 'left');
+    expect(m.left.totalScore).toBe(20);
+  });
 });

@@ -238,32 +238,43 @@ export function DraftBoard({
     });
   }, [roleFilter, damageFilter, rangeFilter]);
 
-  const activeEnemyRival = useMemo(() => {
-    const enemyRid = helperSide === 'left' ? rightRivalId : leftRivalId;
-    return rivalTeams.find((t) => t.id === enemyRid) || null;
-  }, [helperSide, leftRivalId, rightRivalId, rivalTeams]);
+  const isHelperOnMySide = helperSide === myTeamSide;
+  const helperActiveTeamNotes = isHelperOnMySide ? myTeam : opponentTeam;
+  const helperEnemyTeamNotes = isHelperOnMySide ? opponentTeam : myTeam;
+
+  const unavailableInSetAndFearless = useMemo(
+    () => new Set([...takenInSet, ...fearlessLocked]),
+    [takenInSet, fearlessLocked]
+  );
 
   const helperRecs = useMemo(() => {
-    const unavailable = new Set([...takenInSet, ...fearlessLocked]);
     const ally = helperSide === 'left' ? activeSet.leftPicks : activeSet.rightPicks;
     const enemy = helperSide === 'left' ? activeSet.rightPicks : activeSet.leftPicks;
-    return getDraftHelperRecommendations(ally, enemy, unavailable, roleFilter, helperRoute, 6, {
-      myTeam,
-      enemyRival: activeEnemyRival,
-      ourSide: helperSide,
-      tierList,
-      pokemonOverrides,
-      allySetupsBySlug: helperSide === 'left' ? leftSetupsBySlug : rightSetupsBySlug,
-    });
+    return getDraftHelperRecommendations(
+      ally,
+      enemy,
+      unavailableInSetAndFearless,
+      roleFilter,
+      helperRoute,
+      6,
+      {
+        myTeam: helperActiveTeamNotes,
+        enemyRival: helperEnemyTeamNotes,
+        ourSide: helperSide,
+        tierList,
+        pokemonOverrides,
+        allySetupsBySlug: helperSide === 'left' ? leftSetupsBySlug : rightSetupsBySlug,
+        enemySetupsBySlug: helperSide === 'left' ? rightSetupsBySlug : leftSetupsBySlug,
+      }
+    );
   }, [
-    takenInSet,
-    fearlessLocked,
+    unavailableInSetAndFearless,
     helperSide,
     activeSet,
     roleFilter,
     helperRoute,
-    myTeam,
-    activeEnemyRival,
+    helperActiveTeamNotes,
+    helperEnemyTeamNotes,
     tierList,
     pokemonOverrides,
     leftSetupsBySlug,
@@ -278,26 +289,33 @@ export function DraftBoard({
   const pickAdviceText = useMemo(() => {
     const targetAnalysis = helperSide === 'left' ? leftAnalysis : rightAnalysis;
     const teamLabel = helperSide === 'left' ? leftTeamName : rightTeamName;
+    const poolLabel = helperActiveTeamNotes ? `Pool ${helperActiveTeamNotes.name}` : 'Pool Meta';
     if (targetAnalysis.pokemon.length === 0) {
-      return `Prioritaskan hero S+ / Pool ${myTeam.name} atau flex pick kuat untuk membuka draft ${teamLabel}.`;
+      return `Prioritaskan hero S+ / ${poolLabel} atau flex pick kuat untuk membuka draft ${teamLabel}.`;
     }
     if (targetAnalysis.missingElements.length > 0) {
       const topGaps = targetAnalysis.missingElements.slice(0, 2).join(' & ');
-      return `Fokus tutup kekurangan ${teamLabel}: ${topGaps} — sambil manfaatkan sinergi kombo & Pool ${myTeam.name}.`;
+      return `Fokus tutup kekurangan ${teamLabel}: ${topGaps} — sambil manfaatkan sinergi kombo & ${poolLabel}.`;
     }
-    return `Komposisi ${teamLabel} sudah seimbang — prioritaskan sinergi kombo aktif, counter lawan, & Pool ${myTeam.name}.`;
-  }, [helperSide, leftAnalysis, rightAnalysis, leftTeamName, rightTeamName, myTeam.name]);
+    return `Komposisi ${teamLabel} sudah seimbang — prioritaskan sinergi kombo aktif, counter lawan, & ${poolLabel}.`;
+  }, [helperSide, leftAnalysis, rightAnalysis, leftTeamName, rightTeamName, helperActiveTeamNotes]);
 
   const banStrategy = useMemo(
-    () => getBanStrategyGuidance(helperSide, tierList, takenInSet, remainingOurBans),
-    [helperSide, tierList, takenInSet, remainingOurBans]
+    () =>
+      getBanStrategyGuidance(
+        helperSide,
+        tierList,
+        unavailableInSetAndFearless,
+        remainingOurBans
+      ),
+    [helperSide, tierList, unavailableInSetAndFearless, remainingOurBans]
   );
 
   const banHelperRecs = useMemo(() => {
     return getBanHelperRecommendations(
-      activeEnemyRival,
+      helperEnemyTeamNotes,
       helperSide,
-      takenInSet,
+      unavailableInSetAndFearless,
       6,
       tierList,
       remainingOurBans,
@@ -305,9 +323,9 @@ export function DraftBoard({
       pokemonOverrides
     );
   }, [
-    activeEnemyRival,
+    helperEnemyTeamNotes,
     helperSide,
-    takenInSet,
+    unavailableInSetAndFearless,
     tierList,
     remainingOurBans,
     helperRoute,
@@ -352,7 +370,7 @@ export function DraftBoard({
           const p = POKEMON_BY_SLUG[slug];
           const ov = pokemonOverrides[slug];
           const setupKey = `${target.side}-${target.index}`;
-          if (p && !copy.setups[setupKey]) {
+          if (p) {
             copy.setups[setupKey] = {
               move1: ov?.defaultMove1 || p.moves.slot1[0] || '',
               move2: ov?.defaultMove2 || p.moves.slot2[0] || '',

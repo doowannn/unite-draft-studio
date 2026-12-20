@@ -625,7 +625,7 @@ export function analyzeMatchupAgainst(enemy: TeamAnalysis): MatchupInsight[] {
     insights.push({
       title: 'Lawan Fokus Scaling Late-Game',
       detail: 'Tekan early game (invade / snowball T1 sebelum menit 5:00) dan amankan Objective Secure.',
-      recommendedTraits: ['Objective Secure', 'Mobility', 'Burst damage'],
+      recommendedTraits: ['Early-game pressure', 'Objective Secure', 'Mobility', 'Burst damage'],
       severity: 'info',
     });
   }
@@ -649,6 +649,7 @@ export interface DraftHelperContext {
   tierList?: CustomTierList | null;
   pokemonOverrides?: PokemonOverridesMap | null;
   allySetupsBySlug?: Record<string, PickSetup | undefined>;
+  enemySetupsBySlug?: Record<string, PickSetup | undefined>;
 }
 
 function buildTierLookup(tierList?: CustomTierList | null): Map<string, TierRank> {
@@ -682,6 +683,7 @@ export function getDraftHelperRecommendations(
   });
   const enemyAnalysis = analyzeTeam(enemySlugs, {
     overrides: context?.pokemonOverrides,
+    setupsBySlug: context?.enemySetupsBySlug,
     tierList: context?.tierList,
   });
   const enemyInsights = analyzeMatchupAgainst(enemyAnalysis);
@@ -832,8 +834,9 @@ export function getDraftHelperRecommendations(
     // Prevent role over-stacking in general recommendations
     if (!roleFilter || roleFilter === 'All') {
       if (allyAnalysis.roleCounts.Defender >= 2 && p.role === 'Defender') score -= 5.5;
-      if (allyAnalysis.roleCounts.Speedster >= 2 && p.role === 'Speedster') score -= 5.0;
-      if (allyAnalysis.roleCounts.Attacker >= 2 && p.role === 'Attacker') score -= 3.5;
+      if (allyAnalysis.roleCounts.Speedster >= 2 && p.role === 'Speedster') score -= 6.0;
+      if (allyAnalysis.roleCounts.Attacker >= 3 && p.role === 'Attacker') score -= 7.5;
+      else if (allyAnalysis.roleCounts.Attacker >= 2 && p.role === 'Attacker') score -= 4.5;
       if (allyAnalysis.roleCounts['All-Rounder'] >= 3 && p.role === 'All-Rounder') score -= 4.0;
     }
 
@@ -854,8 +857,14 @@ export function getDraftHelperRecommendations(
         tags.add('comp-gap');
       }
       if (missing.includes('Objective') && p.traits.includes('Objective Secure')) {
-        score += 1.1;
-        reasons.push('Perkuat Objective Secure +1.1');
+        const isStrongSec = p.strongTraits.includes('Objective Secure');
+        const secBonus = isStrongSec ? 1.6 : 1.1;
+        score += secBonus;
+        reasons.push(
+          isStrongSec
+            ? `Strong Objective Secure +${secBonus.toFixed(1)}`
+            : `Perkuat Objective Secure +${secBonus.toFixed(1)}`
+        );
         tags.add('comp-gap');
       }
       if (missing.includes('Burst') && p.traits.includes('Burst damage')) {

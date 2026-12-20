@@ -74,7 +74,7 @@ export function ScoreCalculatorPage({
 
   const handleRegieleki = (team: 'left' | 'right') => {
     onChangeMatch(applyRegielekiPush(match, team));
-    onNotify(`Regieleki +${match.isFinalStretch ? 40 : 20} pts untuk ${match[team].name}.`);
+    onNotify(`Regieleki +20 pts untuk ${match[team].name}.`);
   };
 
   const handleToggleFinalStretch = () => {

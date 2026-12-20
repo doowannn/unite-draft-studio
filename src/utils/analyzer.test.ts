@@ -383,4 +383,30 @@ describe('analyzer & draft helper', () => {
       expect(comp.weaknesses.some((w) => w.title.includes('Frontline'))).toBe(false);
     }
   });
+
+  it('recommends Early-game pressure against late-game enemy comp and excludes fearless-locked S+ heroes from ban helper', () => {
+    const lateEnemy = analyzeTeam(['tyranitar', 'dragapult', 'gardevoir', 'cinderace', 'blastoise']);
+    const insights = analyzeMatchupAgainst(lateEnemy);
+    expect(
+      insights.some((ins) => ins.recommendedTraits.includes('Early-game pressure'))
+    ).toBe(true);
+
+    const tierList = {
+      'S+': ['zacian', 'miraidon', 'hoopa'],
+      S: ['umbreon'],
+      'A+': [],
+      A: [],
+      B: [],
+      C: [],
+    };
+    const fearlessLocked = new Set(['zacian', 'miraidon']);
+    const strat = getBanStrategyGuidance('right', tierList, fearlessLocked, 3);
+    expect(strat.openSPlusSlugs).toEqual(['hoopa']);
+
+    const bans = getBanHelperRecommendations(null, 'right', fearlessLocked, 5, tierList, 3);
+    expect(bans.some((b) => b.pokemon.slug === 'zacian' || b.pokemon.slug === 'miraidon')).toBe(
+      false
+    );
+    expect(bans[0].pokemon.slug).toBe('hoopa');
+  });
 });
