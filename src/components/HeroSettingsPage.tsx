@@ -127,6 +127,10 @@ export function HeroSettingsPage({
     const next = exists
       ? effectiveTraits.filter((t) => t !== trait)
       : [...effectiveTraits, trait];
+    if (next.length === 0) {
+      onNotify('Minimal 1 trait harus aktif.');
+      return;
+    }
     updateHeroOverride({ traits: next });
   };
 
@@ -189,7 +193,10 @@ export function HeroSettingsPage({
 
         {/* Mobile Horizontal Hero Chip Strip (lg:hidden) */}
         <div className="flex lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-          {filteredList.map((p) => {
+          {filteredList.length === 0 ? (
+            <span className="text-xs text-slate-500 py-1">Tidak ada hero yang cocok.</span>
+          ) : (
+            filteredList.map((p) => {
             const active = selectedPokemon.slug === p.slug;
             const hasOv = Boolean(overrides[p.slug]);
             return (
@@ -210,11 +217,17 @@ export function HeroSettingsPage({
                 {hasOv && <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />}
               </button>
             );
-          })}
+          })
+          )}
         </div>
 
         {/* Desktop Vertical Hero List (hidden lg:block) */}
         <div className="hidden lg:block space-y-1 max-h-[540px] overflow-y-auto pr-1">
+          {filteredList.length === 0 && (
+            <p className="text-xs text-slate-500 text-center py-6">
+              Tidak ada hero yang cocok dengan filter.
+            </p>
+          )}
           {filteredList.map((p) => {
             const active = selectedPokemon.slug === p.slug;
             const hasOv = Boolean(overrides[p.slug]);
@@ -243,7 +256,7 @@ export function HeroSettingsPage({
                     <RoleIcon role={p.role} className="w-3 h-3" />
                     <span className="text-[10px] text-slate-400">{p.role}</span>
                     {hasOv && (
-                      <span className="ml-auto text-[9px] px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 font-semibold">
+                      <span className="ml-auto text-[9px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-semibold">
                         Custom
                       </span>
                     )}
@@ -451,11 +464,11 @@ export function HeroSettingsPage({
           </div>
         </div>
 
-        {/* 4. 13 Trait Analisis */}
+        {/* 4. 14 Trait Analisis */}
         <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4 space-y-2.5">
           <div>
             <h3 className="font-display font-bold text-sm text-white">
-              13 Trait Analisis Tim ({effectiveTraits.length} aktif)
+              {ALL_TRAITS.length} Trait Analisis Tim ({effectiveTraits.length} aktif)
             </h3>
             <p className="text-xs text-slate-400">
               Digunakan untuk menghitung kekuatan, kelemahan, dan rekomendasi di Analisis Draft.

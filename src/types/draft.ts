@@ -24,6 +24,7 @@ export interface SavedDraft {
   draftName: string;
   mode: DraftMode;
   banCount: BanCount;
+  myTeamSide?: TeamSide;
   leftTeamName: string;
   rightTeamName: string;
   leftRivalId?: string;
@@ -32,6 +33,18 @@ export interface SavedDraft {
   sets: DraftSet[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ActiveDraftState {
+  draftId: string;
+  draftName: string;
+  mode: DraftMode;
+  banCount: BanCount;
+  myTeamSide: TeamSide;
+  opponentRivalId: string;
+  sets: DraftSet[];
+  activeSetIdx: number;
+  createdAt?: string;
 }
 
 export interface DraftTurn {

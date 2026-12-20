@@ -10,7 +10,7 @@ import {
   resolveTargetGoal,
   undoLastScoreEvent,
 } from '../utils/scoreCalculator';
-import { formatScoreForDiscord } from '../utils/storage';
+import { formatScoreForDiscord, safeCopyText } from '../utils/storage';
 import { GoalRingIcon, RayquazaIcon, RegielekiIcon } from './BrandAssets';
 
 interface ScoreCalculatorPageProps {
@@ -87,6 +87,12 @@ export function ScoreCalculatorPage({
   };
 
   const handleReset = () => {
+    if (
+      match.logs.length > 0 &&
+      !window.confirm('Reset seluruh skor, HP goal, dan log pertandingan ini ke 0?')
+    ) {
+      return;
+    }
     onChangeMatch(createInitialScoreMatch(match.left.name, match.right.name));
     setLeftTargetGoal('top-t1');
     setRightTargetGoal('top-t1');
@@ -94,8 +100,8 @@ export function ScoreCalculatorPage({
   };
 
   const handleCopyDiscord = async () => {
-    await navigator.clipboard.writeText(formatScoreForDiscord(match));
-    onNotify('Ringkasan skor disalin ke clipboard.');
+    const ok = await safeCopyText(formatScoreForDiscord(match));
+    onNotify(ok ? 'Ringkasan skor disalin ke clipboard.' : 'Gagal menyalin ke clipboard.');
   };
 
   const renderGoalButton = (defendingSide: 'left' | 'right', goalId: GoalZoneId) => {
@@ -546,12 +552,12 @@ export function ScoreCalculatorPage({
                 </div>
                 <div className="flex items-center gap-1.5">
                   {log.brokeGoal && (
-                    <span className="px-1.5 py-0.2 rounded bg-red-500/15 text-red-400 text-[10px] font-semibold">
+                    <span className="px-1.5 py-0.5 rounded bg-red-500/15 text-red-400 text-[10px] font-semibold">
                       PECAH
                     </span>
                   )}
                   {log.overcap > 0 && (
-                    <span className="px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-400 text-[10px] font-semibold">
+                    <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-semibold">
                       +{log.overcap} OC
                     </span>
                   )}

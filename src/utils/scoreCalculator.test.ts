@@ -77,4 +77,23 @@ describe('Rayquaza Map Score Calculator', () => {
     m = applyRegielekiPush(m, 'left');
     expect(m.left.totalScore).toBe(20);
   });
+
+  it('preserves historical log id/timestamp on undo and gives pre-2:00 (1x) advice when Final Stretch is off', () => {
+    let m = createInitialScoreMatch('Singkong Keju', 'Tim Oren');
+    m = applyScoreEvent(m, {
+      scoringTeam: 'right',
+      targetGoalId: 'top-t1',
+      aeosEnergy: 40,
+      preserveId: 'log-first',
+      preserveTimestamp: '12:00:00',
+    });
+    const advice1x = getLeftTeamAdvice(m);
+    expect(advice1x.detail).toContain('Fase 1x');
+
+    m = applyScoreEvent(m, { scoringTeam: 'left', targetGoalId: 'top-t1', aeosEnergy: 20 });
+    m = undoLastScoreEvent(m);
+    expect(m.logs).toHaveLength(1);
+    expect(m.logs[0].id).toBe('log-first');
+    expect(m.logs[0].timestamp).toBe('12:00:00');
+  });
 });

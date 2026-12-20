@@ -6,10 +6,12 @@ import {
   Crosshair,
   ShieldAlert,
 } from 'lucide-react';
-import type { PokemonRole, PokemonStats } from '../types/pokemon';
+import type { PokemonOverridesMap, PokemonRole, PokemonStats } from '../types/pokemon';
 import {
   analyzeMatchupAgainst,
   computeWinConditions,
+  getMatchupItemAudit,
+  type ScoreBreakdown,
   type TeamAnalysis,
 } from '../utils/analyzer';
 import { RoleIcon } from './BrandAssets';
@@ -20,6 +22,7 @@ interface DraftAnalysisPanelProps {
   rightTeamName: string;
   leftAnalysis: TeamAnalysis;
   rightAnalysis: TeamAnalysis;
+  pokemonOverrides?: PokemonOverridesMap | null;
   isComplete: boolean;
   onCopySummary: () => void;
 }
@@ -37,12 +40,14 @@ const ROLES: PokemonRole[] = ['Attacker', 'All-Rounder', 'Defender', 'Speedster'
 
 function ScoreGauge({
   score,
+  breakdown,
   label,
   teamName,
   side,
   count,
 }: {
   score: number;
+  breakdown: ScoreBreakdown;
   label: string;
   teamName: string;
   side: 'left' | 'right';
@@ -96,6 +101,22 @@ function ScoreGauge({
         <div className="text-xs text-slate-400 mt-0.5">
           {label} · {count}/5 Pick
         </div>
+        {count > 0 && (
+          <div className="flex flex-wrap gap-1 mt-1.5 text-[10px]">
+            <span className="px-1.5 py-0.5 rounded bg-[#13161d] border border-[#232836] text-slate-300">
+              Meta <strong className="text-white">{breakdown.meta}</strong>/40
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-[#13161d] border border-[#232836] text-slate-300">
+              Comp <strong className="text-white">{breakdown.comp}</strong>/30
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-[#13161d] border border-[#232836] text-slate-300">
+              Stat <strong className="text-white">{breakdown.stats}</strong>/20
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-[#13161d] border border-[#232836] text-slate-300">
+              Sinergi <strong className="text-white">{breakdown.synergy}</strong>/10
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -106,14 +127,17 @@ function TeamDetailColumn({
   side,
   analysis,
   enemyAnalysis,
+  pokemonOverrides,
 }: {
   teamName: string;
   side: 'left' | 'right';
   analysis: TeamAnalysis;
   enemyAnalysis: TeamAnalysis;
+  pokemonOverrides?: PokemonOverridesMap | null;
 }) {
   const matchupInsights = analyzeMatchupAgainst(enemyAnalysis);
-  const winConditions = computeWinConditions(analysis, enemyAnalysis);
+  const winConditions = computeWinConditions(analysis, enemyAnalysis, pokemonOverrides);
+  const itemAudit = getMatchupItemAudit(analysis, enemyAnalysis);
   const headerColor = side === 'left' ? 'text-purple-400' : 'text-orange-400';
 
   if (analysis.pokemon.length === 0) {
@@ -221,7 +245,7 @@ function TeamDetailColumn({
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[11px] font-bold text-emerald-300">{wc.title}</span>
                       {wc.isMatchupEdge && (
-                        <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-[9px] font-bold text-emerald-200">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[9px] font-bold text-emerald-200">
                           Unggul Matchup
                         </span>
                       )}
@@ -345,6 +369,34 @@ function TeamDetailColumn({
         </div>
       )}
 
+      {/* Matchup Item Audit */}
+      {itemAudit.length > 0 && (
+        <div className="p-3 rounded-lg bg-[#13161d] border border-[#232836]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300 mb-1.5">
+            Rekomendasi Item Matchup
+          </div>
+          <div className="space-y-1.5">
+            {itemAudit.map((it, idx) => (
+              <div key={idx} className="text-xs flex items-start gap-1.5">
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0 mt-0.5 ${
+                    it.severity === 'must'
+                      ? 'bg-rose-500/25 text-rose-200'
+                      : 'bg-cyan-500/20 text-cyan-200'
+                  }`}
+                >
+                  {it.severity === 'must' ? 'Wajib' : 'Saran'}
+                </span>
+                <div>
+                  <span className="font-semibold text-white">{it.item}: </span>
+                  <span className="text-slate-300">{it.reason}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Breakdown by Pokemon */}
       <div>
         <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
@@ -369,7 +421,7 @@ function TeamDetailColumn({
                   {p.traits.slice(0, 5).map((tr) => (
                     <span
                       key={tr}
-                      className="text-[10px] px-1.5 py-0.2 rounded bg-[#0c0e12] text-slate-400"
+                      className="text-[10px] px-1.5 py-0.5 rounded bg-[#0c0e12] text-slate-400"
                     >
                       {tr}
                     </span>
@@ -389,6 +441,7 @@ export function DraftAnalysisPanel({
   rightTeamName,
   leftAnalysis,
   rightAnalysis,
+  pokemonOverrides,
   isComplete,
   onCopySummary,
 }: DraftAnalysisPanelProps) {
@@ -406,7 +459,7 @@ export function DraftAnalysisPanel({
             </h2>
             <p className="text-xs text-slate-400">
               {isComplete
-                ? 'Draft selesai. Perbandingan skor, 6 metrik, route, 13 trait, dan matchup.'
+                ? 'Draft selesai. Perbandingan skor, 6 metrik, route, 14 trait, win condition, dan matchup.'
                 : 'Analisis live terupdate otomatis setiap pick.'}
             </p>
           </div>
@@ -424,6 +477,7 @@ export function DraftAnalysisPanel({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
         <ScoreGauge
           score={leftAnalysis.overallScore}
+          breakdown={leftAnalysis.scoreBreakdown}
           label={leftAnalysis.ratingLabel}
           teamName={leftTeamName}
           side="left"
@@ -431,6 +485,7 @@ export function DraftAnalysisPanel({
         />
         <ScoreGauge
           score={rightAnalysis.overallScore}
+          breakdown={rightAnalysis.scoreBreakdown}
           label={rightAnalysis.ratingLabel}
           teamName={rightTeamName}
           side="right"
@@ -500,12 +555,14 @@ export function DraftAnalysisPanel({
           side="left"
           analysis={leftAnalysis}
           enemyAnalysis={rightAnalysis}
+          pokemonOverrides={pokemonOverrides}
         />
         <TeamDetailColumn
           teamName={rightTeamName}
           side="right"
           analysis={rightAnalysis}
           enemyAnalysis={leftAnalysis}
+          pokemonOverrides={pokemonOverrides}
         />
       </div>
     </section>

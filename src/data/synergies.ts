@@ -68,8 +68,8 @@ const CURATED_ARCHETYPES: Record<string, ArchetypeTag[]> = {
   mewtwoy: ['auto-attacker', 'hypercarry'],
   glaceon: ['auto-attacker', 'poke'],
   ninetales: ['poke', 'auto-attacker'],
-  silveon: ['poke'],
   sylveon: ['poke', 'bruiser'],
+  morpeko: ['auto-attacker', 'dive'],
 
   // Iconic Poke / Mages
   pikachu: ['poke'],
@@ -87,6 +87,10 @@ const CURATED_ARCHETYPES: Record<string, ArchetypeTag[]> = {
   toxtricity: ['poke'],
   typhlosion: ['poke'],
   skeledirge: ['poke', 'bruiser'],
+  zapdos: ['poke', 'hypercarry'],
+  reshiram: ['poke', 'hypercarry'],
+  yveltal: ['poke', 'dive'],
+  suicune: ['poke', 'peel-tank'],
 
   // Iconic Divers / Speedsters
   zoroark: ['dive'],
@@ -101,8 +105,16 @@ const CURATED_ARCHETYPES: Record<string, ArchetypeTag[]> = {
   darkrai: ['dive'],
   scyther: ['dive'],
   rapidash: ['dive'],
+  meowth: ['dive'],
+  jolteon: ['dive', 'poke'],
 
-  // Iconic Defenders
+  // Additional Bruisers / Legends
+  flareon: ['bruiser', 'dive'],
+  moltres: ['bruiser', 'poke'],
+  palkia: ['bruiser', 'hypercarry'],
+  solgaleo: ['bruiser', 'engage-tank'],
+
+  // Iconic Defenders & Utility Supports
   umbreon: ['peel-tank', 'engage-tank'],
   slowbro: ['peel-tank'],
   'ho-oh': ['peel-tank', 'engage-tank'],
@@ -114,7 +126,25 @@ const CURATED_ARCHETYPES: Record<string, ArchetypeTag[]> = {
   goodra: ['bruiser', 'peel-tank'],
   crustle: ['engage-tank'],
   greedent: ['bruiser'],
+  vaporeon: ['peel-tank', 'enchanter-heal'],
+  articuno: ['engage-tank', 'peel-tank'],
+  psyduck: ['peel-tank', 'poke'],
+  latias: ['poke', 'enchanter-shield'],
+  meganium: ['enchanter-heal', 'peel-tank'],
 };
+
+export const SPECIES_EXCLUSION_GROUPS: string[][] = [
+  ['mewtwox', 'mewtwoy'],
+  ['charizard', 'mega-charizard-x', 'mega-charizard-y'],
+  ['lucario', 'mega-lucario'],
+  ['gyarados', 'mega-gyarados'],
+  ['scyther', 'scizor'],
+];
+
+export function getConflictingSpeciesSlugs(slug: string): string[] {
+  const group = SPECIES_EXCLUSION_GROUPS.find((g) => g.includes(slug));
+  return group ? group.filter((s) => s !== slug) : [];
+}
 
 export function getDefaultArchetypes(p: PokemonData): ArchetypeTag[] {
   if (CURATED_ARCHETYPES[p.slug]) return [...CURATED_ARCHETYPES[p.slug]];
@@ -142,10 +172,16 @@ export function applyPokemonOverride(
 ): PokemonData {
   const ov = overrides?.[p.slug];
   if (!ov) return p;
+  const hasCustomTraits = Boolean(ov.traits && ov.traits.length > 0);
+  const nextTraits = hasCustomTraits ? ov.traits! : p.traits;
+  const nextStrongTraits = hasCustomTraits
+    ? (p.strongTraits || []).filter((st) => nextTraits.includes(st))
+    : p.strongTraits;
   return {
     ...p,
     routes: ov.routes && ov.routes.length > 0 ? ov.routes : p.routes,
-    traits: ov.traits && ov.traits.length > 0 ? ov.traits : p.traits,
+    traits: nextTraits,
+    strongTraits: nextStrongTraits,
     defaultBuild: {
       heldItems:
         ov.defaultHeldItems && ov.defaultHeldItems.some(Boolean)
@@ -352,8 +388,14 @@ export function evaluatePairSynergy(
     return null;
   };
 
-  if (a.slug === 'blissey') return checkBlissey(aSetup, b, bArch, bMoves);
-  if (b.slug === 'blissey') return checkBlissey(bSetup, a, aArch, aMoves);
+  if (a.slug === 'blissey') {
+    const res = checkBlissey(aSetup, b, bArch, bMoves);
+    if (res) return res;
+  }
+  if (b.slug === 'blissey') {
+    const res = checkBlissey(bSetup, a, aArch, aMoves);
+    if (res) return res;
+  }
 
   // Comfey + Dive / Bruiser
   if (a.slug === 'comfey' && (bArch.has('dive') || bArch.has('bruiser'))) {
@@ -363,11 +405,11 @@ export function evaluatePairSynergy(
     return { score: 2.3, reason: `Sinergi Comfey + Dive/Bruiser (${a.displayName})` };
   }
 
-  // Clefable / Eldegoss / Alcremie / Ho-Oh + Melee Bruiser Brawl (Deathball)
-  if (a.slug === 'clefable' && (bArch.has('bruiser') || b.range === 'Melee')) {
+  // Clefable / Ho-Oh + Melee Bruiser / Engage Brawl (Deathball)
+  if (a.slug === 'clefable' && (bArch.has('bruiser') || bArch.has('engage-tank'))) {
     return { score: 2.1, reason: `Sinergi Brawl Deathball: Clefable (Moonlight AoE) + ${b.displayName}` };
   }
-  if (b.slug === 'clefable' && (aArch.has('bruiser') || a.range === 'Melee')) {
+  if (b.slug === 'clefable' && (aArch.has('bruiser') || aArch.has('engage-tank'))) {
     return { score: 2.1, reason: `Sinergi Brawl Deathball: Clefable (Moonlight AoE) + ${a.displayName}` };
   }
 
@@ -512,7 +554,8 @@ export function evaluateHeroMatchup(
   candidate: PokemonData,
   enemyTeam: PokemonData[],
   allyTeam: PokemonData[],
-  overrides?: PokemonOverridesMap | null
+  overrides?: PokemonOverridesMap | null,
+  enemySetupsBySlug?: Record<string, PickSetup | undefined>
 ): HeroMatchupEvaluation {
   let hardCounterBonus = 0;
   let antiSynergyPenalty = 0;
@@ -521,6 +564,10 @@ export function evaluateHeroMatchup(
   const antiSynergyReasons: string[] = [];
 
   const enemySlugs = new Set(enemyTeam.map((e) => e.slug));
+  const enemyClefableMoves = `${enemySetupsBySlug?.clefable?.move1 || ''} ${enemySetupsBySlug?.clefable?.move2 || ''}`.toLowerCase();
+  const enemyHasClefableGravity =
+    enemySlugs.has('clefable') && !enemyClefableMoves.includes('follow me');
+
   const enemyDivers = enemyTeam.filter((e) => HARD_DIVE_SLUGS.has(e.slug));
   const enemyDashHeavy = enemyTeam.filter((e) => DASH_RELIANT_SLUGS.has(e.slug));
   const enemyImmobileBackline = enemyTeam.filter(
@@ -566,8 +613,12 @@ export function evaluateHeroMatchup(
     );
   }
 
-  // 4. Dive Assassins hard-counter Immobile Poke/Backline carries
-  if (HARD_DIVE_SLUGS.has(candidate.slug) && enemyImmobileBackline.length >= 1 && !enemySlugs.has('clefable')) {
+  // 4. Dive Assassins hard-counter Immobile Poke/Backline carries (when enemy doesn't hold Gravity Clefable)
+  if (
+    HARD_DIVE_SLUGS.has(candidate.slug) &&
+    enemyImmobileBackline.length >= 1 &&
+    !enemyHasClefableGravity
+  ) {
     const pts = enemyImmobileBackline.length >= 2 ? 3.0 : 2.3;
     hardCounterBonus += pts;
     hardCounterReasons.push(
@@ -605,13 +656,8 @@ export function evaluateHeroMatchup(
     }
   }
 
-  // 2. Heavy dash-reliant diver into Enemy Clefable (Gravity)
-  if (
-    enemySlugs.has('clefable') &&
-    ['zoroark', 'dodrio', 'leafeon', 'talonflame', 'tsareena', 'lucario', 'zeraora', 'urshifu'].includes(
-      candidate.slug
-    )
-  ) {
+  // 2. Heavy dash-reliant diver into Enemy Clefable (Gravity only, not Follow Me)
+  if (enemyHasClefableGravity && DASH_RELIANT_SLUGS.has(candidate.slug)) {
     blocked = true;
     antiSynergyPenalty += 6.0;
     antiSynergyReasons.push('Anti-Synergy: ter-counter Clefable Gravity');

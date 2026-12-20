@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { HELD_ITEMS } from '../data/items';
 import { POKEMON_BY_SLUG, POKEMON_LIST } from '../data/pokemonCatalog';
-import { evaluatePairSynergy } from '../data/synergies';
+import {
+  evaluateHeroMatchup,
+  evaluatePairSynergy,
+  getConflictingSpeciesSlugs,
+} from '../data/synergies';
 import {
   buildDraftOrder,
   createEmptySet,
@@ -572,5 +577,60 @@ describe('analyzer & draft helper', () => {
     const noSecureEnemy = analyzeTeam(['pikachu', 'charizard', 'umbreon', 'blissey', 'dodrio']);
     const ripWins = computeWinConditions(ripTeam, noSecureEnemy);
     expect(ripWins.some((w) => w.key === 'rip-objective' || w.key === 'flip-secure')).toBe(true);
+  });
+
+  it('passes Engine v2.5 audit checks: 0 broken Held Items, Second Pick leave-two-open S+ ban math, Blaziken not locking jungle, Clefable Follow Me move-awareness, and species exclusion', () => {
+    // 1. Zero broken default Held Items across all 103 Pokemon
+    const heldSet = new Set(HELD_ITEMS);
+    for (const p of POKEMON_LIST) {
+      for (const item of p.defaultBuild?.heldItems || []) {
+        expect(heldSet.has(item), `Missing held item "${item}" on ${p.slug}`).toBe(true);
+      }
+    }
+
+    // 2. Second Pick leave-two-open (2 S+ open, 1 ban remaining -> do NOT boost S+ bans)
+    const tl2 = { 'S+': ['zacian', 'miraidon'], S: ['umbreon'], 'A+': [], A: [], B: [], C: [] };
+    const leaveTwo = getBanStrategyGuidance('right', tl2, new Set(), 1);
+    expect(leaveTwo.mode).toBe('leave-two-open');
+    const banRecs = getBanHelperRecommendations(null, 'right', new Set(), 5, tl2, 1);
+    expect(banRecs.some((b) => b.pokemon.slug === 'zacian' || b.pokemon.slug === 'miraidon')).toBe(
+      false
+    );
+    expect(banRecs[0]?.pokemon.slug).toBe('umbreon');
+
+    // 0 bans remaining should NOT say full-deny
+    expect(getBanStrategyGuidance('right', tl2, new Set(['zacian']), 0).mode).toBe('normal');
+
+    // 3. Blaziken (lane flex) does NOT falsely lock Jungle slot
+    expect(getDraftPickPhaseInfo(analyzeTeam(['blaziken'])).jungleFilled).toBe(false);
+    expect(getDraftPickPhaseInfo(analyzeTeam(['mimikyu'])).jungleFilled).toBe(true);
+
+    // 4. Move-aware Clefable: Follow Me does NOT hard-block Zoroark, while Gravity DOES
+    const followMeMatch = evaluateHeroMatchup(
+      POKEMON_BY_SLUG.zoroark,
+      [POKEMON_BY_SLUG.clefable],
+      [],
+      null,
+      { clefable: { move1: 'Moonlight', move2: 'Follow Me', heldItems: ['', '', ''] } }
+    );
+    expect(followMeMatch.blocked).toBe(false);
+
+    const gravityMatch = evaluateHeroMatchup(
+      POKEMON_BY_SLUG.zoroark,
+      [POKEMON_BY_SLUG.clefable],
+      [],
+      null,
+      { clefable: { move1: 'Moonlight', move2: 'Gravity', heldItems: ['', '', ''] } }
+    );
+    expect(gravityMatch.blocked).toBe(true);
+
+    // 5. Species/Mega exclusion groups
+    expect(getConflictingSpeciesSlugs('mewtwox')).toContain('mewtwoy');
+    expect(getConflictingSpeciesSlugs('charizard')).toEqual(['mega-charizard-x', 'mega-charizard-y']);
+
+    // 6. Score breakdown present on TeamAnalysis
+    const sample = analyzeTeam(['blissey', 'umbreon', 'blaziken', 'raichu', 'mimikyu']);
+    expect(sample.scoreBreakdown.meta).toBeGreaterThan(0);
+    expect(sample.scoreBreakdown.comp).toBeGreaterThan(0);
   });
 });

@@ -127,9 +127,19 @@ export function applyScoreEvent(
     source?: ScoreLogEntry['source'];
     note?: string;
     overrideDouble?: boolean;
+    preserveId?: string;
+    preserveTimestamp?: string;
   }
 ): ScoreMatchState {
-  const { scoringTeam, aeosEnergy, source = 'dunk', note, overrideDouble } = params;
+  const {
+    scoringTeam,
+    aeosEnergy,
+    source = 'dunk',
+    note,
+    overrideDouble,
+    preserveId,
+    preserveTimestamp,
+  } = params;
   if (aeosEnergy <= 0) return state;
 
   const next = cloneState(state);
@@ -163,12 +173,14 @@ export function applyScoreEvent(
   }
 
   const entry: ScoreLogEntry = {
-    id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    timestamp: new Date().toLocaleTimeString('id-ID', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    }),
+    id: preserveId || `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp:
+      preserveTimestamp ||
+      new Date().toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }),
     scoringTeam,
     targetGoalId: resolvedGoalId,
     targetGoalLabel: targetGoal.label,
@@ -211,6 +223,8 @@ export function undoLastScoreEvent(state: ScoreMatchState): ScoreMatchState {
   rebuilt.isFinalStretch = state.isFinalStretch;
   rebuilt.left.bottomRegis = state.left.bottomRegis;
   rebuilt.right.bottomRegis = state.right.bottomRegis;
+  rebuilt.left.rayquazaSecured = state.left.rayquazaSecured;
+  rebuilt.right.rayquazaSecured = state.right.rayquazaSecured;
 
   for (const log of remainingLogs) {
     rebuilt = applyScoreEvent(rebuilt, {
@@ -220,6 +234,8 @@ export function undoLastScoreEvent(state: ScoreMatchState): ScoreMatchState {
       source: log.source,
       note: log.note,
       overrideDouble: log.isDoublePoints,
+      preserveId: log.id,
+      preserveTimestamp: log.timestamp,
     });
   }
   return rebuilt;
@@ -249,20 +265,39 @@ export function getLeftTeamAdvice(state: ScoreMatchState): LeftTeamAdvice {
   }
 
   if (diff > 0) {
-    const safeFromMaxDunks = Math.floor((diff - 1) / 100);
+    const maxSingleDunk = state.isFinalStretch ? 100 : 50;
+    const safeFromMaxDunks = Math.floor((diff - 1) / maxSingleDunk);
     return {
       status: 'leading',
       diff,
       headline: `${name} unggul +${diff} poin.`,
-      detail:
-        safeFromMaxDunks >= 1
+      detail: state.isFinalStretch
+        ? safeFromMaxDunks >= 1
           ? `Aman dari ${safeFromMaxDunks} dunk @100 (2x); jaga goal agar tidak kebobolan ${safeFromMaxDunks + 1} dunk @100.`
-          : 'Keunggulan tipis — belum aman dari 1 dunk @100 di fase 2x Final Stretch.',
+          : 'Keunggulan tipis — belum aman dari 1 dunk @100 di fase 2x Final Stretch.'
+        : safeFromMaxDunks >= 1
+        ? `Unggul stabil (${safeFromMaxDunks} dunk @50 di 1x); tetap jaga lead menjelang Final Stretch 2x.`
+        : 'Keunggulan tipis — jaga T1/T2 agar tidak tersalip 1 dunk @50 sebelum 2:00.',
     };
   }
 
   const deficit = Math.abs(diff);
   const pointsNeededToLead = deficit + 1;
+
+  if (!state.isFinalStretch) {
+    const full50Dunks = Math.floor(pointsNeededToLead / 50);
+    const rem1x = pointsNeededToLead % 50;
+    const parts1x: string[] = [];
+    if (full50Dunks > 0) parts1x.push(`${full50Dunks} dunk @50`);
+    if (rem1x > 0 || full50Dunks === 0) parts1x.push(`1 dunk @${rem1x}`);
+    return {
+      status: 'trailing',
+      diff,
+      headline: `${name} tertinggal ${deficit} poin.`,
+      detail: `Fase 1x (Pre-2:00): butuh ${parts1x.join(' + ')} (atau ${Math.ceil(pointsNeededToLead / 2)} Aeos saat 2x Final Stretch) untuk unggul.`,
+    };
+  }
+
   const full100Dunks = Math.floor(pointsNeededToLead / 100);
   const remainderPts = pointsNeededToLead % 100;
   const remainderAeos2x = Math.ceil(remainderPts / 2);

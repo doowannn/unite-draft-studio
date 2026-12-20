@@ -125,8 +125,8 @@ function clamp(v, min = 20, max = 98) {
 
 function extractRoutes(p) {
   const role = p.tags?.role || 'Attacker';
-  if (role === 'Defender') return ['Lower Route'];
-  if (role === 'Supporter') return ['Upper Route'];
+  if (role === 'Defender') return ['Lower Route', 'Upper Route'];
+  if (role === 'Supporter') return ['Upper Route', 'Lower Route'];
 
   const lanes = new Set();
   const builds = Array.isArray(p.builds) ? p.builds : [];
@@ -348,6 +348,12 @@ function deriveStatsAndTraits(p) {
   };
 }
 
+function normalizeHeldItemName(name) {
+  if (name === 'Exp Share') return 'Exp. Share';
+  if (name === 'Rapid Fire Scarf') return 'Rapid-Fire Scarf';
+  return name;
+}
+
 async function main() {
   console.log('Fetching https://unite-db.com/pokemon.json ...');
   const res = await fetch('https://unite-db.com/pokemon.json');
@@ -376,7 +382,9 @@ async function main() {
         moves: extractMoves(p),
         defaultBuild: firstBuild
           ? {
-              heldItems: Array.isArray(firstBuild.held_items) ? firstBuild.held_items.slice(0, 3) : [],
+              heldItems: Array.isArray(firstBuild.held_items)
+                ? firstBuild.held_items.slice(0, 3).map(normalizeHeldItemName)
+                : [],
               battleItem: firstBuild.battle_item || 'Eject Button',
             }
           : undefined,

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import { POKEMON_LIST, ROLE_META } from '../data/pokemonCatalog';
 import type { PokemonRole } from '../types/pokemon';
@@ -29,6 +29,14 @@ export function PokemonMultiPickerModal({
   const [search, setSearch] = useState('');
   const [role, setRole] = useState<PokemonRole | 'All'>('All');
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return POKEMON_LIST.filter((p) => {
@@ -54,8 +62,16 @@ export function PokemonMultiPickerModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl rounded-xl bg-[#13161d] border border-[#262c3a] p-4 sm:p-5 max-h-[85vh] flex flex-col">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-[60] bg-black/75 flex items-center justify-center p-3 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-2xl rounded-xl bg-[#13161d] border border-[#262c3a] p-4 sm:p-5 max-h-[85vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between pb-3 border-b border-[#232836]">
           <div>
             <h3 className="font-display font-bold text-base text-white">{title}</h3>
@@ -102,8 +118,8 @@ export function PokemonMultiPickerModal({
           </div>
         </div>
 
-        {/* 5-column Pokédex Grid */}
-        <div className="grid grid-cols-5 gap-2 overflow-y-auto flex-1 pr-1">
+        {/* Responsive Pokédex Grid: 3-col on mobile, 5-col on sm+ */}
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 overflow-y-auto flex-1 pr-1">
           {filtered.map((p) => {
             const isSelected = selected.includes(p.slug);
             return (

@@ -6,6 +6,7 @@ interface PokemonAvatarProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';
   className?: string;
   showRoleBorder?: boolean;
+  eager?: boolean;
 }
 
 const SIZE_MAP = {
@@ -20,11 +21,18 @@ export function PokemonAvatar({
   size = 'md',
   className = '',
   showRoleBorder = true,
+  eager = false,
 }: PokemonAvatarProps) {
-  const [errored, setErrored] = useState(false);
+  // Track failed slug + stage so error state resets automatically whenever `slug` changes
+  const [failState, setFailState] = useState<{ slug: string; stage: 0 | 1 | 2 }>({
+    slug,
+    stage: 0,
+  });
   const p = POKEMON_BY_SLUG[slug];
   if (!p) return null;
 
+  const stage = failState.slug === slug ? failState.stage : 0;
+  const src = stage === 0 ? `/pokemon/${slug}.webp` : p.thumbnailUrl;
   const roleStyle = ROLE_META[p.role];
 
   return (
@@ -34,12 +42,17 @@ export function PokemonAvatar({
       } ${className}`}
       title={`${p.displayName} (${p.role} · ${p.range} · ${p.damageType})`}
     >
-      {!errored ? (
+      {stage < 2 ? (
         <img
-          src={p.thumbnailUrl}
+          src={src}
           alt={p.displayName}
-          loading="lazy"
-          onError={() => setErrored(true)}
+          loading={eager ? 'eager' : 'lazy'}
+          onError={() =>
+            setFailState((prev) => ({
+              slug,
+              stage: prev.slug === slug && prev.stage === 0 ? 1 : 2,
+            }))
+          }
           className="w-full h-full object-cover"
         />
       ) : (

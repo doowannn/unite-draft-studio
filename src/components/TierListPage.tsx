@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { GripVertical, Plus, Search, X } from 'lucide-react';
 import { POKEMON_BY_SLUG, POKEMON_LIST, ROLE_META } from '../data/pokemonCatalog';
 import type { PokemonRole } from '../types/pokemon';
@@ -32,14 +32,17 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
   const [draggingSlug, setDraggingSlug] = useState<string | null>(null);
   const [dragOverTier, setDragOverTier] = useState<TierRank | 'UNRANKED' | null>(null);
 
-  const matchesFilter = (slug: string) => {
-    const p = POKEMON_BY_SLUG[slug];
-    if (!p) return false;
-    if (roleFilter !== 'All' && p.role !== roleFilter) return false;
-    const q = search.trim().toLowerCase();
-    if (q && !p.displayName.toLowerCase().includes(q) && !p.slug.includes(q)) return false;
-    return true;
-  };
+  const matchesFilter = useCallback(
+    (slug: string) => {
+      const p = POKEMON_BY_SLUG[slug];
+      if (!p) return false;
+      if (roleFilter !== 'All' && p.role !== roleFilter) return false;
+      const q = search.trim().toLowerCase();
+      if (q && !p.displayName.toLowerCase().includes(q) && !p.slug.includes(q)) return false;
+      return true;
+    },
+    [roleFilter, search]
+  );
 
   const assignedSet = useMemo(() => {
     const set = new Set<string>();
@@ -51,7 +54,7 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
 
   const unranked = useMemo(
     () => POKEMON_LIST.filter((p) => !assignedSet.has(p.slug) && matchesFilter(p.slug)),
-    [assignedSet, search, roleFilter]
+    [assignedSet, matchesFilter]
   );
 
   const movePokemonToTier = (
@@ -170,7 +173,7 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
         </div>
       </div>
 
-      {/* 5 Tier Rows: SSS, S, A, B, C (Drop Targets) */}
+      {/* 6 Tier Rows: S+, S, A+, A, B, C (Drop Targets — no overflow-hidden so desktop popover is never clipped) */}
       <div className="space-y-3">
         {TIER_ORDER.map((rank) => {
           const meta = TIER_META[rank];
@@ -191,14 +194,14 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
                 }
               }}
               onDrop={(e) => handleDropOnTier(e, rank)}
-              className={`rounded-xl border transition-all overflow-hidden flex flex-col sm:flex-row ${
+              className={`rounded-xl border transition-all flex flex-col sm:flex-row ${
                 isOver
                   ? 'border-purple-400 ring-2 ring-purple-400/50 bg-[#1a1f2b]'
                   : `${meta.rowBorder} bg-[#13161d]`
               }`}
             >
               {/* Left Tier Label Column */}
-              <div className="sm:w-36 shrink-0 p-3.5 bg-[#0c0e12] border-b sm:border-b-0 sm:border-r border-[#232836] flex sm:flex-col items-center justify-between sm:justify-center gap-2 text-center">
+              <div className="sm:w-36 shrink-0 p-3.5 bg-[#0c0e12] rounded-t-xl sm:rounded-t-none sm:rounded-l-xl border-b sm:border-b-0 sm:border-r border-[#232836] flex sm:flex-col items-center justify-between sm:justify-center gap-2 text-center">
                 <span
                   className={`px-3.5 py-1 rounded-md font-display font-bold text-lg tracking-wide ${meta.badgeBg}`}
                 >
@@ -362,10 +365,12 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
         </div>
       )}
 
-      {/* Mobile Fixed Bottom Action Sheet for Touch Tier Assignment (md:hidden) */}
+      {/* Mobile Fixed Bottom Action Sheet for Touch Tier Assignment (md:hidden, above Bottom Nav z-50) */}
       {activeSlug && POKEMON_BY_SLUG[activeSlug] && (
         <div
-          className="md:hidden fixed inset-0 z-40 bg-black/60 flex items-end"
+          role="dialog"
+          aria-modal="true"
+          className="md:hidden fixed inset-0 z-[60] bg-black/60 flex items-end"
           onClick={() => setActiveSlug(null)}
         >
           <div

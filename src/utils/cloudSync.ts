@@ -44,15 +44,42 @@ export async function fetchCloudState(): Promise<{
   }
 }
 
-export async function pushCloudState(payload: CloudStudioState): Promise<boolean> {
+export interface PushCloudResult {
+  ok: boolean;
+  conflict?: boolean;
+  updatedAt?: string;
+  serverData?: Partial<CloudStudioState> | null;
+}
+
+export async function pushCloudState(
+  payload: CloudStudioState,
+  options?: { expectedUpdatedAt?: string | null; forceOverwrite?: boolean }
+): Promise<PushCloudResult> {
   try {
     const res = await fetch('/api/state', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        ...payload,
+        expectedUpdatedAt: options?.expectedUpdatedAt ?? undefined,
+        forceOverwrite: options?.forceOverwrite ?? undefined,
+      }),
     });
-    return res.ok;
+    const contentType = res.headers.get('content-type') || '';
+    const json = contentType.includes('application/json') ? await res.json() : null;
+    if (res.status === 409 && json?.conflict) {
+      return {
+        ok: false,
+        conflict: true,
+        updatedAt: typeof json.updatedAt === 'string' ? json.updatedAt : undefined,
+        serverData: json.data ?? null,
+      };
+    }
+    return {
+      ok: res.ok,
+      updatedAt: typeof json?.updatedAt === 'string' ? json.updatedAt : undefined,
+    };
   } catch {
-    return false;
+    return { ok: false };
   }
 }

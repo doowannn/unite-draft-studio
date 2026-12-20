@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ShieldAlert, X } from 'lucide-react';
 import { POKEMON_BY_SLUG } from '../data/pokemonCatalog';
 import type { RivalTeam } from '../types/rival';
@@ -9,11 +10,28 @@ interface RivalQuickDrawerProps {
 }
 
 export function RivalQuickDrawer({ team, onClose }: RivalQuickDrawerProps) {
+  useEffect(() => {
+    if (!team) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [team, onClose]);
+
   if (!team) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 flex justify-end">
-      <div className="w-full max-w-lg bg-[#13161d] border-l border-[#232836] h-full overflow-y-auto p-5 space-y-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-[60] bg-black/65 flex justify-end"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg bg-[#13161d] border-l border-[#232836] h-full overflow-y-auto p-5 pb-20 sm:pb-5 space-y-4"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-start justify-between gap-3 border-b border-[#232836] pb-3">
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -149,6 +167,12 @@ export function RivalQuickDrawer({ team, onClose }: RivalQuickDrawerProps) {
             <div className="p-3 rounded-lg bg-[#0c0e12] border border-[#232836]">
               <div className="font-semibold text-slate-200 mb-1">Habit saat In-Game</div>
               <p className="text-slate-400 whitespace-pre-line">{team.inGameHabits}</p>
+            </div>
+          )}
+          {team.counterPlan && (
+            <div className="p-3 rounded-lg bg-[#0c0e12] border border-emerald-500/35">
+              <div className="font-semibold text-emerald-400 mb-1">Counter Plan</div>
+              <p className="text-slate-300 whitespace-pre-line">{team.counterPlan}</p>
             </div>
           )}
         </div>

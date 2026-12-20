@@ -223,7 +223,8 @@
     "difficulty": "Novice",
     "tier": "S",
     "routes": [
-      "Lower Route"
+      "Lower Route",
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -387,7 +388,8 @@
     "difficulty": "Novice",
     "tier": "B+",
     "routes": [
-      "Upper Route"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -401,7 +403,7 @@
     },
     "defaultBuild": {
       "heldItems": [
-        "Exp Share",
+        "Exp. Share",
         "Sp. Atk Specs",
         "Buddy Barrier"
       ],
@@ -493,7 +495,8 @@
     "difficulty": "Intermediate",
     "tier": "B",
     "routes": [
-      "Upper Route"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -599,7 +602,8 @@
     "difficulty": "Novice",
     "tier": "S",
     "routes": [
-      "Upper Route"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -615,7 +619,7 @@
       "heldItems": [
         "Resonant Guard",
         "Buddy Barrier",
-        "Exp Share"
+        "Exp. Share"
       ],
       "battleItem": "Potion"
     },
@@ -757,7 +761,8 @@
     "difficulty": "Novice",
     "tier": "A",
     "routes": [
-      "Lower Route"
+      "Lower Route",
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -771,7 +776,7 @@
     },
     "defaultBuild": {
       "heldItems": [
-        "Exp Share",
+        "Exp. Share",
         "Resonant Guard",
         "Focus Band"
       ],
@@ -919,7 +924,8 @@
     "difficulty": "Intermediate",
     "tier": "B+",
     "routes": [
-      "Upper Route"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -935,7 +941,7 @@
       "heldItems": [
         "Resonant Guard",
         "Focus Band",
-        "Exp Share"
+        "Exp. Share"
       ],
       "battleItem": "Eject Button"
     },
@@ -1132,7 +1138,8 @@
     "difficulty": "Intermediate",
     "tier": "C",
     "routes": [
-      "Lower Route"
+      "Lower Route",
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -1187,7 +1194,8 @@
     "difficulty": "Intermediate",
     "tier": "S",
     "routes": [
-      "Lower Route"
+      "Lower Route",
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -1345,7 +1353,8 @@
     "difficulty": "Novice",
     "tier": "A+",
     "routes": [
-      "Lower Route"
+      "Lower Route",
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -1359,7 +1368,7 @@
     },
     "defaultBuild": {
       "heldItems": [
-        "Exp Share",
+        "Exp. Share",
         "Resonant Guard",
         "Buddy Barrier"
       ],
@@ -1403,7 +1412,8 @@
     "difficulty": "Novice",
     "tier": "A",
     "routes": [
-      "Lower Route"
+      "Lower Route",
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -1688,7 +1698,7 @@
       "heldItems": [
         "Mewtwonite Y",
         "Muscle Band",
-        "Rapid Fire Scarf"
+        "Rapid-Fire Scarf"
       ],
       "battleItem": "X Attack"
     },
@@ -1779,7 +1789,8 @@
     "difficulty": "Novice",
     "tier": "A",
     "routes": [
-      "Upper Route"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -2036,7 +2047,8 @@
     "difficulty": "Novice",
     "tier": "A+",
     "routes": [
-      "Lower Route"
+      "Lower Route",
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -2144,7 +2156,8 @@
     "difficulty": "Intermediate",
     "tier": "A+",
     "routes": [
-      "Upper Route"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -2158,7 +2171,7 @@
     },
     "defaultBuild": {
       "heldItems": [
-        "Exp Share",
+        "Exp. Share",
         "Buddy Barrier",
         "Energy Amplifier"
       ],
@@ -2307,7 +2320,8 @@
     "difficulty": "Novice",
     "tier": "B",
     "routes": [
-      "Lower Route"
+      "Lower Route",
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -2323,7 +2337,7 @@
       "heldItems": [
         "Resonant Guard",
         "Curse Bangle",
-        "Exp Share"
+        "Exp. Share"
       ],
       "battleItem": "Full Heal"
     },
@@ -2475,7 +2489,8 @@
     "difficulty": "Intermediate",
     "tier": "B+",
     "routes": [
-      "Upper Route"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -2491,7 +2506,7 @@
       "heldItems": [
         "Float Stone",
         "Resonant Guard",
-        "Exp Share"
+        "Exp. Share"
       ],
       "battleItem": "Eject Button"
     },
@@ -2637,7 +2652,8 @@
     "difficulty": "Novice",
     "tier": "A+",
     "routes": [
-      "Upper Route"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -2811,7 +2827,7 @@
       "heldItems": [
         "Scope Lens",
         "Choice Scarf",
-        "Rapid Fire Scarf"
+        "Rapid-Fire Scarf"
       ],
       "battleItem": "Eject Button"
     },
@@ -3067,7 +3083,8 @@
     "difficulty": "Intermediate",
     "tier": "A",
     "routes": [
-      "Lower Route"
+      "Lower Route",
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -3083,7 +3100,7 @@
       "heldItems": [
         "Focus Band",
         "Resonant Guard",
-        "Exp Share"
+        "Exp. Share"
       ],
       "battleItem": "Eject Button"
     },
@@ -3227,7 +3244,8 @@
     "difficulty": "Intermediate",
     "tier": "A",
     "routes": [
-      "Lower Route"
+      "Lower Route",
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -3243,7 +3261,7 @@
       "heldItems": [
         "Resonant Guard",
         "Focus Band",
-        "Exp Share"
+        "Exp. Share"
       ],
       "battleItem": "Eject Button"
     },
@@ -3705,7 +3723,8 @@
     "difficulty": "Intermediate",
     "tier": "F",
     "routes": [
-      "Lower Route"
+      "Lower Route",
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -3758,7 +3777,8 @@
     "difficulty": "Intermediate",
     "tier": "B+",
     "routes": [
-      "Lower Route"
+      "Lower Route",
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -3774,7 +3794,7 @@
       "heldItems": [
         "Focus Band",
         "Resonant Guard",
-        "Exp Share"
+        "Exp. Share"
       ],
       "battleItem": "Eject Button"
     },
@@ -3861,7 +3881,8 @@
     "difficulty": "Expert",
     "tier": "A+",
     "routes": [
-      "Upper Route"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -3877,7 +3898,7 @@
       "heldItems": [
         "Resonant Guard",
         "Muscle Band",
-        "Exp Share"
+        "Exp. Share"
       ],
       "battleItem": "Full Heal"
     },
@@ -4025,7 +4046,8 @@
     "difficulty": "Novice",
     "tier": "C",
     "routes": [
-      "Upper Route"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -4041,7 +4063,7 @@
       "heldItems": [
         "Buddy Barrier",
         "Resonant Guard",
-        "Exp Share"
+        "Exp. Share"
       ],
       "battleItem": "Slow Smoke"
     },
@@ -4361,7 +4383,7 @@
       "heldItems": [
         "Scope Lens",
         "Muscle Band",
-        "Rapid Fire Scarf"
+        "Rapid-Fire Scarf"
       ],
       "battleItem": "Eject Button"
     },
@@ -4455,7 +4477,8 @@
     "difficulty": "Expert",
     "tier": "D",
     "routes": [
-      "Lower Route"
+      "Lower Route",
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -4511,7 +4534,8 @@
     "difficulty": "Novice",
     "tier": "A+",
     "routes": [
-      "Upper Route"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -4632,7 +4656,7 @@
     "defaultBuild": {
       "heldItems": [
         "Muscle Band",
-        "Rapid Fire Scarf",
+        "Rapid-Fire Scarf",
         "Wise Glasses"
       ],
       "battleItem": "Eject Button"
@@ -4718,7 +4742,8 @@
     "difficulty": "Novice",
     "tier": "A",
     "routes": [
-      "Upper Route"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -4732,7 +4757,7 @@
     },
     "defaultBuild": {
       "heldItems": [
-        "Exp Share",
+        "Exp. Share",
         "Buddy Barrier",
         "Wise Glasses"
       ],
@@ -4886,7 +4911,7 @@
       "heldItems": [
         "Muscle Band",
         "Scope Lens",
-        "Rapid Fire Scarf"
+        "Rapid-Fire Scarf"
       ],
       "battleItem": "Full Heal"
     },
@@ -4996,7 +5021,7 @@
       "heldItems": [
         "Rusted Sword",
         "Muscle Band",
-        "Rapid Fire Scarf"
+        "Rapid-Fire Scarf"
       ],
       "battleItem": "Full Heal"
     },

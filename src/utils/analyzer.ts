@@ -45,9 +45,24 @@ export interface WeaknessItem {
   suggestion: string;
 }
 
+export interface ScoreBreakdown {
+  meta: number;     // 0 - 40
+  comp: number;     // 0 - 30
+  stats: number;    // 0 - 20
+  synergy: number;  // 0 - 10
+  penalty: number;  // deducted for role over-stacking
+}
+
+export interface ItemAuditSuggestion {
+  item: string;
+  reason: string;
+  severity: 'must' | 'recommended';
+}
+
 export interface TeamAnalysis {
   pokemon: PokemonData[];
   overallScore: number;
+  scoreBreakdown: ScoreBreakdown;
   ratingLabel: string;
   stats: PokemonStats;
   routes: RouteAssignment;
@@ -115,19 +130,27 @@ export interface DraftPickPhaseInfo {
 }
 
 export interface BanStrategyGuidance {
-  mode: 'full-deny' | 'trade-splus' | 'first-pick-secure' | 'normal';
+  mode: 'full-deny' | 'leave-two-open' | 'trade-splus' | 'first-pick-secure' | 'normal';
   headline: string;
   detail: string;
   warning?: string;
   openSPlusSlugs: string[];
 }
 
+// Used by assignRoutes() to pick the best Jungler among 5 picks
 const PRIMARY_JUNGLER_SLUGS = new Set([
   'mimikyu', 'ceruledge', 'urshifu', 'blaziken', 'scyther',
   'greninja', 'cinderace', 'dragapult', 'glaceon', 'decidueye',
   'gardevoir', 'delphox', 'chandelure', 'mewtwoy',
   'charizard', 'mega-charizard-x', 'mega-charizard-y',
   'tyranitar', 'garchomp', 'dragonite', 'gyarados', 'mega-gyarados',
+  'leafeon', 'zoroark', 'dodrio', 'absol', 'gengar', 'talonflame',
+  'zeraora', 'meowscarada', 'darkrai', 'rapidash', 'meowth', 'jolteon',
+]);
+
+// Dedicated / primary Junglers that genuinely fill the team's Jungle slot (excludes lane-flex picks like Blaziken, Gardevoir, Charizard, Mewtwo Y)
+const DEDICATED_JUNGLER_SLUGS = new Set([
+  'mimikyu', 'urshifu', 'scyther', 'greninja', 'cinderace', 'dragapult', 'glaceon',
   'leafeon', 'zoroark', 'dodrio', 'absol', 'gengar', 'talonflame',
   'zeraora', 'meowscarada', 'darkrai', 'rapidash', 'meowth', 'jolteon',
 ]);
@@ -544,6 +567,7 @@ export function analyzeTeam(
   };
 
   let overallScore = 0;
+  let scoreBreakdown: ScoreBreakdown = { meta: 0, comp: 0, stats: 0, synergy: 0, penalty: 0 };
   if (pokemon.length > 0) {
     // 1. Meta / Tier List Quality (0 - 40 pts)
     const tierEvaluations = pokemon.map(getTierQualityPoints);
@@ -600,8 +624,16 @@ export function analyzeTeam(
     const topSynergySum = activeSynergies.slice(0, 3).reduce((acc, s) => acc + s.score, 0);
     const synergyScore = Math.min(10, topSynergySum * 1.35);
 
-    const rawTotal = metaScore + compScore + statScore + synergyScore - Math.round(roleStackPenalty * 0.65);
+    const extraPenalty = Math.round(roleStackPenalty * 0.65);
+    const rawTotal = metaScore + compScore + statScore + synergyScore - extraPenalty;
     overallScore = Math.max(20, Math.min(98, Math.round(rawTotal)));
+    scoreBreakdown = {
+      meta: Math.round(metaScore),
+      comp: Math.round(compScore),
+      stats: Math.round(statScore),
+      synergy: Math.round(synergyScore),
+      penalty: extraPenalty,
+    };
   }
 
   const ratingLabel =
@@ -618,6 +650,7 @@ export function analyzeTeam(
   return {
     pokemon,
     overallScore,
+    scoreBreakdown,
     ratingLabel,
     stats,
     routes: assignRoutes(pokemon),
@@ -914,6 +947,54 @@ export function computeWinConditions(
   return candidates.slice(0, 2).map((c) => c.item);
 }
 
+/**
+ * Automated matchup build audit: recommends key counter held/battle items based on enemy comp.
+ */
+export function getMatchupItemAudit(
+  ally: TeamAnalysis,
+  enemy?: TeamAnalysis | null
+): ItemAuditSuggestion[] {
+  if (ally.pokemon.length === 0 || !enemy || enemy.pokemon.length === 0) return [];
+  const items: ItemAuditSuggestion[] = [];
+  const enemyTrait = (k: PokemonTrait) => enemy.traits.find((t) => t.key === k)?.count || 0;
+  const enemyStrongCC = enemy.traits.find((t) => t.key === 'Hindrance')?.strongCount || 0;
+
+  const enemySustain = enemyTrait('Recovery') + enemyTrait('Shield');
+  if (enemySustain >= 3 || enemy.pokemon.some((p) => ['clefable', 'blissey', 'goodra', 'trevenant', 'scizor', 'comfey'].includes(p.slug))) {
+    items.push({
+      item: 'Curse Bangle / Curse Incense',
+      reason: 'Potong heal/sustain tinggi lawan saat skirmish & war Rayquaza.',
+      severity: enemySustain >= 3 ? 'must' : 'recommended',
+    });
+  }
+
+  if (enemyTrait('Hindrance') >= 3 || enemyStrongCC >= 2) {
+    items.push({
+      item: 'Full Heal',
+      reason: 'Wajib untuk carry melee/diver agar tidak langsung mati terkena rantai CC lawan.',
+      severity: enemyStrongCC >= 2 ? 'must' : 'recommended',
+    });
+  }
+
+  if (enemy.specialCount >= 4) {
+    items.push({
+      item: 'Assault Vest',
+      reason: 'Lawan dominan Special Attack — sangat efektif di Defender / frontline.',
+      severity: 'recommended',
+    });
+  }
+
+  if (ally.roleCounts.Supporter >= 1 || ally.roleCounts.Defender >= 1) {
+    items.push({
+      item: 'Exp. Share',
+      reason: 'Pastikan Upper Support / Defender membawa Exp. Share untuk akselerasi level carry.',
+      severity: 'recommended',
+    });
+  }
+
+  return items.slice(0, 3);
+}
+
 export interface DraftHelperContext {
   myTeam?: RivalTeam | null;
   enemyRival?: RivalTeam | null;
@@ -948,8 +1029,7 @@ export function getDraftPickPhaseInfo(allyAnalysis: TeamAnalysis): DraftPickPhas
   const jungleFilled = allyAnalysis.pokemon.some(
     (p) =>
       p.role === 'Speedster' ||
-      (p.routes.length === 1 && p.routes[0] === 'Jungle') ||
-      PRIMARY_JUNGLER_SLUGS.has(p.slug)
+      DEDICATED_JUNGLER_SLUGS.has(p.slug)
   );
   const upperSupportFilled =
     allyAnalysis.roleCounts.Supporter >= 1 || allyAnalysis.roleCounts.Defender >= 2;
@@ -1015,7 +1095,9 @@ export function getDraftHelperRecommendations(
     const r = playerRoleRaw.toLowerCase();
     if (r.includes('jung') || r.includes('center')) return !phaseInfo.jungleFilled;
     if (r.includes('supp')) return !phaseInfo.upperSupportFilled;
-    if (r.includes('def')) return allyAnalysis.roleCounts.Defender < 2;
+    if (r.includes('def')) {
+      return allyAnalysis.roleCounts.Defender === 0 || (allyAnalysis.roleCounts.Defender === 1 && allyAnalysis.roleCounts.Supporter === 0);
+    }
     return true;
   };
 
@@ -1042,10 +1124,20 @@ export function getDraftHelperRecommendations(
     }
   }
 
-  // Index Enemy LCQ team priority picks for Deny / Steal value
+  // Role-aware Enemy LCQ team priority picks for Deny / Steal value
+  const enemyPhaseInfo = getDraftPickPhaseInfo(enemyAnalysis);
+  const isEnemyRoleOpen = (playerRoleRaw: string): boolean => {
+    const r = playerRoleRaw.toLowerCase();
+    if (r.includes('jung') || r.includes('center')) return !enemyPhaseInfo.jungleFilled;
+    if (r.includes('supp')) return !enemyPhaseInfo.upperSupportFilled;
+    if (r.includes('def')) return enemyAnalysis.roleCounts.Defender < 2;
+    return true;
+  };
+
   const enemyPrioInfo = new Map<string, { weight: number; label: string }>();
   if (context?.enemyRival) {
     for (const pl of context.enemyRival.players) {
+      if (!isEnemyRoleOpen(pl.role || '')) continue;
       for (const s of pl.priorityPicks.mustBan) {
         enemyPrioInfo.set(s, {
           weight: 1.6,
@@ -1110,7 +1202,8 @@ export function getDraftHelperRecommendations(
       p,
       enemyAnalysis.pokemon,
       allyAnalysis.pokemon,
-      context?.pokemonOverrides
+      context?.pokemonOverrides,
+      context?.enemySetupsBySlug
     );
 
     // 0. Synergy with already-picked allies (Dive / Brawl / Lane 2v2 / Blissey / Comfey / Hoopa)
@@ -1289,18 +1382,13 @@ export function getDraftHelperRecommendations(
       }
     }
 
-    // 6. Meta-Tier-Dominant Scoring (S+ / S / A+ dominate; A conditional; B/C excluded in All mode)
+    // 6. Meta-Tier-Dominant Scoring (single source of truth from TIER_META; S+ boosted in Early Pick)
     const customTier = tierLookup.get(p.slug);
     if (customTier) {
-      const metaBonusMap: Record<TierRank, number> = {
-        'S+': phaseInfo.phase === 'early' ? 5.4 : 4.2,
-        S: 3.0,
-        'A+': 2.2,
-        A: 0.8,
-        B: -1.5,
-        C: -3.5,
-      };
-      const bonus = metaBonusMap[customTier];
+      const bonus =
+        customTier === 'S+' && phaseInfo.phase === 'early'
+          ? TIER_META['S+'].pickBonus + 1.2
+          : TIER_META[customTier].pickBonus;
       score += bonus;
       if (customTier === 'S+' || customTier === 'S' || customTier === 'A+') {
         reasons.push(`Tier List ${customTier} +${bonus.toFixed(1)}`);
@@ -1328,30 +1416,42 @@ export function getDraftHelperRecommendations(
 
   const evaluated = baseCandidates.map(evaluateCandidate);
 
-  // Strict pass: apply hard-block anti-synergies & Meta-Tier-Dominant filtering (no B/C; A only with strong reason)
+  // Strict pass: apply hard-block anti-synergies & Meta-Tier-Dominant filtering (no B/C; A & untiered only with strong reason)
   const primaryPool = evaluated.filter((item) => {
     if (isGeneralRoleFilter && item.blocked) return false;
     if (enforceMetaTierFilter) {
       const t = item.customTier;
       if (t === 'B' || t === 'C') return false;
-      if (t === 'A') {
+      if (t === 'A' || !t) {
         const hasStrongJustification =
           item.rec.tags.includes('hard-counter') ||
           item.rec.tags.includes('synergy') ||
           item.rec.tags.includes('my-pool');
         if (!hasStrongJustification) return false;
       }
-      // Untiered heroes (not placed in custom tier list yet) are excluded while meta pool is rich
-      if (!t) return false;
     }
     return true;
   });
 
-  // Pin eligible open S+ heroes strictly at the top across Pick 1-5 (within role/slot caps & anti-synergy rules)
+  // Guardrailed S+ top pinning: always pin open S+ on Pick 1-3; on Pick 4-5 guard against fatal comp breaks
+  const canPinSPlus = (item: (typeof evaluated)[number]): boolean => {
+    if (item.customTier !== 'S+') return false;
+    if (allyAnalysis.pokemon.length <= 2) return true;
+    const p = item.rec.pokemon;
+    // At Pick 5 with 0 Frontline, don't pin a non-frontline S+ ahead of a needed Frontline
+    if (allyAnalysis.pokemon.length >= 4 && !phaseInfo.frontlineFilled && !p.traits.includes('Frontline durability')) {
+      return false;
+    }
+    // Don't pin a 3rd Attacker or redundant 2nd Speedster when Jungle is already filled
+    if (allyAnalysis.roleCounts.Attacker >= 2 && p.role === 'Attacker') return false;
+    if (phaseInfo.jungleFilled && p.role === 'Speedster') return false;
+    return true;
+  };
+
   primaryPool.sort((a, b) => {
-    const aIsSPlus = a.customTier === 'S+' ? 1 : 0;
-    const bIsSPlus = b.customTier === 'S+' ? 1 : 0;
-    if (aIsSPlus !== bIsSPlus) return bIsSPlus - aIsSPlus;
+    const aPin = canPinSPlus(a) ? 1 : 0;
+    const bPin = canPinSPlus(b) ? 1 : 0;
+    if (aPin !== bPin) return bPin - aPin;
     return b.rec.score - a.rec.score;
   });
 
@@ -1375,12 +1475,21 @@ export function getBanStrategyGuidance(
   ourSide: 'left' | 'right',
   tierList: CustomTierList | null | undefined,
   unavailableSlugs: Set<string>,
-  remainingOurBans: number
+  remainingOurBans: number,
+  activeTeamName = 'Tim Kita'
 ): BanStrategyGuidance {
-  const openSPlusSlugs = (tierList?.['S+'] || []).filter(
-    (s) => !unavailableSlugs.has(s) && Boolean(POKEMON_BY_SLUG[s])
-  );
+  const configuredSPlus = (tierList?.['S+'] || []).filter((s) => Boolean(POKEMON_BY_SLUG[s]));
+  const openSPlusSlugs = configuredSPlus.filter((s) => !unavailableSlugs.has(s));
   const count = openSPlusSlugs.length;
+
+  if (configuredSPlus.length === 0) {
+    return {
+      mode: 'normal',
+      headline: 'Belum ada hero di Tier S+.',
+      detail: 'Isi Tier S+ di tab Tier List untuk mengaktifkan strategi Full Deny / Trade S+, atau fokus ban target Tim LCQ lawan.',
+      openSPlusSlugs,
+    };
+  }
 
   if (count === 0) {
     return {
@@ -1391,9 +1500,18 @@ export function getBanStrategyGuidance(
     };
   }
 
+  if (remainingOurBans <= 0) {
+    return {
+      mode: 'normal',
+      headline: `Fase Ban Selesai (${count} S+ masih terbuka)`,
+      detail: 'Siapkan prioritas Pick 1–2 untuk mengamankan atau melakukan trade hero S+ yang masih terbuka.',
+      openSPlusSlugs,
+    };
+  }
+
   if (ourSide === 'right') {
-    // Second Pick logic: either ban ALL open S+ (<= 3 and enough bans) OR ban >=1 and leave >=2 open to trade!
-    if (count <= 3 && count <= Math.max(1, remainingOurBans)) {
+    // Second Pick: if we have enough bans to close ALL open S+ (<=3), Full Deny!
+    if (count <= 3 && count <= remainingOurBans) {
       return {
         mode: 'full-deny',
         headline: `Second Pick — Full Deny S+ (${count} S+ terbuka)`,
@@ -1402,11 +1520,13 @@ export function getBanStrategyGuidance(
       };
     }
 
-    if (count === 1) {
+    // Critical trap guard: 2 S+ open and only 1 ban left -> DO NOT ban an S+ (leaving 1 free for First Pick!)
+    if (count === 2 && remainingOurBans === 1) {
       return {
-        mode: 'full-deny',
-        headline: 'Second Pick — Wajib Ban 1 S+ Tersisa!',
-        detail: 'Hanya tersisa 1 hero S+ terbuka. Jika tidak di-ban, First Pick akan langsung mengamankannya gratis.',
+        mode: 'leave-two-open',
+        headline: 'Second Pick — Biarkan 2 S+ Terbuka (Trade 1-for-1!)',
+        detail:
+          'Jangan ban salah satu dari 2 hero S+ tersisa (itu memberi 1 S+ gratis ke First Pick). Gunakan ban terakhir ke target spesifik lawan / Tier S, lalu trade 1 S+ di Pick 1–2.',
         openSPlusSlugs,
       };
     }
@@ -1425,7 +1545,7 @@ export function getBanStrategyGuidance(
     return {
       mode: 'first-pick-secure',
       headline: `First Pick — Amankan S+ (${heroName})`,
-      detail: `Tersisa 1 hero S+ terbuka (${heroName}). Jangan di-ban jika Singkong Keju ingin langsung mengambilnya di Pick 1; fokus ban target lawan.`,
+      detail: `Tersisa 1 hero S+ terbuka (${heroName}). Jangan di-ban jika ${activeTeamName} ingin langsung mengambilnya di Pick 1; fokus ban target lawan.`,
       openSPlusSlugs,
     };
   }
@@ -1433,7 +1553,7 @@ export function getBanStrategyGuidance(
   return {
     mode: 'first-pick-secure',
     headline: `First Pick — Kontrol Pool S+ (${count} S+ terbuka)`,
-    detail: 'Ban target khusus lawan atau hero S+ di luar pool Singkong Keju sambil menyisakan S+ andalan kita untuk Pick 1.',
+    detail: `Ban target khusus lawan atau hero S+ di luar pool ${activeTeamName} sambil menyisakan S+ andalan kita untuk Pick 1.`,
     openSPlusSlugs,
   };
 }
@@ -1449,10 +1569,17 @@ export function getBanHelperRecommendations(
   tierList?: CustomTierList | null,
   remainingOurBans = 3,
   routeFilter?: RouteName | 'All',
-  pokemonOverrides?: PokemonOverridesMap | null
+  pokemonOverrides?: PokemonOverridesMap | null,
+  activeTeamName = 'Tim Kita'
 ): HelperRecommendation[] {
   const tierLookup = buildTierLookup(tierList);
-  const strategy = getBanStrategyGuidance(ourSide, tierList, unavailableSlugs, remainingOurBans);
+  const strategy = getBanStrategyGuidance(
+    ourSide,
+    tierList,
+    unavailableSlugs,
+    remainingOurBans,
+    activeTeamName
+  );
   const scoreMap = new Map<
     string,
     { score: number; reasons: string[]; tags: Set<HelperRecommendation['tags'][number]> }
@@ -1506,15 +1633,18 @@ export function getBanHelperRecommendations(
   if (tierList) {
     for (const slug of tierList['S+'] || []) {
       if (ourSide === 'right') {
-        const sPlusWeight = strategy.mode === 'full-deny' ? 5.8 : 4.2;
+        // When in leave-two-open mode (2 S+ open, 1 ban left), DO NOT boost S+ bans!
+        if (strategy.mode === 'leave-two-open') continue;
+        const sPlusWeight =
+          strategy.mode === 'full-deny' ? TIER_META['S+'].banBonus : 4.2;
         const label =
           strategy.mode === 'full-deny'
             ? 'Second Pick: Full Deny S+'
             : 'Second Pick: Prioritas Ban / Trade S+';
         addReason(slug, sPlusWeight, label, 'tier-meta');
       } else {
-        // First pick only lightly suggests S+ if multiple S+ are open
-        const fpWeight = strategy.openSPlusSlugs.length >= 2 ? 2.4 : 0.8;
+        // First pick only suggests S+ bans when multiple S+ are open (staying above Tier S general banBonus)
+        const fpWeight = strategy.openSPlusSlugs.length >= 2 ? 3.2 : 0.8;
         addReason(slug, fpWeight, 'Acuan Umum: Tier S+', 'tier-meta');
       }
     }

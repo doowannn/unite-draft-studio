@@ -72,7 +72,7 @@ export function Navbar({
                     <Icon className="w-4 h-4 shrink-0" />
                     <span>{t.label}</span>
                     {t.badge !== undefined && (
-                      <span className="px-1.5 py-0.2 text-[10px] rounded bg-[#232938] text-slate-300 font-semibold">
+                      <span className="px-1.5 py-0.5 text-[10px] rounded bg-[#232938] text-slate-300 font-semibold">
                         {t.badge}
                       </span>
                     )}

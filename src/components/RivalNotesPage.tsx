@@ -20,6 +20,8 @@ import {
   downloadJsonFile,
   formatRivalForDiscord,
   getSeedRivalTeams,
+  normalizeRivalTeam,
+  safeCopyText,
 } from '../utils/storage';
 import { PokemonAvatar } from './PokemonAvatar';
 import { PokemonMultiPickerModal } from './PokemonMultiPickerModal';
@@ -139,9 +141,11 @@ export function RivalNotesPage({
   };
 
   const handleDeleteTeam = (id: string) => {
+    const target = teams.find((t) => t.id === id);
+    if (!window.confirm(`Hapus catatan tim "${target?.name || id}" secara permanen?`)) return;
     const next = teams.filter((t) => t.id !== id);
     onChangeTeams(next);
-    if (selectedId === id) setSelectedId(next[0]?.id || '');
+    if (selectedId === id) setSelectedId(next[0]?.id || myTeam.id);
     onNotify('Tim LCQ dihapus.');
   };
 
@@ -158,15 +162,22 @@ export function RivalNotesPage({
       try {
         const parsed = JSON.parse(String(reader.result));
         if (!Array.isArray(parsed)) throw new Error('Invalid JSON');
-        const imported = parsed as RivalTeam[];
         const map = new Map<string, RivalTeam>();
         for (const t of teams) map.set(t.id, t);
-        for (const t of imported) {
-          if (t && t.id && t.name) map.set(t.id, t);
+        let validCount = 0;
+        let firstImportedId = '';
+        for (const rawTeam of parsed) {
+          if (rawTeam && typeof rawTeam === 'object' && typeof rawTeam.name === 'string' && rawTeam.name.trim()) {
+            const normalized = normalizeRivalTeam(rawTeam as Partial<RivalTeam>);
+            map.set(normalized.id, normalized);
+            if (!firstImportedId) firstImportedId = normalized.id;
+            validCount++;
+          }
         }
+        if (validCount === 0) throw new Error('No valid teams');
         onChangeTeams(Array.from(map.values()));
-        if (imported[0]?.id) setSelectedId(imported[0].id);
-        onNotify(`Berhasil mengimpor ${imported.length} tim.`);
+        if (firstImportedId) setSelectedId(firstImportedId);
+        onNotify(`Berhasil mengimpor ${validCount} tim.`);
       } catch {
         onNotify('Format file JSON tidak valid.');
       }
@@ -176,6 +187,13 @@ export function RivalNotesPage({
   };
 
   const handleReloadSeed = () => {
+    if (
+      !window.confirm(
+        'Sinkronkan ulang dari rivalTeams.json? Catatan tim bawaan (Bocchi & Markgods) yang sudah diedit akan ditimpa ke versi seed.'
+      )
+    ) {
+      return;
+    }
     const seeded = getSeedRivalTeams();
     const map = new Map<string, RivalTeam>();
     for (const t of teams) map.set(t.id, t);
@@ -187,8 +205,8 @@ export function RivalNotesPage({
 
   const handleCopyDiscord = async () => {
     if (!selectedTeam) return;
-    await navigator.clipboard.writeText(formatRivalForDiscord(selectedTeam));
-    onNotify('Ringkasan scouting disalin ke clipboard.');
+    const ok = await safeCopyText(formatRivalForDiscord(selectedTeam));
+    onNotify(ok ? 'Ringkasan scouting disalin ke clipboard.' : 'Gagal menyalin ke clipboard.');
   };
 
   const linkedDrafts = selectedTeam
@@ -233,13 +251,31 @@ export function RivalNotesPage({
           <span className="text-[11px] font-display font-bold text-slate-300 uppercase tracking-wider">
             Pilih Tim ({teams.length + 1})
           </span>
-          <button
-            type="button"
-            onClick={handleAddTeam}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-purple-600 text-[11px] font-semibold text-white cursor-pointer"
-          >
-            <Plus className="w-3 h-3" /> Tambah Tim
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="p-1.5 rounded-md bg-[#1a1f2b] border border-[#2a3142] text-slate-300 cursor-pointer"
+              title="Import JSON"
+            >
+              <Upload className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleExportJson}
+              className="p-1.5 rounded-md bg-[#1a1f2b] border border-[#2a3142] text-slate-300 cursor-pointer"
+              title="Export JSON"
+            >
+              <Download className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleAddTeam}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-purple-600 text-[11px] font-semibold text-white cursor-pointer"
+            >
+              <Plus className="w-3 h-3" /> Tambah Tim
+            </button>
+          </div>
         </div>
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           <button
@@ -294,7 +330,7 @@ export function RivalNotesPage({
               <span className="font-display font-bold text-xs text-white truncate">
                 [{myTeam.tag}] {myTeam.name}
               </span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded bg-purple-600/30 text-purple-200 font-semibold">
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-600/30 text-purple-200 font-semibold">
                 MY TEAM
               </span>
             </div>
@@ -346,7 +382,7 @@ export function RivalNotesPage({
                   <span className="font-display font-bold text-xs text-white truncate">
                     [{t.tag}] {t.name}
                   </span>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#1a1f2b] text-slate-300">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1a1f2b] text-slate-300">
                     {t.threatLevel}
                   </span>
                 </div>
@@ -684,7 +720,7 @@ export function RivalNotesPage({
                                             },
                                           }))
                                         }
-                                        className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#0c0e12] border border-slate-600 text-slate-300 hover:text-red-400 hidden group-hover:flex items-center justify-center cursor-pointer"
+                                        className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#0c0e12] border border-slate-600 text-slate-300 hover:text-red-400 flex sm:hidden sm:group-hover:flex items-center justify-center cursor-pointer"
                                       >
                                         <X className="w-2.5 h-2.5" />
                                       </button>
