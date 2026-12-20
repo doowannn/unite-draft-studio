@@ -138,9 +138,9 @@ export function HeroSettingsPage({
   };
 
   return (
-    <div className="max-w-[1520px] mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-[310px_1fr] gap-5 items-start">
-      {/* Left Sidebar: 103 Pokemon Selector */}
-      <aside className="rounded-xl border border-[#232836] bg-[#13161d] p-3.5 space-y-3">
+    <div className="max-w-[1520px] mx-auto px-3 sm:px-4 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[310px_1fr] gap-4 sm:gap-5 items-start">
+      {/* Left Sidebar (Desktop) / Compact Top Selector (Mobile) */}
+      <aside className="rounded-xl border border-[#232836] bg-[#13161d] p-3 sm:p-3.5 space-y-2.5 sm:space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-display font-bold text-sm text-white">
             <SlidersHorizontal className="w-4 h-4 text-purple-400" /> Setting Hero
@@ -187,7 +187,34 @@ export function HeroSettingsPage({
           ))}
         </div>
 
-        <div className="space-y-1 max-h-[540px] overflow-y-auto pr-1">
+        {/* Mobile Horizontal Hero Chip Strip (lg:hidden) */}
+        <div className="flex lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          {filteredList.map((p) => {
+            const active = selectedPokemon.slug === p.slug;
+            const hasOv = Boolean(overrides[p.slug]);
+            return (
+              <button
+                key={`m-hero-${p.slug}`}
+                type="button"
+                onClick={() => setSelectedSlug(p.slug)}
+                className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-left transition cursor-pointer ${
+                  active
+                    ? 'bg-[#1c212e] border-purple-400 text-white'
+                    : 'bg-[#0c0e12] border-[#232836] text-slate-300'
+                }`}
+              >
+                <PokemonAvatar slug={p.slug} size="xs" />
+                <span className="text-[11px] font-semibold whitespace-nowrap">
+                  {p.displayName}
+                </span>
+                {hasOv && <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Desktop Vertical Hero List (hidden lg:block) */}
+        <div className="hidden lg:block space-y-1 max-h-[540px] overflow-y-auto pr-1">
           {filteredList.map((p) => {
             const active = selectedPokemon.slug === p.slug;
             const hasOv = Boolean(overrides[p.slug]);

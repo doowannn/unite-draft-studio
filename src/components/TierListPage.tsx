@@ -264,7 +264,7 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
                         </button>
 
                         {isOpen && (
-                          <div className="absolute left-0 top-full mt-1.5 z-30 p-1.5 rounded-lg bg-[#0c0e12] border border-[#2d3548] shadow-xl flex items-center gap-1">
+                          <div className="hidden md:flex absolute left-0 top-full mt-1.5 z-30 p-1.5 rounded-lg bg-[#0c0e12] border border-[#2d3548] shadow-xl items-center gap-1">
                             {TIER_ORDER.map((t) => (
                               <button
                                 key={t}
@@ -341,7 +341,7 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
                       <span className="text-xs font-semibold text-white">{p.displayName}</span>
                     </button>
                     {isOpen && (
-                      <div className="absolute left-0 top-full mt-1.5 z-30 p-1.5 rounded-lg bg-[#0c0e12] border border-[#2d3548] shadow-xl flex items-center gap-1">
+                      <div className="hidden md:flex absolute left-0 top-full mt-1.5 z-30 p-1.5 rounded-lg bg-[#0c0e12] border border-[#2d3548] shadow-xl items-center gap-1">
                         {TIER_ORDER.map((t) => (
                           <button
                             key={t}
@@ -359,6 +359,68 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
               })}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Mobile Fixed Bottom Action Sheet for Touch Tier Assignment (md:hidden) */}
+      {activeSlug && POKEMON_BY_SLUG[activeSlug] && (
+        <div
+          className="md:hidden fixed inset-0 z-40 bg-black/60 flex items-end"
+          onClick={() => setActiveSlug(null)}
+        >
+          <div
+            className="w-full rounded-t-2xl bg-[#13161d] border-t border-[#2d3548] p-4 pb-20 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <PokemonAvatar slug={activeSlug} size="md" />
+                <div className="min-w-0">
+                  <div className="text-sm font-display font-bold text-white truncate">
+                    {POKEMON_BY_SLUG[activeSlug].displayName}
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    Pilih Tier untuk memindahkan hero ini
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveSlug(null)}
+                className="p-1.5 rounded-lg bg-[#1a1f2b] text-slate-300 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {TIER_ORDER.map((t) => {
+                const isCurrent = (tierList[t] || []).includes(activeSlug);
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => movePokemonToTier(activeSlug, t)}
+                    className={`h-11 rounded-lg font-display font-bold text-sm cursor-pointer transition ${
+                      TIER_META[t].badgeBg
+                    } ${isCurrent ? 'ring-2 ring-white' : ''}`}
+                  >
+                    Tier {t}
+                  </button>
+                );
+              })}
+            </div>
+
+            {assignedSet.has(activeSlug) && (
+              <button
+                type="button"
+                onClick={() => movePokemonToTier(activeSlug, null)}
+                className="w-full h-10 rounded-lg bg-red-950/60 border border-red-500/40 text-xs font-bold text-red-300 cursor-pointer"
+              >
+                Keluarkan dari Tier List
+              </button>
+            )}
+          </div>
         </div>
       )}
 

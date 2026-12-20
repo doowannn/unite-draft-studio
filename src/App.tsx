@@ -222,7 +222,7 @@ export function App() {
         onRefreshCloud={() => void hydrateFromCloud(true)}
       />
 
-      <main className="flex-1 pb-12">
+      <main className="flex-1 pb-20 md:pb-12">
         {activeTab === 'draft' && (
           <DraftBoard
             myTeam={myTeam}
@@ -279,7 +279,7 @@ export function App() {
       <RivalQuickDrawer team={drawerTeam} onClose={() => setDrawerRivalId(null)} />
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 px-3.5 py-2 rounded-lg bg-[#1a1f2b] text-white text-xs font-medium border border-[#2d3548]">
+        <div className="fixed bottom-16 md:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-50 px-3.5 py-2.5 rounded-lg bg-[#1a1f2b]/95 backdrop-blur-md text-white text-xs font-medium border border-[#2d3548] shadow-lg text-center sm:text-left">
           {toast}
         </div>
       )}

@@ -226,9 +226,56 @@ export function RivalNotesPage({
   };
 
   return (
-    <div className="max-w-[1520px] mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-[270px_1fr] gap-5 items-start">
-      {/* Sidebar */}
-      <aside className="rounded-xl border border-[#232836] bg-[#13161d] p-3.5 space-y-3">
+    <div className="max-w-[1520px] mx-auto px-3 sm:px-4 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[270px_1fr] gap-4 sm:gap-5 items-start">
+      {/* Mobile Horizontal Team Selector Strip (lg:hidden) */}
+      <div className="lg:hidden rounded-xl border border-[#232836] bg-[#13161d] p-2.5 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-display font-bold text-slate-300 uppercase tracking-wider">
+            Pilih Tim ({teams.length + 1})
+          </span>
+          <button
+            type="button"
+            onClick={handleAddTeam}
+            className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-purple-600 text-[11px] font-semibold text-white cursor-pointer"
+          >
+            <Plus className="w-3 h-3" /> Tambah Tim
+          </button>
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button
+            type="button"
+            onClick={() => setSelectedId(myTeam.id)}
+            className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
+              selectedTeam?.id === myTeam.id
+                ? 'bg-purple-600/25 border-purple-400 text-white'
+                : 'bg-[#0c0e12] border-purple-500/35 text-purple-200'
+            }`}
+          >
+            <Star className="w-3 h-3 fill-purple-400 text-purple-400" />
+            {myTeam.name}
+          </button>
+          {teams.map((t) => {
+            const active = selectedTeam?.id === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSelectedId(t.id)}
+                className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                  active
+                    ? 'bg-[#1f2636] border-orange-400 text-white'
+                    : 'bg-[#0c0e12] border-[#232836] text-slate-300'
+                }`}
+              >
+                [{t.tag}] {t.name}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:block rounded-xl border border-[#232836] bg-[#13161d] p-3.5 space-y-3">
         {/* Pinned My Team: Singkong Keju */}
         <div className="space-y-1.5 pb-3 border-b border-[#232836]">
           <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-purple-400">

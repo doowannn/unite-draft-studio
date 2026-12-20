@@ -125,7 +125,7 @@ function TeamDetailColumn({
   }
 
   return (
-    <div className="space-y-4 p-4 rounded-xl border border-[#232836] bg-[#0c0e12]">
+    <div className="space-y-4 p-3 sm:p-4 rounded-xl border border-[#232836] bg-[#0c0e12]">
       <div className="flex items-center justify-between border-b border-[#232836] pb-2.5">
         <h3 className={`font-display font-bold text-sm ${headerColor}`}>{teamName}</h3>
         <span className="text-xs text-slate-400 font-medium">Skor {analysis.overallScore}/100</span>
@@ -136,7 +136,7 @@ function TeamDetailColumn({
         <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
           Rekomendasi Route
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {(['Upper Route', 'Jungle', 'Lower Route'] as const).map((route) => (
             <div key={route} className="p-2 rounded-lg bg-[#13161d] border border-[#232836]">
               <div className="text-[10px] font-semibold text-slate-400 mb-1.5">{route}</div>

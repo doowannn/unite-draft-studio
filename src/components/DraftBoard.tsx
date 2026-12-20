@@ -128,7 +128,9 @@ export function DraftBoard({
   const [helperRoute, setHelperRoute] = useState<RouteName | 'All'>('All');
 
   const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [mobileEditSlot, setMobileEditSlot] = useState<{ side: TeamSide; index: number } | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
+  const analysisSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!loadedDraft) return;
@@ -563,7 +565,7 @@ export function DraftBoard({
       : 'border-orange-400 bg-orange-500/20';
 
     return (
-      <div className="rounded-xl border border-[#232836] bg-[#13161d] overflow-hidden flex flex-col">
+      <div className="hidden lg:flex rounded-xl border border-[#232836] bg-[#13161d] overflow-hidden flex-col">
         <div className={`h-1 w-full ${topBar}`} />
         <div className="p-2.5 flex flex-col gap-2">
           {/* Header: Fixed Singkong Keju vs Dropdown Tim LCQ (no manual text input) */}
@@ -892,18 +894,178 @@ export function DraftBoard({
     );
   };
 
+  const renderMobileDualStrip = () => {
+    const renderMiniSide = (side: TeamSide) => {
+      const isLeft = side === 'left';
+      const isMySide = side === myTeamSide;
+      const teamName = isLeft ? leftTeamName : rightTeamName;
+      const bans = isLeft ? activeSet.leftBans : activeSet.rightBans;
+      const picks = isLeft ? activeSet.leftPicks : activeSet.rightPicks;
+      const activeRing = isLeft
+        ? 'border-purple-400 bg-purple-500/20 ring-1 ring-purple-400/60'
+        : 'border-orange-400 bg-orange-500/20 ring-1 ring-orange-400/60';
+
+      return (
+        <div
+          className={`p-2 rounded-lg bg-[#0c0e12] border-t-2 border-x border-b border-x-[#232836] border-b-[#232836] space-y-1.5 min-w-0 ${
+            isLeft ? 'border-t-purple-500' : 'border-t-orange-500'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-1 min-w-0">
+            {isMySide ? (
+              <span className="text-[11px] font-display font-bold text-white truncate">
+                {teamName}
+              </span>
+            ) : (
+              <select
+                value={opponentRivalId}
+                onChange={(e) => setOpponentRivalId(e.target.value)}
+                className="w-full h-6 px-1 rounded bg-[#13161d] border border-[#2a3142] text-[10px] font-semibold text-white truncate focus:outline-none"
+              >
+                <option value="">{isLeft ? 'Tim Ungu...' : 'Tim Oren...'}</option>
+                {rivalTeams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    [{t.tag}] {t.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {/* 3 Mini Bans */}
+          <div className="grid grid-cols-3 gap-1">
+            {bans.map((slug, idx) => {
+              const isTargeted =
+                manualSlot?.phase === 'ban' &&
+                manualSlot.side === side &&
+                manualSlot.index === idx;
+              const isAuto =
+                !manualSlot &&
+                activeTurnBatch.some(
+                  (t) => t.phase === 'ban' && t.side === side && t.index === idx
+                );
+              return (
+                <button
+                  key={`m-ban-${side}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    if (slug) handleClearSlot('ban', side, idx);
+                    else setManualSlot({ phase: 'ban', side, index: idx });
+                  }}
+                  className={`h-8 rounded border flex items-center justify-center relative overflow-hidden cursor-pointer ${
+                    isTargeted || isAuto
+                      ? activeRing
+                      : slug
+                      ? 'border-[#2c3345] bg-[#13161d]'
+                      : 'border-[#1d2230] bg-[#101319]'
+                  }`}
+                >
+                  {slug ? (
+                    <>
+                      <PokemonAvatar slug={slug} size="xs" className="opacity-70 grayscale-[30%]" />
+                      <span className="absolute top-0 right-0 text-[8px] px-0.5 bg-black/70 text-red-400 font-bold">
+                        ×
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-[8px] text-slate-600 font-semibold">B{idx + 1}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 5 Mini Picks */}
+          <div className="grid grid-cols-5 gap-1">
+            {picks.map((slug, idx) => {
+              const isTargeted =
+                manualSlot?.phase === 'pick' &&
+                manualSlot.side === side &&
+                manualSlot.index === idx;
+              const isAuto =
+                !manualSlot &&
+                activeTurnBatch.some(
+                  (t) => t.phase === 'pick' && t.side === side && t.index === idx
+                );
+              return (
+                <button
+                  key={`m-pick-${side}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    if (slug) setMobileEditSlot({ side, index: idx });
+                    else setManualSlot({ phase: 'pick', side, index: idx });
+                  }}
+                  className={`aspect-square rounded border flex items-center justify-center relative overflow-hidden cursor-pointer ${
+                    isTargeted || isAuto
+                      ? activeRing
+                      : slug
+                      ? 'border-[#2c3345] bg-[#13161d]'
+                      : 'border-[#1d2230] bg-[#101319]'
+                  }`}
+                >
+                  {slug ? (
+                    <PokemonAvatar slug={slug} size="xs" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-[9px] text-slate-600 font-semibold">{idx + 1}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    };
+
+    const currentTurnSide = manualSlot?.side ?? nextTurn?.side ?? null;
+    const currentTurnPhase = manualSlot?.phase ?? nextTurn?.phase ?? null;
+    const currentTurnIdx = manualSlot?.index ?? nextTurn?.index ?? 0;
+    const turnTeamLabel = currentTurnSide === 'left' ? leftTeamName : rightTeamName;
+
+    return (
+      <div className="lg:hidden sticky top-12 z-30 -mx-3 px-3 py-2 bg-[#0c0e12]/96 backdrop-blur-md border-b border-[#232836] mb-2.5 space-y-1.5">
+        <div className="grid grid-cols-2 gap-2">
+          {renderMiniSide('left')}
+          {renderMiniSide('right')}
+        </div>
+        <div className="flex items-center justify-between gap-2 text-[10px]">
+          <span className="text-slate-300 truncate">
+            {currentTurnSide && currentTurnPhase ? (
+              <>
+                Aktif:{' '}
+                <strong className={currentTurnSide === 'left' ? 'text-purple-300' : 'text-orange-300'}>
+                  {turnTeamLabel} {currentTurnPhase === 'ban' ? 'Ban' : 'Pick'} {currentTurnIdx + 1}
+                </strong>
+              </>
+            ) : (
+              <strong className="text-emerald-400">Draft Selesai (10/10)</strong>
+            )}
+          </span>
+          <button
+            type="button"
+            onClick={() =>
+              analysisSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }
+            className="px-2 py-0.5 rounded bg-[#1a1f2b] border border-[#2d3548] text-slate-200 font-semibold shrink-0 cursor-pointer"
+          >
+            Lihat Analisis ↓
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="max-w-[1520px] mx-auto px-4 py-2">
-      {/* Single-Row Clean Toolbar (Sets on Row 1, No 2-Ban toggle, No Turn Status text) */}
-      <div className="rounded-xl border border-[#232836] bg-[#13161d] px-3 py-2 mb-2.5">
+    <div className="max-w-[1520px] mx-auto px-3 sm:px-4 py-2">
+      {/* Single-Row Clean Toolbar (Desktop) / Compact Wrap Toolbar (Mobile) */}
+      <div className="rounded-xl border border-[#232836] bg-[#13161d] px-2.5 sm:px-3 py-2 mb-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <input
               type="text"
               value={draftName}
               onChange={(e) => setDraftName(e.target.value)}
               placeholder="Nama draft..."
-              className="px-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs font-medium text-white w-44 sm:w-48 focus:outline-none focus:border-slate-500"
+              className="px-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs font-medium text-white w-36 sm:w-48 focus:outline-none focus:border-slate-500"
             />
 
             <select
@@ -955,11 +1117,11 @@ export function DraftBoard({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
             <button
               type="button"
               onClick={handleSwapSides}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer shrink-0 transition"
             >
               <ArrowLeftRight className="w-3.5 h-3.5" /> Tukar Sisi
             </button>
@@ -967,48 +1129,51 @@ export function DraftBoard({
               type="button"
               onClick={handleUndo}
               disabled={history.length === 0}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] disabled:opacity-40 text-xs text-slate-200 border border-[#2a3142] cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] disabled:opacity-40 text-xs text-slate-200 border border-[#2a3142] cursor-pointer shrink-0 transition"
             >
               <Undo2 className="w-3.5 h-3.5" /> Undo
             </button>
             <button
               type="button"
               onClick={handleResetSet}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-red-950/60 hover:text-red-300 text-xs text-slate-200 border border-[#2a3142] cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-red-950/60 hover:text-red-300 text-xs text-slate-200 border border-[#2a3142] cursor-pointer shrink-0 transition"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Reset
             </button>
             <button
               type="button"
               onClick={handleSaveCurrentDraft}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-purple-600 hover:bg-purple-500 text-xs font-medium text-white cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-purple-600 hover:bg-purple-500 text-xs font-medium text-white cursor-pointer shrink-0 transition"
             >
               <Save className="w-3.5 h-3.5" /> Simpan
             </button>
             <button
               type="button"
               onClick={() => setShowHistoryModal(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer shrink-0 transition"
             >
               <FolderOpen className="w-3.5 h-3.5" /> Riwayat ({savedDrafts.length})
             </button>
             <button
               type="button"
               onClick={handleCopyDiscord}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer shrink-0 transition"
             >
               <Copy className="w-3.5 h-3.5" /> Salin
             </button>
             <button
               type="button"
               onClick={handleDownloadPng}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer shrink-0 transition"
             >
               <Download className="w-3.5 h-3.5" /> PNG
             </button>
           </div>
         </div>
       </div>
+
+      {/* Mobile Sticky Dual-Team Draft Strip (Hidden on Desktop lg+) */}
+      {renderMobileDualStrip()}
 
       {/* Main 3-Column Draft Board */}
       <div
@@ -1299,9 +1464,9 @@ export function DraftBoard({
               </div>
             </div>
 
-            {/* Strictly 5 Columns Grid — dynamically fills 100% of remaining height whether Helper is shown or hidden */}
+            {/* Responsive 4-col (Mobile) / Strictly 5-col (sm+/Desktop) Pokédex Grid */}
             <div className="relative flex-1 min-h-[280px]">
-              <div className="lg:absolute lg:inset-0 grid grid-cols-5 gap-2 overflow-y-auto pr-1 content-start max-h-[420px] lg:max-h-none">
+              <div className="lg:absolute lg:inset-0 grid grid-cols-4 sm:grid-cols-5 gap-1.5 sm:gap-2 overflow-y-auto pr-1 content-start max-h-[46vh] lg:max-h-none">
                 {filteredPokemon.map((p) => {
                   const isTaken = takenInSet.has(p.slug);
                   const isFearless = fearlessLocked.has(p.slug);
@@ -1356,14 +1521,133 @@ export function DraftBoard({
       </div>
 
       {/* Post-Draft Analysis */}
-      <DraftAnalysisPanel
-        leftTeamName={leftTeamName}
-        rightTeamName={rightTeamName}
-        leftAnalysis={leftAnalysis}
-        rightAnalysis={rightAnalysis}
-        isComplete={isDraftComplete}
-        onCopySummary={handleCopyDiscord}
-      />
+      {/* Post-Draft Analysis Section */}
+      <div ref={analysisSectionRef} className="scroll-mt-16">
+        <DraftAnalysisPanel
+          leftTeamName={leftTeamName}
+          rightTeamName={rightTeamName}
+          leftAnalysis={leftAnalysis}
+          rightAnalysis={rightAnalysis}
+          isComplete={isDraftComplete}
+          onCopySummary={handleCopyDiscord}
+        />
+      </div>
+
+      {/* Mobile Pick Action Sheet (Edit Skill/Items or Clear/Replace Pick) */}
+      {mobileEditSlot && (() => {
+        const { side, index } = mobileEditSlot;
+        const slug = side === 'left' ? activeSet.leftPicks[index] : activeSet.rightPicks[index];
+        const p = slug ? POKEMON_BY_SLUG[slug] : null;
+        if (!slug || !p) return null;
+        const setupKey = `${side}-${index}`;
+        const setup = activeSet.setups[setupKey] || {
+          move1: p.moves.slot1[0] || '',
+          move2: p.moves.slot2[0] || '',
+          heldItems: ['', '', ''] as [string, string, string],
+          battleItem: p.defaultBuild?.battleItem || 'Eject Button',
+        };
+        return (
+          <div
+            className="lg:hidden fixed inset-0 z-50 bg-black/70 flex items-end"
+            onClick={() => setMobileEditSlot(null)}
+          >
+            <div
+              className="w-full rounded-t-2xl bg-[#13161d] border-t border-[#2d3548] p-4 pb-20 space-y-3"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <PokemonAvatar slug={slug} size="md" />
+                  <div className="min-w-0">
+                    <div className="text-sm font-display font-bold text-white truncate">
+                      {p.displayName}
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      {side === 'left' ? leftTeamName : rightTeamName} · Pick {index + 1}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileEditSlot(null)}
+                  className="p-1.5 rounded-lg bg-[#1a1f2b] text-slate-300 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-semibold uppercase text-slate-400">Skill 1</label>
+                  <select
+                    value={setup.move1 || ''}
+                    onChange={(e) => handleUpdateSetup(setupKey, { move1: e.target.value })}
+                    className="w-full h-9 px-2 rounded-lg bg-[#0c0e12] border border-[#2a3142] text-xs text-white"
+                  >
+                    {p.moves.slot1.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-semibold uppercase text-slate-400">Skill 2</label>
+                  <select
+                    value={setup.move2 || ''}
+                    onChange={(e) => handleUpdateSetup(setupKey, { move2: e.target.value })}
+                    className="w-full h-9 px-2 rounded-lg bg-[#0c0e12] border border-[#2a3142] text-xs text-white"
+                  >
+                    {p.moves.slot2.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] font-semibold uppercase text-slate-400">Battle Item</label>
+                <select
+                  value={setup.battleItem || 'Eject Button'}
+                  onChange={(e) => handleUpdateSetup(setupKey, { battleItem: e.target.value })}
+                  className="w-full h-9 px-2 rounded-lg bg-[#0c0e12] border border-[#2a3142] text-xs text-white"
+                >
+                  {BATTLE_ITEMS.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setManualSlot({ phase: 'pick', side, index });
+                    setMobileEditSlot(null);
+                  }}
+                  className="h-10 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white cursor-pointer"
+                >
+                  Ganti Hero
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleClearSlot('pick', side, index);
+                    setMobileEditSlot(null);
+                  }}
+                  className="h-10 rounded-lg bg-red-950/60 border border-red-500/40 text-xs font-bold text-red-300 cursor-pointer"
+                >
+                  Hapus Pick
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Saved Drafts Modal */}
       {showHistoryModal && (

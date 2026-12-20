@@ -128,7 +128,7 @@ export function ScoreCalculatorPage({
               : 'Terkunci: Hancurkan T1 di lane ini terlebih dahulu'
             : undefined
         }
-        className={`flex items-center justify-between gap-2.5 px-4 py-3.5 rounded-xl border text-left transition w-full ${
+        className={`flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3.5 rounded-xl border text-left transition w-full ${
           goal.broken
             ? 'bg-[#0c0e12] border-[#1d2230] opacity-40 cursor-not-allowed'
             : !unlocked
@@ -221,7 +221,7 @@ export function ScoreCalculatorPage({
                   key={aeos}
                   type="button"
                   onClick={() => handleTeamScore(side, aeos)}
-                  className="py-2.5 rounded-lg bg-[#0c0e12] hover:bg-[#1e2433] border border-[#262c3a] text-sm font-bold text-white cursor-pointer transition"
+                  className="min-h-[44px] py-2.5 rounded-lg bg-[#0c0e12] hover:bg-[#1e2433] active:scale-[0.97] border border-[#262c3a] text-sm font-bold text-white cursor-pointer transition"
                 >
                   +{aeos}
                   {match.isFinalStretch && (
@@ -259,7 +259,60 @@ export function ScoreCalculatorPage({
   };
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 py-5 space-y-4">
+    <div className="max-w-[1280px] mx-auto px-3 sm:px-4 py-3 sm:py-5 space-y-3.5 sm:space-y-4">
+      {/* Mobile Sticky Live Scoreboard Bar */}
+      <div className="md:hidden sticky top-12 z-30 -mx-3 px-3 py-2 bg-[#0c0e12]/96 backdrop-blur-md border-b border-[#232836] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-purple-500 shrink-0" />
+            <span className="font-display font-bold text-lg text-white tabular-nums">
+              {match.left.totalScore}
+            </span>
+          </div>
+          <span className="text-[10px] text-slate-500 font-semibold">VS</span>
+          <div className="flex items-center gap-1.5">
+            <span className="font-display font-bold text-lg text-white tabular-nums">
+              {match.right.totalScore}
+            </span>
+            <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
+          </div>
+          <span
+            className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+              leftAdvice.diff > 0
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : leftAdvice.diff < 0
+                ? 'bg-rose-500/20 text-rose-300'
+                : 'bg-[#1a1f2b] text-slate-300'
+            }`}
+          >
+            {leftAdvice.diff > 0 ? `+${leftAdvice.diff}` : leftAdvice.diff}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleToggleFinalStretch}
+            className={`px-2 py-1 rounded text-[10px] font-bold border cursor-pointer ${
+              match.isFinalStretch
+                ? 'bg-amber-500 text-slate-950 border-amber-400'
+                : 'bg-[#13161d] text-slate-300 border-[#262c3a]'
+            }`}
+          >
+            2x {match.isFinalStretch ? 'ON' : 'OFF'}
+          </button>
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={match.logs.length === 0}
+            className="p-1.5 rounded bg-[#13161d] disabled:opacity-40 text-slate-200 border border-[#262c3a] cursor-pointer"
+            title="Undo"
+          >
+            <Undo2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
       {/* Compact Header & Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -325,79 +378,138 @@ export function ScoreCalculatorPage({
         </div>
       </div>
 
-      {/* Bigger Theia Sky Ruins (Map Rayquaza) Goal Tracker — Compact Center Rayquaza Pit, Wide Home Bases */}
-      <div className="rounded-xl border border-[#232836] bg-[#13161d] p-5 space-y-3.5">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Peta Theia Sky Ruins (Klik Goal Lawan untuk Ganti Target)
+      {/* Bigger Theia Sky Ruins (Map Rayquaza) Goal Tracker */}
+      <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3.5 sm:p-5 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Peta Theia Sky Ruins (Klik Goal Target)
           </span>
-          <span className="text-xs text-slate-500">T1: 80 · T2: 100 · Base: ∞</span>
+          <span className="text-[11px] text-slate-500">T1: 80 · T2: 100 · Base: ∞</span>
         </div>
 
-        {/* Top Lane + Regieleki */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_180px_1fr] gap-3 items-center">
-          <div className="grid grid-cols-2 gap-2.5">
-            {renderGoalButton('left', 'top-t2')}
-            {renderGoalButton('left', 'top-t1')}
-          </div>
-
-          <div className="px-2.5 py-2.5 rounded-xl bg-[#0c0e12] border border-[#232836] flex flex-col items-center gap-1.5">
-            <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-300">
-              <RegielekiIcon className="w-3.5 h-3.5" /> Regieleki
+        {/* Mobile Compact 2-Side Goal Map (lg:hidden) */}
+        <div className="lg:hidden space-y-2.5">
+          <div className="grid grid-cols-2 gap-2">
+            <div className="px-2.5 py-2 rounded-lg bg-[#0c0e12] border border-[#232836] flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-300">
+                <RegielekiIcon className="w-3.5 h-3.5 shrink-0" /> Eleki
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => handleRegieleki('left')}
+                  className="px-2 py-1 rounded bg-purple-600 text-[10px] font-bold text-white cursor-pointer"
+                >
+                  +20
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRegieleki('right')}
+                  className="px-2 py-1 rounded bg-orange-600 text-[10px] font-bold text-white cursor-pointer"
+                >
+                  +20
+                </button>
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 w-full">
-              <button
-                type="button"
-                onClick={() => handleRegieleki('left')}
-                className="py-1.5 rounded-md bg-purple-600/85 hover:bg-purple-500 text-[10px] font-bold text-white cursor-pointer"
-              >
-                +{match.isFinalStretch ? 40 : 20}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleRegieleki('right')}
-                className="py-1.5 rounded-md bg-orange-600/85 hover:bg-orange-500 text-[10px] font-bold text-white cursor-pointer"
-              >
-                +{match.isFinalStretch ? 40 : 20}
-              </button>
+            <div className="px-2.5 py-2 rounded-lg bg-[#0c0e12] border border-[#232836] flex items-center justify-center gap-1.5">
+              <RayquazaIcon className="w-4 h-4 shrink-0" />
+              <span className="font-display font-bold text-[11px] text-emerald-400">
+                Rayquaza {match.isFinalStretch ? '· 2x' : ''}
+              </span>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            {renderGoalButton('right', 'top-t1')}
-            {renderGoalButton('right', 'top-t2')}
+            <div className="space-y-2">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-purple-400 px-1">
+                Goal {match.left.name}
+              </div>
+              {renderGoalButton('left', 'top-t1')}
+              {renderGoalButton('left', 'top-t2')}
+              {renderGoalButton('left', 'bot-t1')}
+              {renderGoalButton('left', 'bot-t2')}
+              {renderGoalButton('left', 'base')}
+            </div>
+            <div className="space-y-2">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-orange-400 px-1">
+                Goal {match.right.name}
+              </div>
+              {renderGoalButton('right', 'top-t1')}
+              {renderGoalButton('right', 'top-t2')}
+              {renderGoalButton('right', 'bot-t1')}
+              {renderGoalButton('right', 'bot-t2')}
+              {renderGoalButton('right', 'base')}
+            </div>
           </div>
         </div>
 
-        {/* Center: Wide Home Bases (1fr) + Compact Rayquaza Pit (180px) */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_180px_1fr] gap-3 items-center">
-          {renderGoalButton('left', 'base')}
+        {/* Desktop Full 3-Column Theia Sky Ruins Map (hidden lg:block) */}
+        <div className="hidden lg:block space-y-3.5">
+          {/* Top Lane + Regieleki */}
+          <div className="grid grid-cols-[1fr_180px_1fr] gap-3 items-center">
+            <div className="grid grid-cols-2 gap-2.5">
+              {renderGoalButton('left', 'top-t2')}
+              {renderGoalButton('left', 'top-t1')}
+            </div>
 
-          <div className="py-3 px-2 rounded-xl bg-[#0c0e12] border border-[#232836] flex flex-col items-center justify-center gap-1 text-center">
-            <RayquazaIcon className="w-5 h-5 shrink-0" />
-            <span className="font-display font-bold text-xs text-emerald-400">Rayquaza Pit</span>
-            <span className="text-[10px] text-slate-500">
-              {match.isFinalStretch ? '2x Aktif' : 'Spawn 2:00'}
-            </span>
+            <div className="px-2.5 py-2.5 rounded-xl bg-[#0c0e12] border border-[#232836] flex flex-col items-center gap-1.5">
+              <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-300">
+                <RegielekiIcon className="w-3.5 h-3.5" /> Regieleki
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 w-full">
+                <button
+                  type="button"
+                  onClick={() => handleRegieleki('left')}
+                  className="py-1.5 rounded-md bg-purple-600/85 hover:bg-purple-500 text-[10px] font-bold text-white cursor-pointer"
+                >
+                  +20
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRegieleki('right')}
+                  className="py-1.5 rounded-md bg-orange-600/85 hover:bg-orange-500 text-[10px] font-bold text-white cursor-pointer"
+                >
+                  +20
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {renderGoalButton('right', 'top-t1')}
+              {renderGoalButton('right', 'top-t2')}
+            </div>
           </div>
 
-          {renderGoalButton('right', 'base')}
-        </div>
+          {/* Center: Wide Home Bases (1fr) + Compact Rayquaza Pit (180px) */}
+          <div className="grid grid-cols-[1fr_180px_1fr] gap-3 items-center">
+            {renderGoalButton('left', 'base')}
 
-        {/* Bottom Lane */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_180px_1fr] gap-3 items-center">
-          <div className="grid grid-cols-2 gap-2.5">
-            {renderGoalButton('left', 'bot-t2')}
-            {renderGoalButton('left', 'bot-t1')}
+            <div className="py-3 px-2 rounded-xl bg-[#0c0e12] border border-[#232836] flex flex-col items-center justify-center gap-1 text-center">
+              <RayquazaIcon className="w-5 h-5 shrink-0" />
+              <span className="font-display font-bold text-xs text-emerald-400">Rayquaza Pit</span>
+              <span className="text-[10px] text-slate-500">
+                {match.isFinalStretch ? '2x Aktif' : 'Spawn 2:00'}
+              </span>
+            </div>
+
+            {renderGoalButton('right', 'base')}
           </div>
 
-          <div className="py-3 px-3 rounded-xl bg-[#0c0e12] border border-[#232836] text-center text-xs text-slate-500">
-            Bottom Lane
-          </div>
+          {/* Bottom Lane */}
+          <div className="grid grid-cols-[1fr_180px_1fr] gap-3 items-center">
+            <div className="grid grid-cols-2 gap-2.5">
+              {renderGoalButton('left', 'bot-t2')}
+              {renderGoalButton('left', 'bot-t1')}
+            </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            {renderGoalButton('right', 'bot-t1')}
-            {renderGoalButton('right', 'bot-t2')}
+            <div className="py-3 px-3 rounded-xl bg-[#0c0e12] border border-[#232836] text-center text-xs text-slate-500">
+              Bottom Lane
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {renderGoalButton('right', 'bot-t1')}
+              {renderGoalButton('right', 'bot-t2')}
+            </div>
           </div>
         </div>
       </div>
