@@ -870,4 +870,53 @@ describe('analyzer & draft helper', () => {
       )
     ).toBe(false);
   });
+
+  it('detects Poking & Kiting Dulu (Inteleon, Miraidon, Glaceon, Latios, Mew, Skeledirge) and Pick-off / Culik Target (Machamp, Buzzwole, Mamoswine, Slowbro, Morpeko) win conditions and synergies', () => {
+    // 1. Poking & Kiting Dulu with Inteleon / Miraidon / Glaceon / Latios / Mew / Skeledirge
+    const pokeComp1 = analyzeTeam(['miraidon', 'glaceon', 'eldegoss', 'snorlax', 'blaziken']);
+    const meleeEnemy = analyzeTeam(['machamp', 'tsareena', 'buzzwole', 'umbreon', 'wigglytuff']);
+    const pokeWins1 = computeWinConditions(pokeComp1, meleeEnemy);
+    const kiting1 = pokeWins1.find((w) => w.key === 'kiting');
+    expect(kiting1).toBeDefined();
+    expect(kiting1?.title).toBe('Poking & Kiting Dulu');
+    expect(kiting1?.isMatchupEdge).toBe(true);
+    expect(kiting1?.plan).toContain('Miraidon');
+
+    const pokeComp2 = analyzeTeam(['latios', 'skeledirge', 'suicune', 'umbreon', 'mimikyu']);
+    const pokeWins2 = computeWinConditions(pokeComp2);
+    const kiting2 = pokeWins2.find((w) => w.key === 'kiting');
+    expect(kiting2).toBeDefined();
+    expect(kiting2?.plan).toContain('Latios');
+    expect(kiting2?.plan).toContain('Skeledirge');
+
+    const pokeComp3 = analyzeTeam(['inteleon', 'mew', 'eldegoss', 'umbreon', 'zacian']);
+    const pokeWins3 = computeWinConditions(pokeComp3);
+    expect(pokeWins3.some((w) => w.key === 'kiting' && w.plan.includes('Inteleon'))).toBe(true);
+
+    // Synergy: Zoning Tank/Support + Core Poke/Kiting Carry
+    expect(evaluatePairSynergy(POKEMON_BY_SLUG.snorlax, POKEMON_BY_SLUG.glaceon)?.reason).toContain('Poke & Kiting');
+    expect(evaluatePairSynergy(POKEMON_BY_SLUG.blastoise, POKEMON_BY_SLUG.skeledirge)?.reason).toContain('Poke & Kiting');
+
+    // 2. Pick-off / Culik Target with Machamp, Buzzwole, Mamoswine, Slowbro, Morpeko
+    const pickoffComp1 = analyzeTeam(['machamp', 'mamoswine', 'espeon', 'eldegoss', 'morpeko']);
+    const targetEnemy = analyzeTeam(['zoroark', 'raichu', 'inteleon', 'blissey', 'umbreon']);
+    const pickoffWins1 = computeWinConditions(pickoffComp1, targetEnemy);
+    const pickoff1 = pickoffWins1.find((w) => w.key === 'pick-off');
+    expect(pickoff1).toBeDefined();
+    expect(pickoff1?.title).toBe('Pick-off / Culik Target');
+    expect(pickoff1?.isMatchupEdge).toBe(true);
+    expect(pickoff1?.plan).toContain('Machamp');
+
+    const pickoffComp2 = analyzeTeam(['slowbro', 'buzzwole', 'espeon', 'hoopa', 'morpeko']);
+    const pickoffWins2 = computeWinConditions(pickoffComp2, targetEnemy);
+    const pickoff2 = pickoffWins2.find((w) => w.key === 'pick-off');
+    expect(pickoff2).toBeDefined();
+    expect(pickoff2?.plan).toContain('Slowbro');
+    expect(pickoff2?.plan).toContain('Buzzwole');
+
+    // Synergy: Pick-off Lock + Morpeko / Burst Follow-up
+    expect(evaluatePairSynergy(POKEMON_BY_SLUG.slowbro, POKEMON_BY_SLUG.morpeko)?.reason).toContain('Pick-off');
+    expect(evaluatePairSynergy(POKEMON_BY_SLUG.buzzwole, POKEMON_BY_SLUG.morpeko)?.reason).toContain('Pick-off');
+    expect(evaluatePairSynergy(POKEMON_BY_SLUG.slowbro, POKEMON_BY_SLUG.inteleon)?.reason).toContain('Lock-Burst');
+  });
 });

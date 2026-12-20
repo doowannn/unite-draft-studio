@@ -420,12 +420,12 @@ export function evaluatePairSynergy(
     return { score: 1.9, reason: `Sinergi Brawl Deathball: Ho-Oh (Revive Frontline) + ${a.displayName}` };
   }
 
-  // Combo Lock-CC + Burst Follow-up (e.g. Mamoswine / Machamp / Suicune / Psyduck + Espeon)
+  // Combo Lock-CC + Burst Follow-up (e.g. Mamoswine / Machamp / Slowbro / Buzzwole / Suicune / Psyduck + Espeon / Inteleon / Latios)
   const checkLockBurst = (lock: PokemonData, burst: PokemonData) => {
     if (!LOCK_SETUP_SLUGS.has(lock.slug) || !BURST_FOLLOWUP_MAGE_SLUGS.has(burst.slug)) return null;
     const isIconicLock =
       ['mamoswine', 'machamp', 'suicune', 'psyduck', 'buzzwole', 'slowbro'].includes(lock.slug) &&
-      ['espeon', 'gardevoir', 'chandelure', 'ninetales'].includes(burst.slug);
+      ['espeon', 'gardevoir', 'chandelure', 'ninetales', 'inteleon', 'miraidon', 'latios'].includes(burst.slug);
     return {
       score: isIconicLock ? 2.5 : 1.9,
       reason: `Kombo Lock-Burst: ${lock.displayName} (Lock CC) + ${burst.displayName}`,
@@ -435,6 +435,20 @@ export function evaluatePairSynergy(
   if (lockBurstAB) return lockBurstAB;
   const lockBurstBA = checkLockBurst(b, a);
   if (lockBurstBA) return lockBurstBA;
+
+  // Combo Pick-off / Catch Target (Machamp, Buzzwole, Mamoswine, Slowbro, Umbreon, Suicune, Psyduck + Morpeko burst culik)
+  const checkPickoffMorpeko = (catchHero: PokemonData, finisher: PokemonData) => {
+    if (finisher.slug !== 'morpeko') return null;
+    if (!LOCK_SETUP_SLUGS.has(catchHero.slug) && !CORE_PICKOFF_SLUGS.has(catchHero.slug)) return null;
+    return {
+      score: CORE_PICKOFF_SLUGS.has(catchHero.slug) ? 2.3 : 2.0,
+      reason: `Kombo Pick-off: ${catchHero.displayName} (Lock) + Morpeko (Culik Target)`,
+    };
+  };
+  const pickoffAB = checkPickoffMorpeko(a, b);
+  if (pickoffAB) return pickoffAB;
+  const pickoffBA = checkPickoffMorpeko(b, a);
+  if (pickoffBA) return pickoffBA;
 
   // Combo Upper Lane Pressure: Early Top Carry (Zacian / Moltres / etc.) + Ranged Support (Hoopa / Eldegoss / Psyduck / Suicune)
   const checkUpperPressure = (carry: PokemonData, supp: PokemonData) => {
@@ -500,6 +514,19 @@ export function evaluatePairSynergy(
     return { score: 1.8, reason: `Sinergi Dive Comp: Engage (${b.displayName}) + ${a.displayName}` };
   }
 
+  // Combo Poke & Kiting: Zoning/Disengage Frontline or Utility + Core Poke/Kite Carry (Inteleon, Miraidon, Glaceon, Latios, Mew, Skeledirge)
+  const checkPokeKite = (zoning: PokemonData, poke: PokemonData) => {
+    if (!ZONING_PEEL_FOR_POKE_SLUGS.has(zoning.slug) || !CORE_POKE_KITE_SLUGS.has(poke.slug)) return null;
+    return {
+      score: 2.0,
+      reason: `Kombo Poke & Kiting: ${zoning.displayName} (Zoning) + ${poke.displayName}`,
+    };
+  };
+  const pokeKiteAB = checkPokeKite(a, b);
+  if (pokeKiteAB) return pokeKiteAB;
+  const pokeKiteBA = checkPokeKite(b, a);
+  if (pokeKiteBA) return pokeKiteBA;
+
   // Lane 2v2: Late-game Carry + Peel Tank / Enchanter
   const aIsLateCarry = a.traits.includes('Late-game scaling') && (a.role === 'Attacker' || a.role === 'All-Rounder');
   const bIsLateCarry = b.traits.includes('Late-game scaling') && (b.role === 'Attacker' || b.role === 'All-Rounder');
@@ -543,7 +570,30 @@ export const LOCK_SETUP_SLUGS = new Set([
   'wigglytuff', 'suicune', 'psyduck', 'pikachu', 'snorlax',
 ]);
 export const BURST_FOLLOWUP_MAGE_SLUGS = new Set([
-  'espeon', 'gardevoir', 'chandelure', 'ninetales', 'delphox', 'mew', 'armarouge', 'miraidon',
+  'espeon', 'gardevoir', 'chandelure', 'ninetales', 'delphox', 'mew', 'armarouge',
+  'miraidon', 'inteleon', 'latios',
+]);
+
+// Premier Poke & Kiting Carries (poking/kiting musuh dulu sebelum war penuh)
+export const CORE_POKE_KITE_SLUGS = new Set([
+  'inteleon', 'miraidon', 'glaceon', 'latios', 'mew', 'skeledirge',
+]);
+export const ELITE_POKE_KITE_SLUGS = new Set([
+  'inteleon', 'miraidon', 'glaceon', 'latios', 'mew', 'skeledirge',
+  'venusaur', 'decidueye', 'chandelure', 'espeon', 'delphox', 'raichu', 'armarouge',
+]);
+export const ZONING_PEEL_FOR_POKE_SLUGS = new Set([
+  'slowbro', 'snorlax', 'umbreon', 'suicune', 'psyduck', 'wigglytuff',
+  'mr-mime', 'blastoise', 'mamoswine', 'eldegoss', 'hoopa', 'vaporeon',
+]);
+
+// Core Single-Target Catch & Pick-off Heroes (culik 1 target kunci sebelum war 5v5)
+export const CORE_PICKOFF_SLUGS = new Set([
+  'machamp', 'buzzwole', 'mamoswine', 'slowbro', 'morpeko',
+]);
+export const PICKOFF_CATCH_SLUGS = new Set([
+  'machamp', 'buzzwole', 'mamoswine', 'slowbro', 'morpeko',
+  'mimikyu', 'umbreon', 'pikachu', 'suicune', 'psyduck', 'mega-charizard-x',
 ]);
 
 // Upper Lane Pressure Carry + Ranged Utility Support (e.g. Zacian/Moltres + Hoopa/Eldegoss/Psyduck/Suicune)

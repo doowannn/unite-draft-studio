@@ -3,9 +3,12 @@ import {
   applyPokemonOverride,
   ASSASSIN_SLUGS,
   BLIND_SAFE_SLUGS,
+  CORE_PICKOFF_SLUGS,
+  CORE_POKE_KITE_SLUGS,
   COUNTER_PRONE_CARRY_SLUGS,
   detectTeamSynergies,
   ELITE_OBJECTIVE_RIP_SLUGS,
+  ELITE_POKE_KITE_SLUGS,
   evaluateHeroMatchup,
   evaluatePairSynergy,
   FRONTLINE_LANE_BRUISER_SLUGS,
@@ -13,6 +16,7 @@ import {
   HARD_DIVE_SLUGS,
   OBJECTIVE_RIP_SLUGS,
   PEEL_PROTECTOR_SLUGS,
+  PICKOFF_CATCH_SLUGS,
   resolveEffectivePokemon,
   UTILITY_SUPPORT_FLEX_SLUGS,
   type SynergyMatch,
@@ -95,6 +99,7 @@ export interface WinConditionItem {
     | 'hard-engage'
     | 'brawl-sustain'
     | 'dive-pickoff'
+    | 'pick-off'
     | 'rip-objective'
     | 'flip-secure'
     | 'protect-carry'
@@ -461,6 +466,19 @@ export function analyzeTeam(
     const earlyCount = traitCounts['Early-game pressure'] || 0;
     const lateCount = traitCounts['Late-game scaling'] || 0;
 
+    const corePokeHeroes = pokemon.filter((p) => CORE_POKE_KITE_SLUGS.has(p.slug));
+    const corePickoffHeroes = pokemon.filter((p) => CORE_PICKOFF_SLUGS.has(p.slug));
+
+    if (corePokeHeroes.length >= 2) {
+      strengths.push(
+        `Poke & kiting jarak jauh kuat (${corePokeHeroes.slice(0, 2).map((p) => p.displayName).join('/')})`
+      );
+    }
+    if (corePickoffHeroes.length >= 2) {
+      strengths.push(
+        `Pick-off / culik target sangat berbahaya (${corePickoffHeroes.slice(0, 2).map((p) => p.displayName).join('/')})`
+      );
+    }
     if (frontline >= 1) {
       strengths.push('Frontline & cek bush aman');
     }
@@ -882,7 +900,7 @@ export function analyzeMatchupAgainst(enemy: TeamAnalysis): MatchupInsight[] {
 }
 
 /**
- * Computes top 2 concrete Win Conditions for a drafted team (8 competitive UNITE win cons),
+ * Computes top 2 concrete Win Conditions for a drafted team (9 competitive UNITE win cons),
  * automatically incorporating head-to-head matchup edges against the opponent comp.
  */
 export function computeWinConditions(
@@ -899,6 +917,7 @@ export function computeWinConditions(
   const disengageCount = getCount(team, 'Disengage');
   const initiationCount = getCount(team, 'Teamfight initiation');
   const ccCount = getCount(team, 'Hindrance');
+  const burstCount = getCount(team, 'Burst damage');
   const recoveryShieldCount = getCount(team, 'Recovery') + getCount(team, 'Shield');
   const secureCount = getCount(team, 'Objective Secure');
   const earlyCount = getCount(team, 'Early-game pressure');
@@ -915,6 +934,12 @@ export function computeWinConditions(
   const ripHeroes = team.pokemon.filter((p) => OBJECTIVE_RIP_SLUGS.has(p.slug));
   const eliteRipHeroes = team.pokemon.filter((p) => ELITE_OBJECTIVE_RIP_SLUGS.has(p.slug));
   const secureHeroes = team.pokemon.filter((p) => p.traits.includes('Objective Secure'));
+  const corePokeHeroes = team.pokemon.filter((p) => CORE_POKE_KITE_SLUGS.has(p.slug));
+  const allPokeHeroes = team.pokemon.filter(
+    (p) => ELITE_POKE_KITE_SLUGS.has(p.slug) || p.traits.includes('Ranged Poke')
+  );
+  const corePickoffHeroes = team.pokemon.filter((p) => CORE_PICKOFF_SLUGS.has(p.slug));
+  const allPickoffHeroes = team.pokemon.filter((p) => PICKOFF_CATCH_SLUGS.has(p.slug));
 
   const hasEnemy = Boolean(enemy && enemy.pokemon.length >= 2);
   const enemyMelee = enemy?.meleeCount || 0;
@@ -922,25 +947,82 @@ export function computeWinConditions(
   const enemySecure = enemy ? getCount(enemy, 'Objective Secure') : 0;
   const enemyLate = enemy ? getCount(enemy, 'Late-game scaling') : 0;
   const enemyCC = enemy ? getCount(enemy, 'Hindrance') : 0;
+  const enemySustain = enemy ? getCount(enemy, 'Recovery') + getCount(enemy, 'Shield') : 0;
+  const enemyHasPriorityTarget = Boolean(
+    hasEnemy &&
+      enemy &&
+      (enemy.pokemon.some(
+        (e) =>
+          ASSASSIN_SLUGS.has(e.slug) ||
+          HARD_DIVE_SLUGS.has(e.slug) ||
+          getEffectiveArchetypes(e, overrides).includes('hypercarry')
+      ) ||
+        enemyRanged >= 3)
+  );
 
   const candidates: Array<{ score: number; item: WinConditionItem }> = [];
 
-  // 1. Main Kiting & Poke
-  if (pokeCount >= 2 || (team.rangedCount >= 3 && disengageCount >= 2)) {
-    const edge = hasEnemy && enemyMelee >= 3;
+  // 1. Poking & Kiting Dulu (Inteleon, Miraidon, Glaceon, Latios, Mew, Skeledirge, dll.)
+  if (corePokeHeroes.length >= 1 || pokeCount >= 2 || (team.rangedCount >= 3 && disengageCount >= 2)) {
+    const edge = hasEnemy && (enemyMelee >= 3 || (corePokeHeroes.length >= 2 && enemySustain <= 1));
+    const prioritizedPoke = [
+      ...corePokeHeroes,
+      ...allPokeHeroes.filter((p) => !CORE_POKE_KITE_SLUGS.has(p.slug)),
+    ];
+    const pokeNames = prioritizedPoke
+      .slice(0, 2)
+      .map((p) => p.displayName)
+      .join('/');
     const score =
-      pokeCount * 1.6 +
-      (team.rangedCount >= 3 ? 1.5 : 0) +
-      (disengageCount >= 2 ? 1.0 : 0) +
+      corePokeHeroes.length * 2.4 +
+      Math.max(0, pokeCount - corePokeHeroes.length) * 1.1 +
+      (team.rangedCount >= 3 ? 1.4 : 0) +
+      (disengageCount >= 2 ? 0.9 : 0) +
       (edge ? 2.4 : 0);
     candidates.push({
       score,
       item: {
         key: 'kiting',
-        title: 'Main Kiting & Poke',
+        title: 'Poking & Kiting Dulu',
         plan: edge
-          ? 'Lebih kuat main kiting lawan comp Melee musuh; cicil HP dari jauh sebelum war & jaga jarak.'
+          ? pokeNames
+            ? `Unggul cicil HP (${pokeNames}) lawan comp Melee/minim sustain musuh — poke & kite dulu dari jauh sebelum commit war.`
+            : 'Lebih kuat main kiting lawan comp Melee musuh; cicil HP dari jauh sebelum war & jaga jarak.'
+          : pokeNames
+          ? `Manfaatkan poke jarak jauh (${pokeNames}) untuk mencicil HP & paksa lawan mundur sebelum teamfight penuh di pit.`
           : 'Main jarak jauh, cicil HP lawan dulu di sekitar pit sebelum memaksa commit war.',
+        isMatchupEdge: edge,
+      },
+    });
+  }
+
+  // 2. Pick-off / Culik Target (Machamp, Buzzwole, Mamoswine, Slowbro, Morpeko)
+  if (
+    corePickoffHeroes.length >= 2 ||
+    (corePickoffHeroes.length >= 1 && (allPickoffHeroes.length >= 2 || burstCount >= 2 || ccCount >= 2))
+  ) {
+    const edge = enemyHasPriorityTarget;
+    const prioritizedPickoff = [
+      ...corePickoffHeroes,
+      ...allPickoffHeroes.filter((p) => !CORE_PICKOFF_SLUGS.has(p.slug)),
+    ];
+    const pickoffNames = prioritizedPickoff
+      .slice(0, 2)
+      .map((p) => p.displayName)
+      .join('/');
+    const score =
+      corePickoffHeroes.length * 2.4 +
+      Math.max(0, allPickoffHeroes.length - corePickoffHeroes.length) * 1.1 +
+      (burstCount >= 2 ? 0.9 : 0) +
+      (edge ? 2.3 : 0);
+    candidates.push({
+      score,
+      item: {
+        key: 'pick-off',
+        title: 'Pick-off / Culik Target',
+        plan: edge
+          ? `Unggul culik 1 target kunci (${pickoffNames}) — pancing di bush, lock & burst 1 carry/diver lawan duluan agar war langsung 5v4.`
+          : `Main sabar cari momen pick-off (${pickoffNames}) lewat lock CC / isolasi 1 musuh di sekitar pit sebelum commit 5v5.`,
         isMatchupEdge: edge,
       },
     });
