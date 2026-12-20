@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HELD_ITEMS } from '../data/items';
 import { POKEMON_BY_SLUG, POKEMON_LIST } from '../data/pokemonCatalog';
 import {
+  BIG_UNITE_SLUGS,
   evaluateHeroMatchup,
   evaluatePairSynergy,
   getConflictingSpeciesSlugs,
@@ -481,7 +482,7 @@ describe('analyzer & draft helper', () => {
       new Set(['pikachu', 'zoroark', 'leafeon']),
       'All',
       'All',
-      8,
+      10,
       { tierList: richTierList }
     );
     expect(vsDive.some((r) => r.pokemon.slug === 'decidueye')).toBe(false);
@@ -728,7 +729,7 @@ describe('analyzer & draft helper', () => {
       new Set(['hoopa', 'zacian', 'pikachu', 'tsareena', 'umbreon', 'machamp', 'espeon', 'eldegoss']),
       'All',
       'All',
-      8,
+      10,
       {
         tierList: {
           'S+': ['zoroark'],
@@ -918,5 +919,76 @@ describe('analyzer & draft helper', () => {
     expect(evaluatePairSynergy(POKEMON_BY_SLUG.slowbro, POKEMON_BY_SLUG.morpeko)?.reason).toContain('Pick-off');
     expect(evaluatePairSynergy(POKEMON_BY_SLUG.buzzwole, POKEMON_BY_SLUG.morpeko)?.reason).toContain('Pick-off');
     expect(evaluatePairSynergy(POKEMON_BY_SLUG.slowbro, POKEMON_BY_SLUG.inteleon)?.reason).toContain('Lock-Burst');
+  });
+
+  it('tracks Big Unite Move heroes across win conditions, comp weaknesses, matchup warnings, and helper gap-fill', () => {
+    const expectedBigUnites = [
+      'blastoise', 'espeon', 'quaquaval', 'slowbro', 'suicune', 'ceruledge', 'trevenant',
+      'umbreon', 'psyduck', 'hoopa', 'mr-mime', 'machamp', 'gyarados', 'mega-gyarados',
+      'miraidon', 'garchomp', 'charizard', 'mega-charizard-x', 'mega-charizard-y',
+      'crustle', 'snorlax', 'blissey', 'mega-lucario', 'mewtwox', 'mewtwoy',
+      'skeledirge', 'alcremie', 'ho-oh', 'solgaleo',
+    ];
+    for (const slug of expectedBigUnites) {
+      expect(BIG_UNITE_SLUGS.has(slug), `${slug} should be in BIG_UNITE_SLUGS`).toBe(true);
+      expect(POKEMON_BY_SLUG[slug].stats.teamfight, `${slug} teamfight >= 86`).toBeGreaterThanOrEqual(86);
+    }
+
+    // 1. Heavy Big Unite team triggers War 5v5 Rayquaza (Big Unite) win con with matchup edge vs 0-Big-Unite enemy
+    const bigUniteTeam = analyzeTeam(['blastoise', 'espeon', 'ceruledge', 'hoopa', 'machamp']);
+    const zeroUniteTeam = analyzeTeam(['eldegoss', 'mamoswine', 'tsareena', 'pikachu', 'leafeon']);
+    const wins = computeWinConditions(bigUniteTeam, zeroUniteTeam);
+    expect(wins.some((w) => w.key === 'big-unite' && w.isMatchupEdge)).toBe(true);
+
+    // 2. Enemy matchup analysis flags Lawan Kaya Big Unite
+    const insights = analyzeMatchupAgainst(bigUniteTeam);
+    expect(insights.some((i) => i.title.includes('Big Unite'))).toBe(true);
+
+    // 3. 0 Big Unite comp flags Minim Big Unite weakness
+    expect(zeroUniteTeam.weaknesses.some((w) => w.title.includes('Minim Big Unite'))).toBe(true);
+    expect(zeroUniteTeam.missingElements).toContain('Big Unite');
+
+    // 4. Live Draft Helper boosts Big Unite candidates when ally has 0 Big Unite at Pick 5
+    const helperRecs = getDraftHelperRecommendations(
+      ['eldegoss', 'mamoswine', 'tsareena', 'pikachu'],
+      [],
+      new Set(['eldegoss', 'mamoswine', 'tsareena', 'pikachu']),
+      'All',
+      'All',
+      10,
+      {
+        tierList: {
+          'S+': [],
+          S: ['ceruledge', 'zoroark', 'mimikyu', 'mewtwoy'],
+          'A+': ['leafeon', 'espeon', 'miraidon', 'quaquaval'],
+          A: [],
+          B: [],
+          C: [],
+        },
+      }
+    );
+    const ceruRec = helperRecs.find((r) => r.pokemon.slug === 'ceruledge');
+    const mimikyuRec = helperRecs.find((r) => r.pokemon.slug === 'mimikyu');
+    expect(ceruRec).toBeDefined();
+    expect(mimikyuRec).toBeDefined();
+    // Ceruledge (Big Unite) outscores equal-tier non-Big-Unite All-Rounder Jungler (Mimikyu) when team has 0 Big Unite
+    expect(ceruRec!.score).toBeGreaterThan(mimikyuRec!.score);
+    // And Big Unite gap-fill reason appears directly on Big Unite candidates
+    const defenderBoost = getDraftHelperRecommendations(
+      ['eldegoss', 'pikachu', 'tsareena'],
+      [],
+      new Set(['eldegoss', 'pikachu', 'tsareena']),
+      'Defender',
+      'All',
+      6
+    );
+    expect(
+      defenderBoost.some(
+        (r) => r.pokemon.slug === 'blastoise' && r.reasons.some((reason) => reason.includes('Big Unite'))
+      )
+    ).toBe(true);
+
+    // 5. Big Unite 5v5 combo synergy
+    expect(evaluatePairSynergy(POKEMON_BY_SLUG.crustle, POKEMON_BY_SLUG.solgaleo)?.reason).toContain('Big Unite');
   });
 });

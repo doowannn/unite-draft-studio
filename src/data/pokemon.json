@@ -96,7 +96,7 @@
       "cc": 62,
       "mobility": 66,
       "objectives": 82,
-      "teamfight": 84
+      "teamfight": 86
     },
     "traits": [
       "Burst damage",
@@ -148,7 +148,7 @@
       "cc": 62,
       "mobility": 66,
       "objectives": 80,
-      "teamfight": 80
+      "teamfight": 86
     },
     "traits": [
       "Burst damage",
@@ -687,7 +687,7 @@
       "cc": 72,
       "mobility": 66,
       "objectives": 74,
-      "teamfight": 81
+      "teamfight": 86
     },
     "traits": [
       "Teamfight initiation",
@@ -1061,7 +1061,7 @@
       "cc": 62,
       "mobility": 87,
       "objectives": 72,
-      "teamfight": 76
+      "teamfight": 86
     },
     "traits": [
       "Teamfight initiation",
@@ -1114,7 +1114,7 @@
       "cc": 62,
       "mobility": 80,
       "objectives": 74,
-      "teamfight": 78
+      "teamfight": 86
     },
     "traits": [
       "Teamfight initiation",
@@ -1655,7 +1655,7 @@
       "cc": 62,
       "mobility": 73,
       "objectives": 80,
-      "teamfight": 80
+      "teamfight": 86
     },
     "traits": [
       "Teamfight initiation",
@@ -1711,7 +1711,7 @@
       "cc": 52,
       "mobility": 63,
       "objectives": 88,
-      "teamfight": 80
+      "teamfight": 86
     },
     "traits": [
       "Burst damage",
@@ -2026,7 +2026,7 @@
       "cc": 52,
       "mobility": 59,
       "objectives": 88,
-      "teamfight": 80
+      "teamfight": 86
     },
     "traits": [
       "Burst damage",
@@ -2348,7 +2348,7 @@
       "cc": 82,
       "mobility": 66,
       "objectives": 58,
-      "teamfight": 84
+      "teamfight": 86
     },
     "traits": [
       "Teamfight initiation",
@@ -2949,7 +2949,7 @@
       "cc": 62,
       "mobility": 73,
       "objectives": 88,
-      "teamfight": 78
+      "teamfight": 86
     },
     "traits": [
       "Teamfight initiation",
@@ -4231,7 +4231,7 @@
       "cc": 62,
       "mobility": 80,
       "objectives": 80,
-      "teamfight": 80
+      "teamfight": 86
     },
     "traits": [
       "Teamfight initiation",
@@ -5186,7 +5186,7 @@
       "cc": 52,
       "mobility": 56,
       "objectives": 82,
-      "teamfight": 82
+      "teamfight": 86
     },
     "traits": [
       "Burst damage",
@@ -5235,7 +5235,7 @@
       "cc": 62,
       "mobility": 80,
       "objectives": 72,
-      "teamfight": 76
+      "teamfight": 86
     },
     "traits": [
       "Teamfight initiation",
@@ -5500,7 +5500,7 @@
       "cc": 58,
       "mobility": 63,
       "objectives": 88,
-      "teamfight": 80
+      "teamfight": 86
     },
     "traits": [
       "Burst damage",

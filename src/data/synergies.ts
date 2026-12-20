@@ -558,6 +558,19 @@ export function evaluatePairSynergy(
     return { score: 1.2, reason: `Sinergi Brawl Frontline: ${a.displayName} + ${b.displayName}` };
   }
 
+  // Big Unite 5v5 Rayquaza Combo: AoE Unite Setup + High-Impact AoE Unite Carry
+  const checkBigUniteCombo = (setup: PokemonData, dmg: PokemonData) => {
+    if (!BIG_UNITE_SETUP_SLUGS.has(setup.slug) || !BIG_UNITE_DAMAGE_SLUGS.has(dmg.slug)) return null;
+    return {
+      score: 1.8,
+      reason: `Kombo Big Unite 5v5: ${setup.displayName} + ${dmg.displayName}`,
+    };
+  };
+  const bigUniteAB = checkBigUniteCombo(a, b);
+  if (bigUniteAB) return bigUniteAB;
+  const bigUniteBA = checkBigUniteCombo(b, a);
+  if (bigUniteBA) return bigUniteBA;
+
   return null;
 }
 
@@ -658,11 +671,31 @@ export const PEEL_PROTECTOR_SLUGS = new Set([
   'blissey', 'clefable', 'umbreon', 'slowbro', 'wigglytuff', 'snorlax', 'mr-mime', 'ho-oh', 'eldegoss', 'suicune', 'psyduck',
 ]);
 
-export const SHIELD_HEAVY_SLUGS = new Set([
-  'umbreon', 'blissey', 'eldegoss', 'alcremie', 'lapras', 'crustle', 'wigglytuff', 'ho-oh',
+// High-Impact Big Unite Moves (penentu war 5v5 Rayquaza menit 2:00)
+export const BIG_UNITE_SLUGS = new Set([
+  'blastoise', 'espeon', 'quaquaval', 'slowbro', 'suicune', 'ceruledge', 'trevenant',
+  'umbreon', 'psyduck', 'hoopa', 'mr-mime', 'machamp', 'gyarados', 'mega-gyarados',
+  'miraidon', 'garchomp', 'charizard', 'mega-charizard-x', 'mega-charizard-y',
+  'crustle', 'snorlax', 'blissey', 'mega-lucario', 'mewtwox', 'mewtwoy',
+  'skeledirge', 'alcremie', 'ho-oh', 'solgaleo',
 ]);
 
-export const ANTI_SHIELD_SLUGS = new Set(['tyranitar', 'urshifu']);
+export const BIG_UNITE_SETUP_SLUGS = new Set([
+  'blastoise', 'slowbro', 'suicune', 'trevenant', 'umbreon', 'psyduck',
+  'hoopa', 'mr-mime', 'snorlax', 'crustle', 'ho-oh', 'blissey', 'alcremie',
+]);
+
+export const BIG_UNITE_DAMAGE_SLUGS = new Set([
+  'espeon', 'quaquaval', 'ceruledge', 'machamp', 'gyarados', 'mega-gyarados',
+  'miraidon', 'garchomp', 'charizard', 'mega-charizard-x', 'mega-charizard-y',
+  'mega-lucario', 'mewtwox', 'mewtwoy', 'skeledirge', 'solgaleo',
+]);
+
+export const SHIELD_HEAVY_SLUGS = new Set([
+  'umbreon', 'blissey', 'eldegoss', 'alcremie', 'lapras', 'crustle', 'wigglytuff', 'ho-oh', 'blastoise', 'snorlax',
+]);
+
+export const ANTI_SHIELD_SLUGS = new Set(['tyranitar', 'urshifu', 'umbreon']);
 
 export const ANTI_DIVE_LOCKDOWN_SLUGS = new Set([
   'slowbro', 'umbreon', 'pikachu', 'wigglytuff', 'snorlax', 'mr-mime', 'suicune', 'psyduck', 'mamoswine',

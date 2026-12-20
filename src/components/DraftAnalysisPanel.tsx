@@ -6,7 +6,7 @@ import {
   Crosshair,
   ShieldAlert,
 } from 'lucide-react';
-import { UTILITY_SUPPORT_FLEX_SLUGS } from '../data/synergies';
+import { BIG_UNITE_SLUGS, UTILITY_SUPPORT_FLEX_SLUGS } from '../data/synergies';
 import type { PokemonOverridesMap, PokemonRole, PokemonStats } from '../types/pokemon';
 import {
   analyzeMatchupAgainst,
@@ -216,7 +216,7 @@ function TeamDetailColumn({
           <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
             Attack Style & Damage
           </div>
-          <div className="flex flex-wrap gap-2 text-xs text-slate-300">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
             <span>
               Melee <strong className="text-white">{analysis.meleeCount}</strong>
             </span>
@@ -231,6 +231,36 @@ function TeamDetailColumn({
               Sp.Atk <strong className="text-white">{analysis.specialCount}</strong>
             </span>
           </div>
+          {(() => {
+            const bigUnites = analysis.pokemon.filter((p) => BIG_UNITE_SLUGS.has(p.slug));
+            const isLow = analysis.pokemon.length >= 4 && bigUnites.length === 0;
+            const isStrong = bigUnites.length >= 3;
+            return (
+              <div
+                className={`mt-1.5 text-[10px] flex items-center gap-1.5 ${
+                  isStrong
+                    ? 'text-purple-300'
+                    : isLow
+                    ? 'text-amber-300'
+                    : 'text-slate-400'
+                }`}
+                title={
+                  bigUnites.length > 0
+                    ? `Big Unite: ${bigUnites.map((p) => p.displayName).join(', ')}`
+                    : 'Belum ada hero Big Unite'
+                }
+              >
+                <span>
+                  Big Unite: <strong className="text-white">{bigUnites.length}</strong>/5
+                </span>
+                {bigUnites.length > 0 && (
+                  <span className="truncate text-slate-400">
+                    ({bigUnites.map((p) => p.displayName).join(', ')})
+                  </span>
+                )}
+              </div>
+            );
+          })()}
         </div>
       </div>
 

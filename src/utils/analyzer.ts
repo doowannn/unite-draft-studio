@@ -2,6 +2,7 @@ import { ALL_TRAITS, POKEMON_BY_SLUG, POKEMON_LIST } from '../data/pokemonCatalo
 import {
   applyPokemonOverride,
   ASSASSIN_SLUGS,
+  BIG_UNITE_SLUGS,
   BLIND_SAFE_SLUGS,
   CORE_PICKOFF_SLUGS,
   CORE_POKE_KITE_SLUGS,
@@ -100,6 +101,7 @@ export interface WinConditionItem {
     | 'brawl-sustain'
     | 'dive-pickoff'
     | 'pick-off'
+    | 'big-unite'
     | 'rip-objective'
     | 'flip-secure'
     | 'protect-carry'
@@ -468,7 +470,11 @@ export function analyzeTeam(
 
     const corePokeHeroes = pokemon.filter((p) => CORE_POKE_KITE_SLUGS.has(p.slug));
     const corePickoffHeroes = pokemon.filter((p) => CORE_PICKOFF_SLUGS.has(p.slug));
+    const bigUniteHeroes = pokemon.filter((p) => BIG_UNITE_SLUGS.has(p.slug));
 
+    if (bigUniteHeroes.length >= 3) {
+      strengths.push(`Kuat war 5v5 Rayquaza (${bigUniteHeroes.length} Big Unite)`);
+    }
     if (corePokeHeroes.length >= 2) {
       strengths.push(
         `Poke & kiting jarak jauh kuat (${corePokeHeroes.slice(0, 2).map((p) => p.displayName).join('/')})`
@@ -610,6 +616,17 @@ export function analyzeTeam(
           onlyType === 'Special' ? 'Physical' : 'Special'
         } agar damage tim tetap sulit ditahan.`,
       });
+    }
+
+    if (pokemon.length >= 4 && bigUniteHeroes.length === 0) {
+      weaknesses.push({
+        title: 'Minim Big Unite untuk War Rayquaza (0 Big Unite)',
+        explanation:
+          'Tim belum memiliki Unite Move besar penentu teamfight 5v5 (AoE CC, shutdown, atau revive), sehingga rawan kalah adu war langsung di menit 2:00 melawan tim yang menyimpan banyak Big Unite.',
+        suggestion:
+          'Sisipkan minimal 1–2 hero Big Unite (Blastoise, Umbreon, Slowbro, Hoopa, Blissey, Suicune, Psyduck, Espeon, Ceruledge, atau Ho-Oh) atau paksa main pick-off sebelum war 5v5.',
+      });
+      missingElements.push('Big Unite');
     }
 
     // Role Over-stacking & Carry Deficit Checks (Suicune counts as Defender/Support Utility, NOT Carry!)
@@ -762,13 +779,15 @@ export function analyzeTeam(
         : 0;
 
     const hasFrontline = (traitCounts['Frontline durability'] || 0) >= 1;
+    const bigUniteCount = pokemon.filter((p) => BIG_UNITE_SLUGS.has(p.slug)).length;
     const rawCompScore =
       (hasFrontline ? 7 : 0) +
       supportUtilityPts +
       (meleeCount >= 1 && rangedCount >= 1 ? 5 : 1) +
       (physicalCount >= 1 && specialCount >= 1 ? 4 : 1) +
       ((traitCounts['Objective Secure'] || 0) >= 1 ? 4 : 0) +
-      ((traitCounts['Teamfight initiation'] || 0) >= 1 ? 4 : 0) -
+      ((traitCounts['Teamfight initiation'] || 0) >= 1 ? 4 : 0) +
+      (bigUniteCount >= 2 ? 2 : 0) -
       weaknesses.length * 3 -
       roleStackPenalty;
     const compScore = Math.max(0, Math.min(30, rawCompScore));
@@ -887,6 +906,17 @@ export function analyzeMatchupAgainst(enemy: TeamAnalysis): MatchupInsight[] {
     });
   }
 
+  const enemyBigUnites = enemy.pokemon.filter((p) => BIG_UNITE_SLUGS.has(p.slug));
+  if (enemyBigUnites.length >= 3) {
+    insights.push({
+      title: `Lawan Kaya Big Unite (${enemyBigUnites.length} Big Unite)`,
+      detail:
+        'Tim lawan sangat kuat di war 5v5 Rayquaza. Pertimbangkan Umbreon (curi shield), Slowbro (shutdown), Blissey/Ho-Oh (counter-engage), atau pancing Unite lawan sebelum menit 2:00.',
+      recommendedTraits: ['Teamfight initiation', 'Ally protection', 'Disengage'],
+      severity: 'warning',
+    });
+  }
+
   if (insights.length === 0) {
     insights.push({
       title: 'Komposisi Lawan Seimbang',
@@ -940,6 +970,7 @@ export function computeWinConditions(
   );
   const corePickoffHeroes = team.pokemon.filter((p) => CORE_PICKOFF_SLUGS.has(p.slug));
   const allPickoffHeroes = team.pokemon.filter((p) => PICKOFF_CATCH_SLUGS.has(p.slug));
+  const bigUniteHeroes = team.pokemon.filter((p) => BIG_UNITE_SLUGS.has(p.slug));
 
   const hasEnemy = Boolean(enemy && enemy.pokemon.length >= 2);
   const enemyMelee = enemy?.meleeCount || 0;
@@ -948,6 +979,9 @@ export function computeWinConditions(
   const enemyLate = enemy ? getCount(enemy, 'Late-game scaling') : 0;
   const enemyCC = enemy ? getCount(enemy, 'Hindrance') : 0;
   const enemySustain = enemy ? getCount(enemy, 'Recovery') + getCount(enemy, 'Shield') : 0;
+  const enemyBigUniteCount = enemy
+    ? enemy.pokemon.filter((p) => BIG_UNITE_SLUGS.has(p.slug)).length
+    : 0;
   const enemyHasPriorityTarget = Boolean(
     hasEnemy &&
       enemy &&
@@ -1160,7 +1194,31 @@ export function computeWinConditions(
     });
   }
 
-  // 8. Early Snowball & Tempo
+  // 9. War 5v5 Rayquaza (Big Unite Combo)
+  if (bigUniteHeroes.length >= 3 || (bigUniteHeroes.length >= 2 && hasEnemy && enemyBigUniteCount === 0)) {
+    const edge = hasEnemy && bigUniteHeroes.length >= enemyBigUniteCount + 2;
+    const uniteNames = bigUniteHeroes
+      .slice(0, 3)
+      .map((p) => p.displayName)
+      .join('/');
+    const score =
+      bigUniteHeroes.length >= 3
+        ? bigUniteHeroes.length * 1.65 + (edge ? 2.5 : 0.4)
+        : 3.2 + (edge ? 2.5 : 0);
+    candidates.push({
+      score,
+      item: {
+        key: 'big-unite',
+        title: 'War 5v5 Rayquaza (Big Unite)',
+        plan: edge
+          ? `Unggul Big Unite (${uniteNames} · ${bigUniteHeroes.length} vs ${enemyBigUniteCount}) — simpan seluruh Unite untuk menit 2:00 & paksa war 5v5 penuh di pit Rayquaza.`
+          : `Punya ${bigUniteHeroes.length} Big Unite (${uniteNames}) — hindari buang Unite sebelum 2:00; main untuk combo war 5v5 di Rayquaza.`,
+        isMatchupEdge: edge,
+      },
+    });
+  }
+
+  // 10. Early Snowball & Tempo
   if (earlyCount >= 2) {
     const edge = hasEnemy && enemyLate >= 2;
     const score = earlyCount * 1.45 + (edge ? 2.5 : 0);
@@ -1616,6 +1674,14 @@ export function getDraftHelperRecommendations(
       const pts = 1.6 * slotFillMult;
       score += pts;
       reasons.push(`Lengkapi Lane Carry +${pts.toFixed(1)}`);
+      tags.add('comp-gap');
+    }
+
+    const allyBigUniteCount = allyAnalysis.pokemon.filter((p) => BIG_UNITE_SLUGS.has(p.slug)).length;
+    if (allyAnalysis.pokemon.length >= 2 && allyBigUniteCount === 0 && BIG_UNITE_SLUGS.has(p.slug)) {
+      const pts = allyAnalysis.pokemon.length >= 3 ? 1.15 * slotFillMult : 0.7;
+      score += pts;
+      reasons.push(`Tambah Big Unite Rayquaza +${pts.toFixed(1)}`);
       tags.add('comp-gap');
     }
 

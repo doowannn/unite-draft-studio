@@ -310,6 +310,13 @@ function deriveStatsAndTraits(p) {
   ]);
   const UTILITY_STUN_SLUGS = new Set(['suicune']);
   const ELITE_RIP_STAT_SLUGS = new Set(['zacian', 'blaziken', 'dragonite', 'ceruledge']);
+  const BIG_UNITE_STAT_SLUGS = new Set([
+    'blastoise', 'espeon', 'quaquaval', 'slowbro', 'suicune', 'ceruledge', 'trevenant',
+    'umbreon', 'psyduck', 'hoopa', 'mr-mime', 'machamp', 'gyarados', 'mega-gyarados',
+    'miraidon', 'garchomp', 'charizard', 'mega-charizard-x', 'mega-charizard-y',
+    'crustle', 'snorlax', 'blissey', 'mega-lucario', 'mewtwox', 'mewtwoy',
+    'skeledirge', 'alcremie', 'ho-oh', 'solgaleo',
+  ]);
   const EARLY_GAME_SLUGS = new Set([
     'mew', 'mewtwoy', 'mewtwox', 'zacian', 'miraidon', 'suicune', 'pikachu',
     'cramorant', 'espeon', 'leafeon', 'absol', 'zoroark', 'lucario', 'snorlax',
@@ -375,6 +382,9 @@ function deriveStatsAndTraits(p) {
   }
   if (ELITE_RIP_STAT_SLUGS.has(slug)) {
     stats.objectives = Math.max(stats.objectives, 86);
+  }
+  if (BIG_UNITE_STAT_SLUGS.has(slug)) {
+    stats.teamfight = Math.max(stats.teamfight, 86);
   }
 
   // Early-game pressure vs Late-game scaling (curated competitive power spikes)
