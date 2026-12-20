@@ -14,6 +14,7 @@ import {
   getBanHelperRecommendations,
   getBanStrategyGuidance,
   getDraftHelperRecommendations,
+  getDraftPickPhaseInfo,
 } from './analyzer';
 import type { RivalTeam } from '../types/rival';
 
@@ -424,5 +425,97 @@ describe('analyzer & draft helper', () => {
     expect(oneEliteSecure.weaknesses.some((w) => w.title.includes('Objective Secure Lemah'))).toBe(
       false
     );
+  });
+
+  it('supports Draft Pick Engine v2: phase awareness, flexible 5-slot tracking, hard counters, hard-block anti-synergy, and meta-dominant tier filter', () => {
+    const richTierList = {
+      'S+': ['zacian', 'umbreon', 'blissey'],
+      S: ['ho-oh', 'clefable', 'slowbro', 'mimikyu', 'blaziken'],
+      'A+': ['pikachu', 'mew', 'leafeon', 'snorlax', 'raichu'],
+      A: ['wigglytuff', 'tsareena', 'decidueye'],
+      B: ['cramorant', 'garchomp', 'greedent'],
+      C: ['duraludon', 'sableye'],
+    };
+
+    // 1. Pick 1 (Early): S+ / Blind Safe dominate, B/C excluded in All mode, Decidueye penalized
+    const pick1 = getDraftHelperRecommendations([], [], new Set(), 'All', 'All', 6, {
+      tierList: richTierList,
+    });
+    expect(pick1).toHaveLength(6);
+    expect(pick1.every((r) => r.customTier !== 'B' && r.customTier !== 'C')).toBe(true);
+    expect(pick1.slice(0, 3).some((r) => r.customTier === 'S+')).toBe(true);
+    expect(pick1.some((r) => r.tags.includes('blind-safe'))).toBe(true);
+    expect(pick1.some((r) => r.pokemon.slug === 'decidueye')).toBe(false);
+
+    // 2. Flexible 5-slot tracking (no mandatory 2 Exp. Share): Blissey + Tsareena fills both Upper Support & Frontline
+    const phaseFlex = getDraftPickPhaseInfo(analyzeTeam(['blissey', 'tsareena']));
+    expect(phaseFlex.upperSupportFilled).toBe(true);
+    expect(phaseFlex.frontlineFilled).toBe(true);
+    expect(phaseFlex.jungleFilled).toBe(false);
+    expect(phaseFlex.openSlots).toContain('Jungle');
+
+    // Once Jungle (Mimikyu) is picked, pure-Jungle heroes like Urshifu/Greninja/Dragapult are excluded in All mode
+    const afterJungle = getDraftHelperRecommendations(
+      ['mimikyu'],
+      [],
+      new Set(['mimikyu']),
+      'All',
+      'All',
+      15
+    );
+    expect(
+      afterJungle.some((r) => ['urshifu', 'greninja', 'dragapult'].includes(r.pokemon.slug))
+    ).toBe(false);
+
+    // 3. Hard-block anti-synergy & aggressive hard counters:
+    // Against Zoroark + Leafeon (dive), Decidueye is blocked and Clefable/Slowbro/Umbreon get hard-counter tag
+    const vsDive = getDraftHelperRecommendations(
+      ['pikachu'],
+      ['zoroark', 'leafeon'],
+      new Set(['pikachu', 'zoroark', 'leafeon']),
+      'All',
+      'All',
+      8,
+      { tierList: richTierList }
+    );
+    expect(vsDive.some((r) => r.pokemon.slug === 'decidueye')).toBe(false);
+    expect(
+      vsDive.some(
+        (r) =>
+          ['clefable', 'slowbro', 'umbreon', 'wigglytuff'].includes(r.pokemon.slug) &&
+          r.tags.includes('hard-counter')
+      )
+    ).toBe(true);
+
+    // Against Clefable (Gravity), Zoroark & Dodrio are hard-blocked
+    const vsClefable = getDraftHelperRecommendations(
+      ['umbreon'],
+      ['clefable'],
+      new Set(['umbreon', 'clefable']),
+      'All',
+      'All',
+      20
+    );
+    expect(vsClefable.some((r) => r.pokemon.slug === 'zoroark' || r.pokemon.slug === 'dodrio')).toBe(
+      false
+    );
+
+    // 3rd Late-game carry blocked when already holding 2 late-game carries (Tyranitar + Dragapult)
+    const doubleLate = getDraftHelperRecommendations(
+      ['tyranitar', 'dragapult'],
+      [],
+      new Set(['tyranitar', 'dragapult']),
+      'All',
+      'All',
+      25
+    );
+    expect(
+      doubleLate.some((r) => ['gardevoir', 'cinderace', 'decidueye'].includes(r.pokemon.slug))
+    ).toBe(false);
+
+    // 4. Expanded synergies: Dive (Hoopa + Zoroark), Brawl (Clefable + Blaziken), Lane 2v2 Early (Snorlax + Pikachu)
+    expect(evaluatePairSynergy(POKEMON_BY_SLUG.hoopa, POKEMON_BY_SLUG.zoroark)).not.toBeNull();
+    expect(evaluatePairSynergy(POKEMON_BY_SLUG.clefable, POKEMON_BY_SLUG.blaziken)).not.toBeNull();
+    expect(evaluatePairSynergy(POKEMON_BY_SLUG.snorlax, POKEMON_BY_SLUG.pikachu)).not.toBeNull();
   });
 });

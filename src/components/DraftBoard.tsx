@@ -35,6 +35,7 @@ import {
   getBanHelperRecommendations,
   getBanStrategyGuidance,
   getDraftHelperRecommendations,
+  getDraftPickPhaseInfo,
 } from '../utils/analyzer';
 import {
   createEmptySet,
@@ -285,6 +286,11 @@ export function DraftBoard({
     const arr = helperSide === 'left' ? activeSet.leftBans : activeSet.rightBans;
     return arr.filter((b) => !b).length;
   }, [helperSide, activeSet.leftBans, activeSet.rightBans]);
+
+  const helperPhaseInfo = useMemo(
+    () => getDraftPickPhaseInfo(helperSide === 'left' ? leftAnalysis : rightAnalysis),
+    [helperSide, leftAnalysis, rightAnalysis]
+  );
 
   const pickAdviceText = useMemo(() => {
     const targetAnalysis = helperSide === 'left' ? leftAnalysis : rightAnalysis;
@@ -1101,10 +1107,22 @@ export function DraftBoard({
                       : 'bg-orange-950/25 border-orange-500/35'
                   }`}
                 >
-                  <div className="font-bold text-white text-[11px]">
-                    Saran Pick — {helperSide === 'left' ? leftTeamName : rightTeamName}
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold text-white text-[11px]">
+                        Saran Pick — {helperSide === 'left' ? leftTeamName : rightTeamName}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-semibold text-slate-200">
+                        {helperPhaseInfo.phaseLabel}
+                      </span>
+                    </div>
+                    {helperPhaseInfo.openSlots.length > 0 && (
+                      <span className="text-[9px] text-slate-300">
+                        Slot: <strong className="text-slate-100">{helperPhaseInfo.openSlots.slice(0, 3).join(', ')}</strong>
+                      </span>
+                    )}
                   </div>
-                  <div className="text-[10px] text-slate-300">{pickAdviceText}</div>
+                  <div className="text-[10px] text-slate-300 mt-0.5">{pickAdviceText}</div>
                 </div>
 
                 <div className="grid grid-cols-2 xl:grid-cols-3 gap-1.5">
@@ -1135,6 +1153,21 @@ export function DraftBoard({
                                 {rec.customTier}
                               </span>
                             )}
+                            {rec.tags.includes('hard-counter') && (
+                              <span className="text-[9px] px-1 rounded bg-rose-500/25 text-rose-200 font-bold">
+                                Hard Counter
+                              </span>
+                            )}
+                            {rec.tags.includes('slot-fill') && rec.slotHint && (
+                              <span className="text-[9px] px-1 rounded bg-cyan-500/20 text-cyan-300 font-semibold">
+                                Slot {rec.slotHint}
+                              </span>
+                            )}
+                            {rec.tags.includes('blind-safe') && (
+                              <span className="text-[9px] px-1 rounded bg-sky-500/20 text-sky-300 font-semibold">
+                                Blind Safe
+                              </span>
+                            )}
                             {rec.tags.includes('synergy') && (
                               <span className="text-[9px] px-1 rounded bg-teal-500/20 text-teal-300 font-semibold">
                                 Sinergi
@@ -1142,7 +1175,7 @@ export function DraftBoard({
                             )}
                             {rec.tags.includes('my-pool') && (
                               <span className="text-[9px] px-1 rounded bg-purple-500/20 text-purple-300 font-semibold">
-                                Pool {myTeam.tag}
+                                Pool {helperActiveTeamNotes?.tag || myTeam.tag}
                               </span>
                             )}
                             {rec.tags.includes('deny') && (
@@ -1150,7 +1183,7 @@ export function DraftBoard({
                                 Deny
                               </span>
                             )}
-                            {rec.tags.includes('counter') && (
+                            {rec.tags.includes('counter') && !rec.tags.includes('hard-counter') && (
                               <span className="text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300 font-semibold">
                                 Counter
                               </span>

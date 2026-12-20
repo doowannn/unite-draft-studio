@@ -363,23 +363,36 @@ export function evaluatePairSynergy(
     return { score: 2.3, reason: `Sinergi Comfey + Dive/Bruiser (${a.displayName})` };
   }
 
-  // Clefable + Melee Bruiser Brawl
+  // Clefable / Eldegoss / Alcremie / Ho-Oh + Melee Bruiser Brawl (Deathball)
   if (a.slug === 'clefable' && (bArch.has('bruiser') || b.range === 'Melee')) {
-    return { score: 1.9, reason: `Sinergi Clefable (Moonlight AoE) + Melee Brawl (${b.displayName})` };
+    return { score: 2.1, reason: `Sinergi Brawl Deathball: Clefable (Moonlight AoE) + ${b.displayName}` };
   }
   if (b.slug === 'clefable' && (aArch.has('bruiser') || a.range === 'Melee')) {
-    return { score: 1.9, reason: `Sinergi Clefable (Moonlight AoE) + Melee Brawl (${a.displayName})` };
+    return { score: 2.1, reason: `Sinergi Brawl Deathball: Clefable (Moonlight AoE) + ${a.displayName}` };
   }
 
-  // Eldegoss / Alcremie + Auto-Attacker / Hypercarry
-  if ((a.slug === 'eldegoss' || a.slug === 'alcremie') && (bArch.has('auto-attacker') || bArch.has('hypercarry'))) {
-    return { score: 1.8, reason: `Sinergi ${a.displayName} (Heal/Shield) + Carry (${b.displayName})` };
+  if (a.slug === 'ho-oh' && bArch.has('bruiser')) {
+    return { score: 1.9, reason: `Sinergi Brawl Deathball: Ho-Oh (Revive Frontline) + ${b.displayName}` };
   }
-  if ((b.slug === 'eldegoss' || b.slug === 'alcremie') && (aArch.has('auto-attacker') || aArch.has('hypercarry'))) {
-    return { score: 1.8, reason: `Sinergi ${b.displayName} (Heal/Shield) + Carry (${a.displayName})` };
+  if (b.slug === 'ho-oh' && aArch.has('bruiser')) {
+    return { score: 1.9, reason: `Sinergi Brawl Deathball: Ho-Oh (Revive Frontline) + ${a.displayName}` };
   }
 
-  // Hoopa + Bruiser / Poke
+  // Eldegoss / Alcremie + Auto-Attacker / Hypercarry / Bruiser
+  if ((a.slug === 'eldegoss' || a.slug === 'alcremie') && (bArch.has('auto-attacker') || bArch.has('hypercarry') || bArch.has('bruiser'))) {
+    return { score: 1.9, reason: `Sinergi ${a.displayName} (Heal/Shield) + ${b.displayName}` };
+  }
+  if ((b.slug === 'eldegoss' || b.slug === 'alcremie') && (aArch.has('auto-attacker') || aArch.has('hypercarry') || aArch.has('bruiser'))) {
+    return { score: 1.9, reason: `Sinergi ${b.displayName} (Heal/Shield) + ${a.displayName}` };
+  }
+
+  // Hoopa + Dive / Bruiser / Poke (Dive Pick-off & Macro Reset)
+  if (a.slug === 'hoopa' && bArch.has('dive')) {
+    return { score: 2.1, reason: `Sinergi Dive Comp: Hoopa (Portal Reset) + ${b.displayName}` };
+  }
+  if (b.slug === 'hoopa' && aArch.has('dive')) {
+    return { score: 2.1, reason: `Sinergi Dive Comp: Hoopa (Portal Reset) + ${a.displayName}` };
+  }
   if (a.slug === 'hoopa' && (bArch.has('bruiser') || bArch.has('poke'))) {
     return { score: 1.7, reason: `Sinergi Hoopa (Hyperspace Reset) + ${b.displayName}` };
   }
@@ -387,23 +400,229 @@ export function evaluatePairSynergy(
     return { score: 1.7, reason: `Sinergi Hoopa (Hyperspace Reset) + ${a.displayName}` };
   }
 
-  // Peel Tank + Hypercarry / Poke
-  if (aArch.has('peel-tank') && (bArch.has('hypercarry') || bArch.has('auto-attacker'))) {
-    return { score: 1.4, reason: `Sinergi Frontline Peel (${a.displayName}) + Carry (${b.displayName})` };
-  }
-  if (bArch.has('peel-tank') && (aArch.has('hypercarry') || aArch.has('auto-attacker'))) {
-    return { score: 1.4, reason: `Sinergi Frontline Peel (${b.displayName}) + Carry (${a.displayName})` };
-  }
-
-  // Engage Tank + Dive / Burst follow-up
+  // Engage Tank + Dive / Pick-off Comp
   if (aArch.has('engage-tank') && bArch.has('dive')) {
-    return { score: 1.2, reason: `Sinergi Engage (${a.displayName}) + Follow-up Dive (${b.displayName})` };
+    return { score: 1.8, reason: `Sinergi Dive Comp: Engage (${a.displayName}) + ${b.displayName}` };
   }
   if (bArch.has('engage-tank') && aArch.has('dive')) {
-    return { score: 1.2, reason: `Sinergi Engage (${b.displayName}) + Follow-up Dive (${a.displayName})` };
+    return { score: 1.8, reason: `Sinergi Dive Comp: Engage (${b.displayName}) + ${a.displayName}` };
+  }
+
+  // Lane 2v2: Late-game Carry + Peel Tank / Enchanter
+  const aIsLateCarry = a.traits.includes('Late-game scaling') && (a.role === 'Attacker' || a.role === 'All-Rounder');
+  const bIsLateCarry = b.traits.includes('Late-game scaling') && (b.role === 'Attacker' || b.role === 'All-Rounder');
+  const aIsPeelSupport = aArch.has('peel-tank') || aArch.has('enchanter-heal') || aArch.has('enchanter-shield');
+  const bIsPeelSupport = bArch.has('peel-tank') || bArch.has('enchanter-heal') || bArch.has('enchanter-shield');
+
+  if (aIsPeelSupport && (bIsLateCarry || bArch.has('hypercarry') || bArch.has('auto-attacker'))) {
+    return { score: 1.7, reason: `Kombo Lane 2v2: Peel (${a.displayName}) + Carry (${b.displayName})` };
+  }
+  if (bIsPeelSupport && (aIsLateCarry || aArch.has('hypercarry') || aArch.has('auto-attacker'))) {
+    return { score: 1.7, reason: `Kombo Lane 2v2: Peel (${b.displayName}) + Carry (${a.displayName})` };
+  }
+
+  // Lane 2v2: Early Bully Carry + Exp. Share Lane Partner
+  const aIsEarlyBully = a.traits.includes('Early-game pressure') && a.role !== 'Defender' && a.role !== 'Supporter';
+  const bIsEarlyBully = b.traits.includes('Early-game pressure') && b.role !== 'Defender' && b.role !== 'Supporter';
+  const aIsLaneUtility = LANE_EXP_SHARE_SLUGS.has(a.slug);
+  const bIsLaneUtility = LANE_EXP_SHARE_SLUGS.has(b.slug);
+
+  if (aIsLaneUtility && bIsEarlyBully) {
+    return { score: 1.5, reason: `Kombo Lane 2v2 Early: ${a.displayName} + ${b.displayName}` };
+  }
+  if (bIsLaneUtility && aIsEarlyBully) {
+    return { score: 1.5, reason: `Kombo Lane 2v2 Early: ${b.displayName} + ${a.displayName}` };
+  }
+
+  // Brawl / Sustain Deathball: Double Bruiser Frontline Synergy
+  if (aArch.has('bruiser') && bArch.has('bruiser') && a.role === 'All-Rounder' && b.role === 'All-Rounder') {
+    return { score: 1.2, reason: `Sinergi Brawl Frontline: ${a.displayName} + ${b.displayName}` };
   }
 
   return null;
+}
+
+export const BLIND_SAFE_SLUGS = new Set([
+  'umbreon', 'slowbro', 'ho-oh', 'snorlax', 'blastoise', 'trevenant', 'lapras', 'mamoswine', 'vaporeon',
+  'blissey', 'clefable', 'eldegoss', 'hoopa', 'wigglytuff', 'mr-mime', 'psyduck', 'alcremie',
+  'mew', 'pikachu', 'zacian', 'blaziken', 'suicune', 'miraidon', 'mewtwoy', 'mewtwox', 'mimikyu', 'leafeon',
+]);
+
+export const COUNTER_PRONE_CARRY_SLUGS = new Set([
+  'decidueye', 'gardevoir', 'chandelure', 'duraludon', 'cinderace', 'dragapult', 'greninja', 'tyranitar',
+  'garchomp', 'delphox', 'glaceon', 'inteleon',
+]);
+
+export const LANE_EXP_SHARE_SLUGS = new Set([
+  'snorlax', 'wigglytuff', 'eldegoss', 'mr-mime', 'psyduck', 'mamoswine', 'hoopa', 'umbreon',
+  'blissey', 'clefable', 'slowbro', 'ho-oh', 'alcremie', 'blastoise', 'trevenant', 'latias',
+]);
+
+export const HARD_DIVE_SLUGS = new Set([
+  'zoroark', 'leafeon', 'mimikyu', 'absol', 'talonflame', 'darkrai', 'dodrio',
+  'zeraora', 'meowscarada', 'gengar', 'ceruledge', 'rapidash', 'scyther',
+]);
+
+export const DASH_RELIANT_SLUGS = new Set([
+  'zoroark', 'dodrio', 'leafeon', 'talonflame', 'tsareena', 'lucario', 'mega-lucario',
+  'zeraora', 'urshifu', 'ceruledge', 'blaziken', 'meowscarada', 'absol', 'rapidash',
+]);
+
+export const IMMOBILE_GLASS_CARRY_SLUGS = new Set([
+  'decidueye', 'gardevoir', 'chandelure', 'duraludon',
+]);
+
+export const PEEL_PROTECTOR_SLUGS = new Set([
+  'blissey', 'clefable', 'umbreon', 'slowbro', 'wigglytuff', 'snorlax', 'mr-mime', 'ho-oh', 'eldegoss',
+]);
+
+export const SHIELD_HEAVY_SLUGS = new Set([
+  'umbreon', 'blissey', 'eldegoss', 'alcremie', 'lapras', 'crustle', 'wigglytuff', 'ho-oh',
+]);
+
+export const ANTI_SHIELD_SLUGS = new Set(['tyranitar', 'urshifu']);
+
+export const ANTI_DIVE_LOCKDOWN_SLUGS = new Set(['slowbro', 'umbreon', 'pikachu', 'wigglytuff', 'snorlax', 'mr-mime']);
+
+export const HEAVY_CC_SLUGS = new Set([
+  'darkrai', 'wigglytuff', 'pikachu', 'ninetales', 'mamoswine', 'trevenant',
+  'suicune', 'psyduck', 'blastoise', 'snorlax', 'mr-mime', 'delphox', 'articuno',
+]);
+
+export interface HeroMatchupEvaluation {
+  hardCounterBonus: number;
+  antiSynergyPenalty: number;
+  blocked: boolean;
+  hardCounterReasons: string[];
+  antiSynergyReasons: string[];
+}
+
+/**
+ * Evaluates aggressive hero-vs-hero hard counters and hard-block anti-synergies.
+ */
+export function evaluateHeroMatchup(
+  candidate: PokemonData,
+  enemyTeam: PokemonData[],
+  allyTeam: PokemonData[],
+  overrides?: PokemonOverridesMap | null
+): HeroMatchupEvaluation {
+  let hardCounterBonus = 0;
+  let antiSynergyPenalty = 0;
+  let blocked = false;
+  const hardCounterReasons: string[] = [];
+  const antiSynergyReasons: string[] = [];
+
+  const enemySlugs = new Set(enemyTeam.map((e) => e.slug));
+  const enemyDivers = enemyTeam.filter((e) => HARD_DIVE_SLUGS.has(e.slug));
+  const enemyDashHeavy = enemyTeam.filter((e) => DASH_RELIANT_SLUGS.has(e.slug));
+  const enemyImmobileBackline = enemyTeam.filter(
+    (e) =>
+      IMMOBILE_GLASS_CARRY_SLUGS.has(e.slug) ||
+      ['inteleon', 'mewtwoy', 'venusaur', 'miraidon', 'raichu', 'cinderace'].includes(e.slug)
+  );
+  const enemyHeavyCC = enemyTeam.filter(
+    (e) => HEAVY_CC_SLUGS.has(e.slug) || (e.strongTraits || []).includes('Hindrance')
+  );
+  const enemyShieldHeavy = enemyTeam.filter((e) => SHIELD_HEAVY_SLUGS.has(e.slug));
+  const enemyBruisers = enemyTeam.filter((e) =>
+    getEffectiveArchetypes(e, overrides).includes('bruiser')
+  );
+
+  const allyHasStrongPeel = allyTeam.some((a) => PEEL_PROTECTOR_SLUGS.has(a.slug));
+  const allyLateScalers = allyTeam.filter((a) => a.traits.includes('Late-game scaling')).length;
+
+  // === HARD COUNTERS (Aggressive Boost) ===
+  // 1. Clefable Gravity hard-counters Dash/Dive comps
+  if (candidate.slug === 'clefable' && enemyDashHeavy.length >= 1) {
+    const pts = enemyDashHeavy.length >= 2 ? 3.4 : 2.7;
+    hardCounterBonus += pts;
+    hardCounterReasons.push(
+      `Hard Counter Gravity vs ${enemyDashHeavy.slice(0, 2).map((e) => e.displayName).join('/')}`
+    );
+  }
+
+  // 2. Lockdown tanks/supports hard-counter Dive & Hypercarries
+  if (ANTI_DIVE_LOCKDOWN_SLUGS.has(candidate.slug) && enemyDivers.length >= 1) {
+    const pts = enemyDivers.length >= 2 ? 3.1 : 2.5;
+    hardCounterBonus += pts;
+    hardCounterReasons.push(
+      `Hard Counter Lockdown vs ${enemyDivers.slice(0, 2).map((e) => e.displayName).join('/')}`
+    );
+  }
+
+  // 3. Blissey Safeguard hard-counters Heavy CC comps
+  if (candidate.slug === 'blissey' && enemyHeavyCC.length >= 2) {
+    hardCounterBonus += 3.0;
+    hardCounterReasons.push(
+      `Hard Counter Safeguard vs Heavy CC (${enemyHeavyCC.slice(0, 2).map((e) => e.displayName).join('/')})`
+    );
+  }
+
+  // 4. Dive Assassins hard-counter Immobile Poke/Backline carries
+  if (HARD_DIVE_SLUGS.has(candidate.slug) && enemyImmobileBackline.length >= 1 && !enemySlugs.has('clefable')) {
+    const pts = enemyImmobileBackline.length >= 2 ? 3.0 : 2.3;
+    hardCounterBonus += pts;
+    hardCounterReasons.push(
+      `Hard Counter Dive vs ${enemyImmobileBackline.slice(0, 2).map((e) => e.displayName).join('/')}`
+    );
+  }
+
+  // 5. True-damage / Shield-piercing carries counter heavy Shield comps
+  if (ANTI_SHIELD_SLUGS.has(candidate.slug) && enemyShieldHeavy.length >= 2) {
+    hardCounterBonus += 2.6;
+    hardCounterReasons.push(`Hard Counter Anti-Shield vs ${enemyShieldHeavy.slice(0, 2).map((e) => e.displayName).join('/')}`);
+  }
+
+  // 6. Disengage / Peel frontliners counter heavy Melee Brawl
+  if (
+    ['wigglytuff', 'mr-mime', 'snorlax', 'blastoise', 'suicune'].includes(candidate.slug) &&
+    enemyBruisers.length >= 2
+  ) {
+    hardCounterBonus += 2.4;
+    hardCounterReasons.push(`Hard Counter Disengage vs Melee Brawl`);
+  }
+
+  // === HARD-BLOCK ANTI-SYNERGIES ===
+  // 1. Immobile glass carry into Enemy Dive without strong peel
+  if (IMMOBILE_GLASS_CARRY_SLUGS.has(candidate.slug) && enemyDivers.length >= 1) {
+    if (!allyHasStrongPeel || enemyDivers.length >= 2) {
+      blocked = true;
+      antiSynergyPenalty += 6.0;
+      antiSynergyReasons.push(
+        `Anti-Synergy: rentan di-dive ${enemyDivers[0].displayName}`
+      );
+    } else {
+      antiSynergyPenalty += 2.2;
+      antiSynergyReasons.push(`Hati-hati dive ${enemyDivers[0].displayName}`);
+    }
+  }
+
+  // 2. Heavy dash-reliant diver into Enemy Clefable (Gravity)
+  if (
+    enemySlugs.has('clefable') &&
+    ['zoroark', 'dodrio', 'leafeon', 'talonflame', 'tsareena', 'lucario', 'zeraora', 'urshifu'].includes(
+      candidate.slug
+    )
+  ) {
+    blocked = true;
+    antiSynergyPenalty += 6.0;
+    antiSynergyReasons.push('Anti-Synergy: ter-counter Clefable Gravity');
+  }
+
+  // 3. 3rd Late-game EXP-hungry scaler anti-synergy
+  if (allyLateScalers >= 2 && candidate.traits.includes('Late-game scaling')) {
+    blocked = true;
+    antiSynergyPenalty += 5.5;
+    antiSynergyReasons.push('Anti-Synergy: terlalu banyak Late-Game scaler (rebutan EXP)');
+  }
+
+  return {
+    hardCounterBonus,
+    antiSynergyPenalty,
+    blocked,
+    hardCounterReasons,
+    antiSynergyReasons,
+  };
 }
 
 export function detectTeamSynergies(
