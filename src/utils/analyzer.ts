@@ -1031,12 +1031,27 @@ export function computeWinConditions(
   const enemyBigUniteCount = enemy
     ? enemy.pokemon.filter((p) => BIG_UNITE_SLUGS.has(p.slug)).length
     : 0;
+  const strongSecureCount = team.traits.find((t) => t.key === 'Objective Secure')?.strongCount || 0;
+  const enemyStrongSecureCount =
+    enemy?.traits.find((t) => t.key === 'Objective Secure')?.strongCount || 0;
+  const hasSecureEdge = Boolean(
+    hasEnemy &&
+      secureCount >= 1 &&
+      (enemySecure === 0 || secureCount > enemySecure || strongSecureCount > enemyStrongSecureCount)
+  );
   const enemyNoHealer = Boolean(hasEnemy && enemy && enemy.pokemon.length >= 3 && !enemy.hasTeamHealer);
   const enemyCorePokeHeroes = enemy
     ? enemy.pokemon.filter((p) => CORE_POKE_KITE_SLUGS.has(p.slug))
     : [];
   const enemyPokeCount = enemy ? getCount(enemy, 'Ranged Poke') : 0;
   const teamHasNoHealer = team.pokemon.length >= 3 && !team.hasTeamHealer;
+  // True when enemy clearly dominates straight 5v5 teamfights (2+ more Big Unites, or Healer + more Big Unites vs 0 Healer)
+  const isOutgunnedIn5v5 = Boolean(
+    hasEnemy &&
+      enemy &&
+      (enemyBigUniteCount >= bigUniteHeroes.length + 2 ||
+        (teamHasNoHealer && enemy.hasTeamHealer && enemyBigUniteCount >= bigUniteHeroes.length + 1))
+  );
   const enemyHasPriorityTarget = Boolean(
     hasEnemy &&
       enemy &&
@@ -1070,7 +1085,8 @@ export function computeWinConditions(
       (team.rangedCount >= 3 ? 1.4 : 0) +
       (disengageCount >= 2 ? 0.9 : 0) +
       (edge ? 2.4 : 0) +
-      (enemyNoHealer ? 1.2 : 0);
+      (enemyNoHealer ? 1.2 : 0) +
+      (isOutgunnedIn5v5 ? 1.0 : 0);
     candidates.push({
       score,
       item: {
@@ -1110,7 +1126,8 @@ export function computeWinConditions(
       corePickoffHeroes.length * 2.4 +
       Math.max(0, allPickoffHeroes.length - corePickoffHeroes.length) * 1.1 +
       (burstCount >= 2 ? 0.9 : 0) +
-      (edge ? 2.3 : 0);
+      (edge ? 2.3 : 0) +
+      (isOutgunnedIn5v5 ? 1.2 : 0);
     candidates.push({
       score,
       item: {
@@ -1126,18 +1143,19 @@ export function computeWinConditions(
 
   // 3. Nabrak Langsung (Hard Engage / War Cepat)
   if (initiationCount >= 2 && (ccCount >= 2 || team.meleeCount >= 3 || teamHasNoHealer)) {
-    const edge = hasEnemy && enemyRanged >= 3;
+    const edge = hasEnemy && enemyRanged >= 3 && !isOutgunnedIn5v5;
     const enemyHasPokeThreat = hasEnemy && (enemyCorePokeHeroes.length >= 1 || enemyPokeCount >= 2);
     const enemyPokeNames = enemyCorePokeHeroes
       .slice(0, 2)
       .map((p) => p.displayName)
       .join('/');
     const score =
-      initiationCount * 1.4 +
-      ccCount * 0.7 +
+      Math.min(initiationCount, 3) * 1.35 +
+      Math.min(ccCount, 4) * 0.65 +
       (team.meleeCount >= 3 ? 1.2 : 0) +
-      (teamHasNoHealer ? 1.6 : 0) +
-      (edge ? 2.5 : 0);
+      (teamHasNoHealer && !isOutgunnedIn5v5 ? 1.6 : 0) +
+      (edge ? 2.5 : 0) -
+      (isOutgunnedIn5v5 ? 2.8 : 0);
     candidates.push({
       score,
       item: {
@@ -1158,7 +1176,7 @@ export function computeWinConditions(
     });
   }
 
-  // 3. Brawl Sustain (War Panjang)
+  // 4. Brawl Sustain (War Panjang)
   if (bruiserCount >= 2 && (recoveryShieldCount >= 2 || team.roleCounts.Supporter >= 1)) {
     const edge = hasEnemy && enemyCC <= 2;
     const score = bruiserCount * 1.7 + recoveryShieldCount * 0.8 + (edge ? 1.8 : 0);
@@ -1175,7 +1193,7 @@ export function computeWinConditions(
     });
   }
 
-  // 4. Dive Pick-off Backline
+  // 5. Dive Pick-off Backline
   if (diveCount >= 1 && (team.roleCounts.Speedster >= 1 || diveCount >= 2)) {
     const edge = hasEnemy && enemyRanged >= 3;
     const score =
@@ -1196,13 +1214,13 @@ export function computeWinConditions(
     });
   }
 
-  // 5. RIP / Burn Objektif Cepat (Zacian, Blaziken, Dragonite, Ceruledge, ADC Shredders)
+  // 6. RIP / Burn Objektif Cepat (Zacian, Blaziken, Dragonite, Ceruledge, ADC Shredders + Strong Last-Hit Secure)
   if (
     ripHeroes.length >= 2 ||
-    (eliteRipHeroes.length >= 1 && team.stats.objectives >= 70) ||
+    (eliteRipHeroes.length >= 1 && (secureCount >= 1 || team.stats.objectives >= 70)) ||
     (ripHeroes.length >= 1 && team.stats.objectives >= 78 && team.stats.attack >= 74)
   ) {
-    const edge = hasEnemy && enemySecure === 0;
+    const edge = hasSecureEdge;
     const prioritizedRip = [
       ...eliteRipHeroes,
       ...ripHeroes.filter((p) => !ELITE_OBJECTIVE_RIP_SLUGS.has(p.slug)),
@@ -1211,27 +1229,42 @@ export function computeWinConditions(
       .slice(0, 2)
       .map((p) => p.displayName)
       .join('/');
+    const combinedRipSecureNames = Array.from(
+      new Set([
+        ...prioritizedRip.map((p) => p.displayName),
+        ...secureHeroes.map((p) => p.displayName),
+      ])
+    )
+      .slice(0, 2)
+      .join('/');
     const score =
       ripHeroes.length * 1.7 +
-      eliteRipHeroes.length * 1.15 +
+      eliteRipHeroes.length * 1.45 +
+      (secureCount >= 2 ? 1.4 : secureCount >= 1 ? 0.8 : 0) +
       (team.stats.objectives >= 76 ? 0.9 : 0) +
-      (edge ? 2.4 : 0);
+      (edge ? 3.2 : 0) +
+      (isOutgunnedIn5v5 && (eliteRipHeroes.length >= 1 || ripHeroes.length >= 2) && secureCount >= 1
+        ? 2.2
+        : 0);
     candidates.push({
       score,
       item: {
         key: 'rip-objective',
         title: 'RIP / Burn Objektif Cepat',
-        plan: edge
-          ? `DPS shred tinggi (${ripNames}) + lawan minim secure — bisa langsung RIP Regi/Rayquaza saat lawan telat rotasi.`
-          : `DPS shred tinggi (${ripNames}) — paksa tempo cepat dengan RIP objektif begitu lawan kalah posisi 1 player.`,
+        plan:
+          edge && isOutgunnedIn5v5
+            ? `Unggul RIP & last-hit (${combinedRipSecureNames}) — hindari adu war 5v5 Big Unite penuh; paksa tempo RIP cepat Regi/Rayquaza & amankan dengan finisher tim.`
+            : edge
+            ? `Unggul RIP & last-hit (${combinedRipSecureNames}) dibanding secure lawan — berani langsung RIP Regi/Rayquaza & paksa lawan masuk pit terburu-buru.`
+            : `DPS shred tinggi (${ripNames}) — paksa tempo cepat dengan RIP objektif begitu lawan kalah posisi 1 player.`,
         isMatchupEdge: edge,
       },
     });
   }
 
-  // 6. Flip / Last-Hit Secure
+  // 7. Flip / Last-Hit Secure
   if (secureCount >= 1) {
-    const edge = hasEnemy && enemySecure === 0;
+    const edge = hasSecureEdge;
     const secNames = secureHeroes
       .slice(0, 2)
       .map((p) => p.displayName)
@@ -1243,14 +1276,14 @@ export function computeWinConditions(
         key: 'flip-secure',
         title: 'Flip / Last-Hit Secure',
         plan: edge
-          ? `Unggul last-hit mutlak (${secNames}) vs 0 finisher lawan — berani adu flip di HP objektif tipis.`
+          ? `Unggul last-hit (${secNames}) dibanding finisher lawan — berani adu flip di HP objektif tipis.`
           : `Punya burst last-hit besar (${secNames}) untuk mengamankan Regi & Rayquaza di momen krusial.`,
         isMatchupEdge: edge,
       },
     });
   }
 
-  // 7. Protect Hypercarry (Front-to-Back)
+  // 8. Protect Hypercarry (Front-to-Back)
   if (hyperOrAutoCount >= 1 && protectorCount >= 1 && (team.roleCounts.Supporter >= 1 || protectorCount >= 2)) {
     const edge = hasEnemy && enemyMelee >= 3;
     const score =
@@ -1296,7 +1329,7 @@ export function computeWinConditions(
   // 10. Early Snowball & Tempo
   if (earlyCount >= 2) {
     const edge = hasEnemy && enemyLate >= 2;
-    const score = earlyCount * 1.45 + (edge ? 2.5 : 0);
+    const score = Math.min(earlyCount, 3) * 1.35 + (edge ? 2.6 : 0);
     candidates.push({
       score,
       item: {
@@ -1311,7 +1344,19 @@ export function computeWinConditions(
   }
 
   candidates.sort((a, b) => b.score - a.score);
-  return candidates.slice(0, 2).map((c) => c.item);
+  const picked: WinConditionItem[] = [];
+  for (const c of candidates) {
+    if (picked.length >= 2) break;
+    // Avoid pairing Flip Secure redundantly right below RIP Objective when RIP already has secure edge
+    if (
+      c.item.key === 'flip-secure' &&
+      picked.some((p) => p.key === 'rip-objective' && p.isMatchupEdge)
+    ) {
+      continue;
+    }
+    picked.push(c.item);
+  }
+  return picked;
 }
 
 /**

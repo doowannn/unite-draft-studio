@@ -1124,4 +1124,34 @@ describe('analyzer & draft helper', () => {
     const antiPokeSyn = evaluatePairSynergy(POKEMON_BY_SLUG.psyduck, POKEMON_BY_SLUG.umbreon);
     expect(antiPokeSyn?.reason).toContain('Tank Healer');
   });
+
+  it('prioritizes RIP / Burn Objektif Cepat + Pick-off/Poke over suicidal 5v5 Hard Engage when outgunned in Big Unites (exact screenshot matchup)', () => {
+    const userOverrides = {
+      espeon: {
+        routes: ['Lower Route' as const],
+        traits: ['Burst damage', 'Ranged Poke', 'Hindrance', 'Early-game pressure', 'Objective Secure'] as const,
+      },
+    };
+
+    for (const ov of [userOverrides, undefined]) {
+      const leftTeam = analyzeTeam(['blissey', 'feraligatr', 'mimikyu', 'suicune', 'espeon'], {
+        overrides: ov as never,
+      });
+      const rightTeam = analyzeTeam(['psyduck', 'moltres', 'zacian', 'mamoswine', 'inteleon'], {
+        overrides: ov as never,
+      });
+
+      const rightWins = computeWinConditions(rightTeam, leftTeam, ov as never);
+      expect(rightWins[0]?.key).toBe('rip-objective');
+      expect(rightWins[0]?.isMatchupEdge).toBe(true);
+      expect(rightWins[0]?.plan).toContain('Zacian');
+      expect(rightWins[0]?.plan).toContain('Inteleon');
+      // 2nd win con should be Pick-off or Poke/Kite (NOT head-on Hard Engage into 3 Big Unites + Blissey!)
+      expect(['pick-off', 'kiting']).toContain(rightWins[1]?.key);
+      expect(rightWins.some((w) => w.key === 'hard-engage')).toBe(false);
+
+      const leftWins = computeWinConditions(leftTeam, rightTeam, ov as never);
+      expect(leftWins.some((w) => w.key === 'big-unite' && w.isMatchupEdge)).toBe(true);
+    }
+  });
 });
