@@ -1496,4 +1496,38 @@ describe('analyzer & draft helper', () => {
     expect(guardStrat.mode).toBe('first-pick-secure');
     expect(guardStrat.headline).toContain('Biarkan 2 S+ Terbuka');
   });
+
+  it('never returns empty Saran Pick on full 5/5 drafts or heavily constrained Pick 5 scenarios', () => {
+    // 1. Full 5/5 team: all 5 slots filled -> returns limit (6) valid alternatives & Draft Lengkap (5/5) label
+    const full5 = ['eldegoss', 'umbreon', 'zacian', 'feraligatr', 'mewtwoy'];
+    const phase5 = getDraftPickPhaseInfo(analyzeTeam(full5));
+    expect(phase5.phaseLabel).toBe('Draft Lengkap (5/5)');
+
+    const recs5 = getDraftHelperRecommendations(
+      full5,
+      ['blissey', 'slowbro', 'mimikyu', 'espeon', 'pikachu'],
+      new Set([...full5, 'blissey', 'slowbro', 'mimikyu', 'espeon', 'pikachu']),
+      'All',
+      'All',
+      6
+    );
+    expect(recs5).toHaveLength(6);
+    expect(recs5.every((r) => !full5.includes(r.pokemon.slug))).toBe(true);
+
+    // 2. Pick 5 (4 picks) keeps Pick 5 label and returns limit (6) even under heavy lock-target counters
+    const pick5Team = ['eldegoss', 'umbreon', 'zacian', 'feraligatr'];
+    const enemyLockHeavy = ['clefable', 'pikachu', 'mimikyu', 'slowbro', 'machamp'];
+    expect(getDraftPickPhaseInfo(analyzeTeam(pick5Team)).phaseLabel).toBe(
+      'Pick 5 · Balance & Aman Counter'
+    );
+    const recsPick5 = getDraftHelperRecommendations(
+      pick5Team,
+      enemyLockHeavy,
+      new Set([...pick5Team, ...enemyLockHeavy]),
+      'All',
+      'All',
+      6
+    );
+    expect(recsPick5).toHaveLength(6);
+  });
 });

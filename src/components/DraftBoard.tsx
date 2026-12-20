@@ -517,7 +517,10 @@ export function DraftBoard({
     if (targetAnalysis.pokemon.length <= 1) {
       return `Prioritaskan hero Meta (S+/S) & fleksibel 3 lane (sulit dibaca lawan) atau ${poolLabel} untuk membuka draft ${teamLabel}.`;
     }
-    if (targetAnalysis.pokemon.length >= 4) {
+    if (targetAnalysis.pokemon.length >= 5) {
+      return `Draft ${teamLabel} sudah lengkap (5/5) — opsi alternatif terbaik jika ingin mengganti salah satu pick.`;
+    }
+    if (targetAnalysis.pokemon.length === 4) {
       if (targetAnalysis.missingElements.length > 0) {
         const topGaps = targetAnalysis.missingElements.slice(0, 2).join(' & ');
         return `Last Pick ${teamLabel}: fokus balance & tutup kekurangan (${topGaps}) serta aman dari hard counter lawan.`;
@@ -1905,8 +1908,15 @@ export function DraftBoard({
                 </div>
 
                 {/* Pick Recommendation Cards — Locked h-[48px] & min-h matching Ban Helper */}
-                <div className="grid grid-cols-2 xl:grid-cols-3 gap-1.5 min-h-[156px] xl:min-h-[102px] content-start">
-                  {helperRecs.map((rec) => {
+                {helperRecs.length === 0 ? (
+                  <div className="min-h-[156px] xl:min-h-[102px] flex items-center justify-center px-2 rounded-lg bg-[#0c0e12] border border-[#232836]">
+                    <p className="text-xs text-slate-400">
+                      Tidak ada hero tersedia untuk filter aktif.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 xl:grid-cols-3 gap-1.5 min-h-[156px] xl:min-h-[102px] content-start">
+                    {helperRecs.map((rec) => {
                     const isPreviewed = activePreviewSlug === rec.pokemon.slug;
                     return (
                       <div
@@ -2010,7 +2020,8 @@ export function DraftBoard({
                       </div>
                     );
                   })}
-                </div>
+                  </div>
+                )}
 
                 {/* P1.5: Non-Destructive What-If Pick Preview Comparison Bar */}
                 {previewComparison && (

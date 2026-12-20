@@ -1893,7 +1893,9 @@ export function getDraftPickPhaseInfo(
   const count = allyAnalysis.pokemon.length;
   const phase: DraftPickPhaseInfo['phase'] = count <= 1 ? 'early' : count <= 3 ? 'mid' : 'last';
   const phaseLabel =
-    phase === 'early'
+    count >= 5
+      ? 'Draft Lengkap (5/5)'
+      : phase === 'early'
       ? 'Pick 1–2 · Meta & Flex 3 Lane'
       : phase === 'mid'
       ? 'Pick 3–4 · Sinergi Core'
@@ -2088,7 +2090,7 @@ export function getDraftHelperRecommendations(
     topMetaCount >= 6 && (!roleFilter || roleFilter === 'All') && (!routeFilter || routeFilter === 'All');
   const isGeneralRoleFilter = !roleFilter || roleFilter === 'All';
 
-  const baseCandidates = POKEMON_LIST.map((p) =>
+  const availableBase = POKEMON_LIST.map((p) =>
     resolveEffectivePokemon(p, undefined, context?.pokemonOverrides)
   ).filter((p) => {
     if (unavailableSlugs.has(p.slug)) return false;
@@ -2096,7 +2098,10 @@ export function getDraftHelperRecommendations(
     if (getTeamPickConflicts(p.slug, allySlugs, enemySlugs).length > 0) return false;
     if (roleFilter && roleFilter !== 'All' && p.role !== roleFilter) return false;
     if (routeFilter && routeFilter !== 'All' && !p.routes.includes(routeFilter)) return false;
+    return true;
+  });
 
+  const baseCandidates = availableBase.filter((p) => {
     // Smart role & 5-slot lane caps when user is on 'All' role filter:
     // Suicune is treated as a Defender/Support Utility slot (never a 3rd Tank/Support carry!)
     if (isGeneralRoleFilter) {
@@ -2650,7 +2655,23 @@ export function getDraftHelperRecommendations(
     .filter((item) => !pickedSlugs.has(item.rec.pokemon.slug) && !(isGeneralRoleFilter && item.blocked))
     .sort((a, b) => b.rec.score - a.rec.score);
 
-  return [...primaryPool, ...fallbackPool].slice(0, limit).map((x) => x.rec);
+  const combined = [...primaryPool, ...fallbackPool];
+  if (combined.length >= limit) {
+    return combined.slice(0, limit).map((x) => x.rec);
+  }
+
+  // Guaranteed non-empty fallback: when 5/5 slots are filled or strict Pick-5 lockouts leave < limit cards,
+  // evaluate remaining eligible heroes from availableBase (non-blocked first, then highest score).
+  const usedSlugs = new Set(combined.map((x) => x.rec.pokemon.slug));
+  const extraFallback = availableBase
+    .filter((p) => !usedSlugs.has(p.slug))
+    .map(evaluateCandidate)
+    .sort((a, b) => {
+      if (a.blocked !== b.blocked) return a.blocked ? 1 : -1;
+      return b.rec.score - a.rec.score;
+    });
+
+  return [...combined, ...extraFallback].slice(0, limit).map((x) => x.rec);
 }
 
 /**
