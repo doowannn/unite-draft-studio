@@ -991,4 +991,76 @@ describe('analyzer & draft helper', () => {
     // 5. Big Unite 5v5 combo synergy
     expect(evaluatePairSynergy(POKEMON_BY_SLUG.crustle, POKEMON_BY_SLUG.solgaleo)?.reason).toContain('Big Unite');
   });
+
+  it('locks filled Jungle + Top Carry slots (e.g. Zacian + Psyduck + Moltres) and recommends Bot Carry / Defender instead of extra Junglers or Top bruisers', () => {
+    const userOverrides = {
+      zacian: { routes: ['Upper Route' as const, 'Jungle' as const] },
+      moltres: { routes: ['Upper Route' as const] },
+      psyduck: { routes: ['Upper Route' as const, 'Lower Route' as const] },
+      mimikyu: { routes: ['Jungle' as const] },
+      dragonite: { routes: ['Jungle' as const] },
+      'mega-charizard-x': { routes: ['Jungle' as const] },
+      quaquaval: { routes: ['Upper Route' as const] },
+      feraligatr: { routes: ['Upper Route' as const] },
+      espeon: { routes: ['Lower Route' as const] },
+      mewtwoy: { routes: ['Lower Route' as const] },
+      snorlax: { routes: ['Lower Route' as const] },
+      mamoswine: { routes: ['Lower Route' as const] },
+    };
+    const userTierList = {
+      'S+': ['jolteon', 'toxtricity', 'flareon'],
+      S: ['snorlax', 'blissey', 'blastoise', 'clefable', 'psyduck', 'umbreon', 'sirfetchd', 'feraligatr', 'eldegoss'],
+      'A+': ['mimikyu', 'espeon', 'hoopa', 'zacian', 'mewtwoy', 'moltres', 'dodrio', 'leafeon', 'quaquaval'],
+      A: ['raichu', 'mamoswine', 'machamp', 'crustle', 'mega-charizard-x', 'tsareena', 'suicune', 'blaziken', 'inteleon', 'miraidon', 'dragonite', 'urshifu'],
+      B: [],
+      C: [],
+    };
+
+    // 1. User's exact screenshot: Zacian + Psyduck + Moltres (with overrides AND without overrides)
+    for (const ov of [userOverrides, undefined]) {
+      const phase = getDraftPickPhaseInfo(analyzeTeam(['zacian', 'psyduck', 'moltres'], { overrides: ov }));
+      expect(phase.jungleFilled).toBe(true);
+      expect(phase.topCarryFilled).toBe(true);
+      expect(phase.botCarryFilled).toBe(false);
+      expect(phase.lowerTankFilled).toBe(false);
+      expect(phase.openSlots).toContain('Bot Carry');
+      expect(phase.openSlots).toContain('Defender');
+      expect(phase.openSlots).not.toContain('Jungle');
+    }
+
+    const recs = getDraftHelperRecommendations(
+      ['zacian', 'psyduck', 'moltres'],
+      [],
+      new Set(['flareon', 'jolteon', 'toxtricity', 'zacian', 'psyduck', 'moltres']),
+      'All',
+      'All',
+      6,
+      { tierList: userTierList, pokemonOverrides: userOverrides }
+    );
+    // Must NEVER suggest redundant Junglers or Top-only carries!
+    for (const bad of ['mimikyu', 'urshifu', 'dragonite', 'mega-charizard-x', 'quaquaval', 'feraligatr']) {
+      expect(recs.some((r) => r.pokemon.slug === bad), `should not recommend ${bad}`).toBe(false);
+    }
+    // Must recommend Bot Carry Attackers and/or Defenders!
+    expect(recs.some((r) => r.pokemon.role === 'Attacker')).toBe(true);
+    expect(recs.some((r) => r.pokemon.role === 'Defender')).toBe(true);
+
+    // 2. Supp + Def + Bot + Top filled -> ONLY Jungle open
+    const onlyJunglePhase = getDraftPickPhaseInfo(
+      analyzeTeam(['eldegoss', 'umbreon', 'espeon', 'feraligatr'], { overrides: userOverrides })
+    );
+    expect(onlyJunglePhase.topCarryFilled).toBe(true);
+    expect(onlyJunglePhase.botCarryFilled).toBe(true);
+    expect(onlyJunglePhase.jungleFilled).toBe(false);
+    expect(onlyJunglePhase.openSlots).toEqual(['Jungle']);
+
+    // 3. Supp + Def + Jungle + Top filled -> ONLY Bot Carry open
+    const onlyBotPhase = getDraftPickPhaseInfo(
+      analyzeTeam(['eldegoss', 'umbreon', 'mimikyu', 'feraligatr'], { overrides: userOverrides })
+    );
+    expect(onlyBotPhase.topCarryFilled).toBe(true);
+    expect(onlyBotPhase.jungleFilled).toBe(true);
+    expect(onlyBotPhase.botCarryFilled).toBe(false);
+    expect(onlyBotPhase.openSlots).toEqual(['Bot Carry']);
+  });
 });

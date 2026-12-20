@@ -136,7 +136,10 @@ export interface DraftPickPhaseInfo {
   phase: 'early' | 'mid' | 'last';
   phaseLabel: string;
   jungleFilled: boolean;
+  topCarryFilled: boolean;
+  botCarryFilled: boolean;
   upperSupportFilled: boolean;
+  lowerTankFilled: boolean;
   frontlineFilled: boolean;
   openSlots: string[];
 }
@@ -1322,12 +1325,9 @@ export function getDraftPickPhaseInfo(allyAnalysis: TeamAnalysis): DraftPickPhas
       ? 'Pick 3–4 · Sinergi Core'
       : 'Pick 5 · Balance & Aman Counter';
 
-  const jungleFilled = allyAnalysis.pokemon.some(
-    (p) =>
-      p.role === 'Speedster' ||
-      DEDICATED_JUNGLER_SLUGS.has(p.slug) ||
-      (p.routes.length === 1 && p.routes[0] === 'Jungle')
-  );
+  const isSupportOrTank = (p: PokemonData) =>
+    p.role === 'Defender' || p.role === 'Supporter' || UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug);
+
   const utilityFlexCount = allyAnalysis.pokemon.filter((p) =>
     UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)
   ).length;
@@ -1338,25 +1338,90 @@ export function getDraftPickPhaseInfo(allyAnalysis: TeamAnalysis): DraftPickPhas
     utilityFlexCount >= 1 ||
     allyAnalysis.roleCounts.Defender >= 2 ||
     tankSuppCount >= 2;
+  const lowerTankFilled = allyAnalysis.roleCounts.Defender >= 1 || tankSuppCount >= 2;
   const frontlineFilled =
     (allyAnalysis.traits.find((t) => t.key === 'Frontline durability')?.count || 0) >= 1;
-  const carryCount =
-    allyAnalysis.roleCounts.Attacker +
-    allyAnalysis.roleCounts.Speedster +
-    allyAnalysis.roleCounts['All-Rounder'] -
-    utilityFlexCount;
+
+  // Exact 3-slot carry route solver (Jungle / Top Carry / Bot Carry) honoring Setting Hero overrides!
+  const carries = allyAnalysis.pokemon.filter((p) => !isSupportOrTank(p));
+  const isOnlyJungle = (p: PokemonData) => p.routes.length === 1 && p.routes[0] === 'Jungle';
+  const isOnlyTop = (p: PokemonData) => p.routes.length === 1 && p.routes[0] === 'Upper Route';
+  const isOnlyBot = (p: PokemonData) => p.routes.length === 1 && p.routes[0] === 'Lower Route';
+  const isDedicatedJungle = (p: PokemonData) =>
+    isOnlyJungle(p) || p.role === 'Speedster' || DEDICATED_JUNGLER_SLUGS.has(p.slug);
+  const canJungle = (p: PokemonData) => p.routes.includes('Jungle');
+  const isTopPreferred = (p: PokemonData) =>
+    isOnlyTop(p) ||
+    (p.routes.includes('Upper Route') &&
+      !isDedicatedJungle(p) &&
+      (p.role === 'All-Rounder' || TOP_PREF_CARRY_SLUGS.has(p.slug)));
+  const isBotPreferred = (p: PokemonData) =>
+    isOnlyBot(p) ||
+    (p.routes.includes('Lower Route') && !isOnlyJungle(p) && p.role === 'Attacker');
+
+  const dedicatedJunglers = carries.filter(isDedicatedJungle);
+  const topPreferredCarries = carries.filter(isTopPreferred);
+  const botPreferredCarries = carries.filter(isBotPreferred);
+  const jungleCapableCarries = carries.filter(canJungle);
+
+  // Jungle is filled if:
+  // - a dedicated Jungler / Speedster / Pure-Jungle hero is picked, OR
+  // - 2+ Top-preferred carries (e.g. Zacian + Moltres) or 2+ Bot-preferred carries (e.g. Gardevoir + Pikachu)
+  //   are picked and at least one of them can Jungle (forcing one into Jungle & one into Lane!), OR
+  // - all 3 carry slots are already picked
+  const jungleFilled =
+    dedicatedJunglers.length >= 1 ||
+    (jungleCapableCarries.length >= 1 &&
+      (topPreferredCarries.length >= 2 || botPreferredCarries.length >= 2 || carries.length >= 3)) ||
+    carries.length >= 3;
+
+  // Top Carry is filled if:
+  // - an explicit Upper-only carry is picked (e.g. Moltres / Feraligatr in Setting Hero), OR
+  // - 2+ Top-preferred carries are picked (e.g. Zacian + Moltres -> one Top, one Jungle!), OR
+  // - a lane-only Top carry (cannot Jungle) is picked (e.g. Feraligatr / Tsareena), OR
+  // - a Top-preferred carry is picked alongside a DIFFERENT hero already filling Jungle (e.g. Mimikyu + Blaziken)
+  const topCarryFilled =
+    carries.some(isOnlyTop) ||
+    topPreferredCarries.length >= 2 ||
+    topPreferredCarries.some((c) => !canJungle(c)) ||
+    (topPreferredCarries.length >= 1 &&
+      dedicatedJunglers.some((j) => !topPreferredCarries.some((t) => t.slug === j.slug))) ||
+    carries.length >= 3;
+
+  // Bot Carry is filled if:
+  // - an explicit Lower-only carry is picked (e.g. Espeon / Mewtwo Y / Pikachu in Setting Hero), OR
+  // - 2+ Bot-preferred carries are picked, OR
+  // - a lane-only Bot Attacker (cannot Jungle) is picked (e.g. Pikachu / Espeon), OR
+  // - a Bot-preferred Attacker is picked alongside a DIFFERENT hero already filling Jungle (e.g. Mimikyu + Mewtwo Y)
+  const botCarryFilled =
+    carries.some(isOnlyBot) ||
+    botPreferredCarries.length >= 2 ||
+    botPreferredCarries.some((c) => !canJungle(c)) ||
+    (botPreferredCarries.length >= 1 &&
+      (dedicatedJunglers.some((j) => !botPreferredCarries.some((b) => b.slug === j.slug)) ||
+        (jungleFilled && topPreferredCarries.length >= 2))) ||
+    carries.length >= 3;
 
   const openSlots: string[] = [];
   if (!jungleFilled) openSlots.push('Jungle');
+  if (!topCarryFilled && !botCarryFilled) {
+    openSlots.push('Lane Carry');
+  } else {
+    if (!topCarryFilled) openSlots.push('Top Carry');
+    if (!botCarryFilled) openSlots.push('Bot Carry');
+  }
   if (!frontlineFilled) openSlots.push('Frontline');
+  else if (!lowerTankFilled && count >= 2) openSlots.push('Defender');
   if (!upperSupportFilled) openSlots.push('Upper Support');
-  if (carryCount < 3) openSlots.push('Lane Carry');
 
   return {
     phase,
     phaseLabel,
     jungleFilled,
+    topCarryFilled,
+    botCarryFilled,
     upperSupportFilled,
+    lowerTankFilled,
     frontlineFilled,
     openSlots,
   };
@@ -1406,9 +1471,11 @@ export function getDraftHelperRecommendations(
   const isPlayerSlotOpen = (playerRoleRaw: string): boolean => {
     const r = playerRoleRaw.toLowerCase();
     if (r.includes('jung') || r.includes('center')) return !phaseInfo.jungleFilled;
+    if (r.includes('top') || r.includes('upper')) return !phaseInfo.topCarryFilled;
+    if (r.includes('bot') || r.includes('lower')) return !phaseInfo.botCarryFilled;
     if (r.includes('supp')) return !phaseInfo.upperSupportFilled && allyTankSuppCount < 2;
     if (r.includes('def')) {
-      return allyTankSuppCount < 2;
+      return !phaseInfo.lowerTankFilled && allyTankSuppCount < 2;
     }
     return true;
   };
@@ -1446,8 +1513,10 @@ export function getDraftHelperRecommendations(
   const isEnemyRoleOpen = (playerRoleRaw: string): boolean => {
     const r = playerRoleRaw.toLowerCase();
     if (r.includes('jung') || r.includes('center')) return !enemyPhaseInfo.jungleFilled;
+    if (r.includes('top') || r.includes('upper')) return !enemyPhaseInfo.topCarryFilled;
+    if (r.includes('bot') || r.includes('lower')) return !enemyPhaseInfo.botCarryFilled;
     if (r.includes('supp')) return !enemyPhaseInfo.upperSupportFilled && enemyTankSuppCount < 2;
-    if (r.includes('def')) return enemyTankSuppCount < 2;
+    if (r.includes('def')) return !enemyPhaseInfo.lowerTankFilled && enemyTankSuppCount < 2;
     return true;
   };
 
@@ -1489,7 +1558,7 @@ export function getDraftHelperRecommendations(
     if (roleFilter && roleFilter !== 'All' && p.role !== roleFilter) return false;
     if (routeFilter && routeFilter !== 'All' && !p.routes.includes(routeFilter)) return false;
 
-    // Smart role & slot caps when user is on 'All' role filter:
+    // Smart role & 5-slot lane caps when user is on 'All' role filter:
     // Suicune is treated as a Defender/Support Utility slot (never a 3rd Tank/Support carry!)
     if (isGeneralRoleFilter) {
       const isCandidateTankOrSupp =
@@ -1502,9 +1571,34 @@ export function getDraftHelperRecommendations(
       if (allyTankSuppCount >= 2 && isCandidateTankOrSupp) {
         return false;
       }
-      // Once Jungle is filled, block redundant pure-Jungle-only heroes
-      if (phaseInfo.jungleFilled && p.routes.length === 1 && p.routes[0] === 'Jungle') {
-        return false;
+      if (!isCandidateTankOrSupp) {
+        const isOnlyJungle = p.routes.length === 1 && p.routes[0] === 'Jungle';
+        const isOnlyTop = p.routes.length === 1 && p.routes[0] === 'Upper Route';
+        const isOnlyBot = p.routes.length === 1 && p.routes[0] === 'Lower Route';
+
+        // Block single-route carries for already-filled slots
+        if (phaseInfo.jungleFilled && isOnlyJungle) return false;
+        if (phaseInfo.topCarryFilled && isOnlyTop) return false;
+        if (phaseInfo.botCarryFilled && isOnlyBot) return false;
+
+        // Block carries that literally have NO open carry lane left on the map!
+        if (phaseInfo.topCarryFilled && phaseInfo.jungleFilled && !phaseInfo.botCarryFilled) {
+          if (!p.routes.includes('Lower Route')) return false;
+        }
+        if (phaseInfo.topCarryFilled && phaseInfo.botCarryFilled && !phaseInfo.jungleFilled) {
+          if (!p.routes.includes('Jungle')) return false;
+        }
+        if (phaseInfo.jungleFilled && phaseInfo.botCarryFilled && !phaseInfo.topCarryFilled) {
+          if (!p.routes.includes('Upper Route')) return false;
+        }
+        // Once all 3 carry slots are filled, stop recommending extra carries unless Frontline Bot flex (e.g. Tsareena)
+        if (phaseInfo.topCarryFilled && phaseInfo.jungleFilled && phaseInfo.botCarryFilled) {
+          const isBotFrontlineFlex =
+            !phaseInfo.lowerTankFilled &&
+            FRONTLINE_LANE_BRUISER_SLUGS.has(p.slug) &&
+            p.routes.includes('Lower Route');
+          if (!isBotFrontlineFlex) return false;
+        }
       }
     }
     return true;
@@ -1535,7 +1629,8 @@ export function getDraftHelperRecommendations(
     );
     let effectiveBlocked = matchup.blocked;
 
-    // 0. Synergy with already-picked allies (Lock-Burst / Upper Pressure / Frontline Bot / Dive / Brawl / Blissey / Hoopa)
+    // 0. Synergy with already-picked allies (diminishing top-2 cap prevents 3-bruiser synergy inflation)
+    const pairSynergies: { score: number; reason: string }[] = [];
     for (const ally of allyAnalysis.pokemon) {
       const syn = evaluatePairSynergy(
         ally,
@@ -1544,12 +1639,17 @@ export function getDraftHelperRecommendations(
         undefined,
         context?.pokemonOverrides
       );
-      if (syn) {
-        const weighted = syn.score * synergyMult;
-        score += weighted;
-        reasons.push(`${syn.reason} +${weighted.toFixed(1)}`);
-        tags.add('synergy');
-      }
+      if (syn) pairSynergies.push(syn);
+    }
+    if (pairSynergies.length > 0) {
+      pairSynergies.sort((a, b) => b.score - a.score);
+      const primarySyn = pairSynergies[0];
+      const secondarySyn = pairSynergies[1];
+      const combinedRaw = primarySyn.score + (secondarySyn ? secondarySyn.score * 0.45 : 0);
+      const cappedWeighted = Math.min(4.2 * synergyMult, combinedRaw * synergyMult);
+      score += cappedWeighted;
+      reasons.push(`${primarySyn.reason} +${cappedWeighted.toFixed(1)}`);
+      tags.add('synergy');
     }
 
     // 0b. Hero-vs-Hero Counter & Anti-Synergy (on Last Pick, avoiding enemy counters weighs heavier than forcing a counter)
@@ -1614,28 +1714,64 @@ export function getDraftHelperRecommendations(
       }
     }
 
-    // 4. Flexible 5-Slot & Composition Gap Bonuses (No mandatory 2 Exp. Share)
+    // 4. Exact 5-Slot Route-Aware Fill & Composition Gap Bonuses
     const isUtilityFlexHero = UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug);
+    const isCandidateTankOrSupp =
+      p.role === 'Supporter' || p.role === 'Defender' || isUtilityFlexHero;
     const isPrimaryJungler =
-      p.role === 'Speedster' ||
-      (p.routes.length === 1 && p.routes[0] === 'Jungle') ||
-      DEDICATED_JUNGLER_SLUGS.has(p.slug);
+      !isCandidateTankOrSupp &&
+      (p.role === 'Speedster' ||
+        (p.routes.length === 1 && p.routes[0] === 'Jungle') ||
+        DEDICATED_JUNGLER_SLUGS.has(p.slug));
+    const canFillJungle =
+      !isCandidateTankOrSupp &&
+      (isPrimaryJungler ||
+        (p.routes.includes('Jungle') &&
+          phaseInfo.topCarryFilled &&
+          phaseInfo.botCarryFilled));
+    const canFillBotCarry =
+      !isCandidateTankOrSupp &&
+      p.routes.includes('Lower Route') &&
+      (p.role === 'Attacker' || (p.routes.length === 1 && p.routes[0] === 'Lower Route'));
+    const canFillTopCarry =
+      !isCandidateTankOrSupp &&
+      p.routes.includes('Upper Route') &&
+      (p.role === 'All-Rounder' ||
+        TOP_PREF_CARRY_SLUGS.has(p.slug) ||
+        (p.routes.length === 1 && p.routes[0] === 'Upper Route'));
     const carryCount =
       allyAnalysis.roleCounts.Attacker +
       allyAnalysis.roleCounts.Speedster +
       allyAnalysis.roleCounts['All-Rounder'] -
       allyUtilityFlexCount;
 
-    if (!phaseInfo.jungleFilled && isPrimaryJungler && allyAnalysis.pokemon.length >= 1) {
-      const pts = 2.0 * slotFillMult;
+    // Award at most ONE primary carry/lane slot-fill bonus per candidate (no double-dipping Jungle + Top!)
+    if (!phaseInfo.jungleFilled && canFillJungle && allyAnalysis.pokemon.length >= 1) {
+      const pts = (isPrimaryJungler ? 2.1 : 1.8) * slotFillMult;
       score += pts;
       reasons.push(`Isi Slot Jungle +${pts.toFixed(1)}`);
       tags.add('slot-fill');
       tags.add('comp-gap');
       slotHint = 'Jungle';
     } else if (phaseInfo.jungleFilled && isPrimaryJungler && isGeneralRoleFilter) {
-      // Penalize redundant junglers once Jungle is already taken
-      score -= p.role === 'Speedster' ? 4.5 : 2.6;
+      // Strongly penalize redundant junglers once Jungle is already filled (e.g. Zacian + Moltres)
+      score -= p.role === 'Speedster' ? 5.0 : 3.8;
+    }
+
+    if (!slotHint && !phaseInfo.botCarryFilled && canFillBotCarry && allyAnalysis.pokemon.length >= 2) {
+      const pts = 2.3 * slotFillMult;
+      score += pts;
+      reasons.push(`Isi Slot Bot Carry +${pts.toFixed(1)}`);
+      tags.add('slot-fill');
+      tags.add('comp-gap');
+      slotHint = 'Bot Carry';
+    } else if (!slotHint && !phaseInfo.topCarryFilled && canFillTopCarry && allyAnalysis.pokemon.length >= 2) {
+      const pts = 2.0 * slotFillMult;
+      score += pts;
+      reasons.push(`Isi Slot Top Carry +${pts.toFixed(1)}`);
+      tags.add('slot-fill');
+      tags.add('comp-gap');
+      slotHint = 'Top Carry';
     }
 
     if (!phaseInfo.frontlineFilled && p.traits.includes('Frontline durability')) {
@@ -1644,6 +1780,17 @@ export function getDraftHelperRecommendations(
       reasons.push(`Isi Frontline +${pts.toFixed(1)}`);
       tags.add('comp-gap');
       if (!slotHint) slotHint = 'Frontline';
+    } else if (
+      !phaseInfo.lowerTankFilled &&
+      p.role === 'Defender' &&
+      allyAnalysis.pokemon.length >= 2
+    ) {
+      const pts = 2.2 * slotFillMult;
+      score += pts;
+      reasons.push(`Isi Slot Defender +${pts.toFixed(1)}`);
+      tags.add('slot-fill');
+      tags.add('comp-gap');
+      if (!slotHint) slotHint = 'Defender';
     }
 
     // Upper Support / Utility Stun (Supporter or Suicune as Support/Defender slot):
@@ -1660,18 +1807,19 @@ export function getDraftHelperRecommendations(
       allyAnalysis.roleCounts.Defender === 0
     ) {
       // Suicune paired with a Supporter takes the 2nd Support/Defender Utility slot (not Carry!)
-      const pts = 1.5 * slotFillMult;
+      const pts = 1.6 * slotFillMult;
       score += pts;
       reasons.push(`Isi Slot Utility Def/Supp +${pts.toFixed(1)}`);
+      tags.add('slot-fill');
       tags.add('comp-gap');
       if (!slotHint) slotHint = 'Utility Supp/Def';
     } else if (
       (phaseInfo.upperSupportFilled || phaseInfo.frontlineFilled) &&
       carryCount < 3 &&
-      !isUtilityFlexHero &&
-      (p.role === 'Attacker' || p.role === 'Speedster' || p.role === 'All-Rounder')
+      !isCandidateTankOrSupp &&
+      !slotHint
     ) {
-      const pts = 1.6 * slotFillMult;
+      const pts = 1.2 * slotFillMult;
       score += pts;
       reasons.push(`Lengkapi Lane Carry +${pts.toFixed(1)}`);
       tags.add('comp-gap');
@@ -1700,7 +1848,18 @@ export function getDraftHelperRecommendations(
       if (allyAnalysis.roleCounts.Speedster >= 2 && p.role === 'Speedster') score -= 6.5;
       if (allyAnalysis.roleCounts.Attacker >= 3 && p.role === 'Attacker') score -= 7.5;
       else if (allyAnalysis.roleCounts.Attacker >= 2 && p.role === 'Attacker') score -= 4.5;
-      if (realAllRounderCarries >= 3 && p.role === 'All-Rounder' && !isUtilityFlexHero) score -= 4.5;
+      if (realAllRounderCarries >= 3 && p.role === 'All-Rounder' && !isUtilityFlexHero) {
+        score -= 5.5;
+      } else if (
+        realAllRounderCarries >= 2 &&
+        allyAnalysis.roleCounts.Attacker === 0 &&
+        !phaseInfo.botCarryFilled &&
+        p.role === 'All-Rounder' &&
+        !isUtilityFlexHero
+      ) {
+        // Avoid stacking a 3rd Melee All-Rounder when Bot Ranged Carry is still open!
+        score -= 3.8;
+      }
     }
 
     for (const missing of allyAnalysis.missingElements) {
@@ -1830,9 +1989,11 @@ export function getDraftHelperRecommendations(
     if (allyAnalysis.pokemon.length >= 4 && !phaseInfo.frontlineFilled && !p.traits.includes('Frontline durability')) {
       return false;
     }
-    // Don't pin a 3rd Attacker or redundant 2nd Speedster when Jungle is already filled
+    // Don't pin a 3rd Attacker or redundant Jungler when Jungle is already filled
     if (allyAnalysis.roleCounts.Attacker >= 2 && p.role === 'Attacker') return false;
-    if (phaseInfo.jungleFilled && p.role === 'Speedster') return false;
+    if (phaseInfo.jungleFilled && (p.role === 'Speedster' || DEDICATED_JUNGLER_SLUGS.has(p.slug))) {
+      return false;
+    }
     return true;
   };
 
