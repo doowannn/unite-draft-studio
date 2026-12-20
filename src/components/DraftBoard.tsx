@@ -5,10 +5,6 @@ import {
   Ban,
   BookOpen,
   Check,
-  ChevronDown,
-  ChevronUp,
-  ClipboardCheck,
-  Copy,
   Download,
   Eye,
   FilePlus2,
@@ -58,11 +54,9 @@ import {
 } from '../utils/draftOrder';
 import {
   formatDraftForDiscord,
-  formatSeriesForDiscord,
   loadActiveDraft,
   safeCopyText,
   saveActiveDraft,
-  type DraftSessionTag,
 } from '../utils/storage';
 import { RoleIcon } from './BrandAssets';
 import { DraftAnalysisPanel } from './DraftAnalysisPanel';
@@ -172,9 +166,6 @@ export function DraftBoard({
     () => initialActive?.draftName || 'Singkong Keju - LCQ Prep'
   );
   const [mode, setMode] = useState<DraftMode>(() => initialActive?.mode || 'fearless');
-  const [sessionTag, setSessionTag] = useState<DraftSessionTag>(
-    () => initialActive?.sessionTag || 'prep'
-  );
   const [banCount, setBanCount] = useState<BanCount>(() => initialActive?.banCount || 3);
   const [myTeamSide, setMyTeamSide] = useState<TeamSide>(() => initialActive?.myTeamSide || 'left');
   const [opponentRivalId, setOpponentRivalId] = useState<string>(
@@ -223,9 +214,8 @@ export function DraftBoard({
   } | null>(null);
   const [helperRoute, setHelperRoute] = useState<RouteName | 'All'>('All');
   const [previewSlug, setPreviewSlug] = useState<string | null>(null);
+  const [showEnemyPredictions, setShowEnemyPredictions] = useState(false);
 
-  const [showFearlessDetail, setShowFearlessDetail] = useState(false);
-  const [showSetResultBar, setShowSetResultBar] = useState(false);
   const [drawerRivalId, setDrawerRivalId] = useState<string | null>(null);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [mobileEditSlot, setMobileEditSlot] = useState<{
@@ -250,7 +240,6 @@ export function DraftBoard({
       sets,
       activeSetIdx,
       createdAt: draftCreatedAt,
-      sessionTag,
     });
   }, [
     draftId,
@@ -262,7 +251,6 @@ export function DraftBoard({
     sets,
     activeSetIdx,
     draftCreatedAt,
-    sessionTag,
   ]);
 
   // Escape key closes History Modal or Mobile Edit Sheet
@@ -439,7 +427,6 @@ export function DraftBoard({
     return (
       saved.draftName !== (draftName.trim() || 'Simulasi Draft') ||
       saved.mode !== mode ||
-      (saved.sessionTag || 'prep') !== sessionTag ||
       saved.banCount !== banCount ||
       (saved.myTeamSide || 'left') !== myTeamSide ||
       savedOpp !== opponentRivalId ||
@@ -451,7 +438,6 @@ export function DraftBoard({
     sets,
     draftName,
     mode,
-    sessionTag,
     banCount,
     myTeamSide,
     opponentRivalId,
@@ -672,48 +658,6 @@ export function DraftBoard({
     helperRecs,
   ]);
 
-  // P2.1: Fearless Series Pool Audit (per-set burn + Singkong Keju player comfort depletion)
-  const fearlessAudit = useMemo(() => {
-    const priorSets = sets.slice(0, activeSetIdx).map((s) => ({
-      id: s.id,
-      name: s.name,
-      myPicks: (myTeamSide === 'left' ? s.leftPicks : s.rightPicks).filter(
-        (slug): slug is string => Boolean(slug)
-      ),
-      oppPicks: (myTeamSide === 'left' ? s.rightPicks : s.leftPicks).filter(
-        (slug): slug is string => Boolean(slug)
-      ),
-    }));
-
-    const playerDepletion = myTeam.players
-      .map((pl) => {
-        const totalPool = Array.from(
-          new Set([
-            ...pl.priorityPicks.mustBan,
-            ...pl.priorityPicks.primary,
-            ...pl.priorityPicks.comfort,
-          ])
-        );
-        const available = totalPool.filter((slug) => !unavailableInSetAndFearless.has(slug));
-        return {
-          id: pl.id,
-          slotNumber: pl.slotNumber,
-          ign: pl.ign,
-          role: pl.role,
-          totalCount: totalPool.length,
-          availableSlugs: available,
-          isCritical: totalPool.length > 0 && available.length <= 1,
-        };
-      })
-      .filter((p) => p.totalCount > 0);
-
-    return {
-      priorSets,
-      playerDepletion,
-      criticalCount: playerDepletion.filter((p) => p.isCritical).length,
-    };
-  }, [sets, activeSetIdx, myTeamSide, myTeam.players, unavailableInSetAndFearless]);
-
   // P0.3: Live Draft Context for RivalQuickDrawer
   const drawerTeam =
     drawerRivalId === myTeam.id
@@ -892,12 +836,6 @@ export function DraftBoard({
     handleUpdateSetup(setupKey, { routeOverride: nextOverride });
   };
 
-  const handleUpdateActiveSetMeta = (patch: Partial<Pick<DraftSet, 'result' | 'finalScore' | 'setNote'>>) => {
-    setSets((prev) =>
-      prev.map((s, idx) => (idx === activeSetIdx ? { ...s, ...patch } : s))
-    );
-  };
-
   const handleUndo = () => {
     if (history.length === 0) return;
     const last = history[history.length - 1];
@@ -923,7 +861,6 @@ export function DraftBoard({
     setDraftId(`draft-${Date.now()}`);
     setDraftCreatedAt(new Date().toISOString());
     setDraftName('Singkong Keju - LCQ Prep');
-    setSessionTag('prep');
     setSets([createEmptySet(0, banCount)]);
     setActiveSetIdx(0);
     setHistory([]);
@@ -990,7 +927,6 @@ export function DraftBoard({
     setDraftCreatedAt(d.createdAt || new Date().toISOString());
     setDraftName(d.draftName);
     setMode(d.mode);
-    setSessionTag(d.sessionTag || 'prep');
     setBanCount(d.banCount);
     setMyTeamSide(resolvedSide);
     setOpponentRivalId(resolvedOpponentId);
@@ -1011,7 +947,6 @@ export function DraftBoard({
       id: draftId,
       draftName: draftName.trim() || 'Simulasi Draft',
       mode,
-      sessionTag,
       banCount,
       myTeamSide,
       leftTeamName,
@@ -1041,55 +976,12 @@ export function DraftBoard({
       rightAnalysis,
       setups: activeSet.setups,
       mode,
-      sessionTag,
       setResult: activeSet.result,
       finalScore: activeSet.finalScore,
       setNote: activeSet.setNote,
     });
     const ok = await safeCopyText(text);
     onNotify(ok ? 'Ringkasan draft disalin ke clipboard.' : 'Gagal menyalin ke clipboard.');
-  };
-
-  const handleCopySeriesDiscord = async () => {
-    const analyzedSets = sets.map((s) => {
-      const lMap: Record<string, PickSetup | undefined> = {};
-      const rMap: Record<string, PickSetup | undefined> = {};
-      s.leftPicks.forEach((slug, i) => {
-        if (slug) lMap[slug] = s.setups[`left-${i}`];
-      });
-      s.rightPicks.forEach((slug, i) => {
-        if (slug) rMap[slug] = s.setups[`right-${i}`];
-      });
-      return {
-        set: s,
-        leftAnalysis: analyzeTeam(s.leftPicks, {
-          overrides: pokemonOverrides,
-          setupsBySlug: lMap,
-          tierList,
-        }),
-        rightAnalysis: analyzeTeam(s.rightPicks, {
-          overrides: pokemonOverrides,
-          setupsBySlug: rMap,
-          tierList,
-        }),
-      };
-    });
-
-    const text = formatSeriesForDiscord({
-      draftName,
-      mode,
-      sessionTag,
-      leftTeamName,
-      rightTeamName,
-      myTeamSide,
-      sets: analyzedSets,
-    });
-    const ok = await safeCopyText(text);
-    onNotify(
-      ok
-        ? `Ringkasan Series (${sets.length} Set) disalin ke clipboard.`
-        : 'Gagal menyalin series.'
-    );
   };
 
   const handleDownloadPng = async () => {
@@ -1184,8 +1076,8 @@ export function DraftBoard({
               </select>
             )}
 
-            {/* Above-the-Fold Live Score, Damage/Range Split, Frontline Alert, & Top Win Con (P0.2) */}
-            <div className="flex flex-wrap items-center gap-1 text-[10px]">
+            {/* Strictly 1-Line Above-the-Fold Live Score, Damage/Range Split, Frontline Alert, & Top Win Con */}
+            <div className="flex items-center gap-1 flex-nowrap overflow-hidden whitespace-nowrap text-[10px]">
               {analysis.pokemon.length > 0 && (
                 <span
                   title={
@@ -1193,34 +1085,31 @@ export function DraftBoard({
                       ? `Skor ${analysis.overallScore}/100 (Penalti -${analysis.scoreBreakdown.penalty})`
                       : `Skor ${analysis.overallScore}/100 (${analysis.ratingLabel})`
                   }
-                  className={`px-1.5 py-0.5 rounded border font-bold ${
+                  className={`shrink-0 px-1.5 py-0.5 rounded border font-bold ${
                     isLeft
                       ? 'bg-purple-950/35 border-purple-500/40 text-purple-200'
                       : 'bg-orange-950/35 border-orange-500/40 text-orange-200'
                   }`}
                 >
                   Skor {analysis.overallScore}
-                  {analysis.scoreBreakdown.penalty > 0
-                    ? ` (-${analysis.scoreBreakdown.penalty})`
-                    : ''}
                 </span>
               )}
-              <span className="px-1.5 py-0.5 rounded bg-[#0c0e12] border border-[#232836] text-slate-300">
+              <span className="shrink-0 px-1.5 py-0.5 rounded bg-[#0c0e12] border border-[#232836] text-slate-300">
                 M:{analysis.meleeCount} R:{analysis.rangedCount}
               </span>
-              <span className="px-1.5 py-0.5 rounded bg-[#0c0e12] border border-[#232836] text-slate-300">
+              <span className="shrink-0 px-1.5 py-0.5 rounded bg-[#0c0e12] border border-[#232836] text-slate-300">
                 Phys:{analysis.physicalCount} Sp:{analysis.specialCount}
               </span>
               {analysis.pokemon.length >= 2 &&
                 (analysis.traits.find((t) => t.key === 'Frontline durability')?.count || 0) === 0 && (
-                  <span className="flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
+                  <span className="shrink-0 flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
                     <AlertCircle className="w-2.5 h-2.5" /> No Tank
                   </span>
                 )}
               {topWinCon && (
                 <span
                   title={topWinCon.plan}
-                  className="px-1.5 py-0.5 rounded bg-emerald-950/35 border border-emerald-500/35 text-emerald-300 font-semibold truncate max-w-full"
+                  className="px-1.5 py-0.5 rounded bg-emerald-950/35 border border-emerald-500/35 text-emerald-300 font-semibold truncate min-w-0"
                 >
                   {topWinCon.title}
                 </span>
@@ -1756,7 +1645,7 @@ export function DraftBoard({
   return (
     <div className="max-w-[1520px] mx-auto px-3 sm:px-4 py-2">
       {/* Single-Row Clean Toolbar (Desktop) / Compact Wrap Toolbar (Mobile) */}
-      <div className="rounded-xl border border-[#232836] bg-[#13161d] px-2.5 sm:px-3 py-2 mb-2.5 space-y-2">
+      <div className="rounded-xl border border-[#232836] bg-[#13161d] px-2.5 sm:px-3 py-2 mb-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <input
@@ -1774,17 +1663,6 @@ export function DraftBoard({
             >
               <option value="fearless">All-Star (Fearless)</option>
               <option value="normal">Normal Draft</option>
-            </select>
-
-            <select
-              value={sessionTag}
-              onChange={(e) => setSessionTag(e.target.value as DraftSessionTag)}
-              title="Kategori Sesi Draft"
-              className="px-2 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-200"
-            >
-              <option value="prep">Prep</option>
-              <option value="scrim">Scrim</option>
-              <option value="lcq">LCQ Match</option>
             </select>
 
             <div className="h-4 w-px bg-[#232836] hidden sm:block" />
@@ -1806,17 +1684,6 @@ export function DraftBoard({
                   }`}
                 >
                   <span>{s.name}</span>
-                  {s.result && (
-                    <span
-                      className={`text-[9px] font-bold px-1 rounded ${
-                        s.result === 'win'
-                          ? 'bg-emerald-500/25 text-emerald-300'
-                          : 'bg-rose-500/25 text-rose-300'
-                      }`}
-                    >
-                      {s.result === 'win' ? 'W' : 'L'}
-                    </span>
-                  )}
                 </button>
               ))}
               <button
@@ -1836,18 +1703,6 @@ export function DraftBoard({
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => setShowSetResultBar((v) => !v)}
-                title="Catat hasil pertandingan (W/L, Skor Akhir, & Catatan Set)"
-                className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs border cursor-pointer ${
-                  showSetResultBar || activeSet.result || activeSet.setNote
-                    ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
-                    : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-white'
-                }`}
-              >
-                <ClipboardCheck className="w-3.5 h-3.5" /> Hasil
-              </button>
             </div>
           </div>
 
@@ -1909,23 +1764,6 @@ export function DraftBoard({
             </button>
             <button
               type="button"
-              onClick={handleCopyDiscord}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer shrink-0 transition"
-            >
-              <Copy className="w-3.5 h-3.5" /> Salin
-            </button>
-            {sets.length > 1 && (
-              <button
-                type="button"
-                onClick={handleCopySeriesDiscord}
-                title="Salin ringkasan seluruh Set (Bo3/Bo5 Series) ke Discord"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-purple-200 border border-purple-500/35 cursor-pointer shrink-0 transition"
-              >
-                <Copy className="w-3.5 h-3.5" /> Series
-              </button>
-            )}
-            <button
-              type="button"
               onClick={handleDownloadPng}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer shrink-0 transition"
             >
@@ -1933,96 +1771,6 @@ export function DraftBoard({
             </button>
           </div>
         </div>
-
-        {/* Collapsible Post-Match Set Log Bar (P2.2 — zero permanent scroll bloat) */}
-        {showSetResultBar && (
-          <div className="pt-2 border-t border-[#232836] flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-[11px] font-semibold text-slate-300">
-              Log {activeSet.name} ({myTeam.name}):
-            </span>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() =>
-                  handleUpdateActiveSetMeta({
-                    result: activeSet.result === 'win' ? undefined : 'win',
-                  })
-                }
-                className={`px-2.5 py-1 rounded font-bold text-[11px] border cursor-pointer ${
-                  activeSet.result === 'win'
-                    ? 'bg-emerald-600 border-emerald-400 text-white'
-                    : 'bg-[#0c0e12] border-[#262c3a] text-slate-300 hover:text-white'
-                }`}
-              >
-                WIN
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  handleUpdateActiveSetMeta({
-                    result: activeSet.result === 'loss' ? undefined : 'loss',
-                  })
-                }
-                className={`px-2.5 py-1 rounded font-bold text-[11px] border cursor-pointer ${
-                  activeSet.result === 'loss'
-                    ? 'bg-rose-600 border-rose-400 text-white'
-                    : 'bg-[#0c0e12] border-[#262c3a] text-slate-300 hover:text-white'
-                }`}
-              >
-                LOSS
-              </button>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <span className="text-[11px] text-slate-400">Skor Akhir:</span>
-              <input
-                type="number"
-                min={0}
-                placeholder="Ungu"
-                value={activeSet.finalScore?.left ?? ''}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  const rightVal = activeSet.finalScore?.right ?? 0;
-                  if (!raw && !activeSet.finalScore?.right) {
-                    handleUpdateActiveSetMeta({ finalScore: undefined });
-                  } else {
-                    handleUpdateActiveSetMeta({
-                      finalScore: { left: parseInt(raw || '0', 10) || 0, right: rightVal },
-                    });
-                  }
-                }}
-                className="w-16 px-2 py-1 rounded bg-[#0c0e12] border border-purple-500/35 text-xs text-white"
-              />
-              <span className="text-slate-500">-</span>
-              <input
-                type="number"
-                min={0}
-                placeholder="Oren"
-                value={activeSet.finalScore?.right ?? ''}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  const leftVal = activeSet.finalScore?.left ?? 0;
-                  if (!raw && !activeSet.finalScore?.left) {
-                    handleUpdateActiveSetMeta({ finalScore: undefined });
-                  } else {
-                    handleUpdateActiveSetMeta({
-                      finalScore: { left: leftVal, right: parseInt(raw || '0', 10) || 0 },
-                    });
-                  }
-                }}
-                className="w-16 px-2 py-1 rounded bg-[#0c0e12] border border-orange-500/35 text-xs text-white"
-              />
-            </div>
-
-            <input
-              type="text"
-              value={activeSet.setNote || ''}
-              onChange={(e) => handleUpdateActiveSetMeta({ setNote: e.target.value })}
-              placeholder="Catatan evaluasi set (misal: menang Rayquaza / kalah laning bot)..."
-              className="flex-1 min-w-[200px] px-2.5 py-1 rounded bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-200 focus:outline-none focus:border-slate-500"
-            />
-          </div>
-        )}
       </div>
 
       {/* Mobile Sticky Dual-Team Draft Strip (Hidden on Desktop lg+) */}
@@ -2434,40 +2182,49 @@ export function DraftBoard({
               </div>
             )}
 
-            {/* P1.4: Opponent Remaining Role & Pool Predictor Strip (Powered by Notes Tim LCQ) */}
+            {/* P1.4: Toggleable Opponent Remaining Role & Pool Predictor Strip (Powered by Notes Tim LCQ) */}
             {showHelper && opponentTeam && enemyPredictions.length > 0 && (
-              <div className="mt-2 pt-2 border-t border-[#232836] space-y-1">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-orange-300">
-                  Prediksi Pool Lawan Tersisa ({opponentTeam.name})
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {enemyPredictions.map((ep) => (
-                    <div
-                      key={`${ep.playerSlot}-${ep.ign}`}
-                      className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#0c0e12] border border-[#232836] text-[10px]"
-                    >
-                      <span className="font-semibold text-slate-300">
-                        {ep.ign} <span className="text-slate-500">({ep.role}):</span>
-                      </span>
-                      <div className="flex items-center gap-1">
-                        {ep.candidates.slice(0, 3).map((c) => (
-                          <button
-                            key={c.slug}
-                            type="button"
-                            onClick={() => handleSelectPokemon(c.slug)}
-                            title={`${POKEMON_BY_SLUG[c.slug]?.displayName || c.slug} (${c.tier}) — Klik untuk pilih ke slot aktif`}
-                            className="inline-flex items-center gap-1 pr-1.5 rounded bg-[#13161d] hover:bg-[#1e2433] border border-[#2a3142] text-slate-200 cursor-pointer"
-                          >
-                            <PokemonAvatar slug={c.slug} size="xs" />
-                            <span className="text-[10px]">
-                              {POKEMON_BY_SLUG[c.slug]?.displayName || c.slug}
-                            </span>
-                          </button>
-                        ))}
+              <div className="mt-2 pt-2 border-t border-[#232836] space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowEnemyPredictions((v) => !v)}
+                  className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-orange-300 cursor-pointer"
+                >
+                  <span>Prediksi Pool Lawan Tersisa ({opponentTeam.name})</span>
+                  <span className="text-[10px] text-slate-500 font-normal normal-case tracking-normal">
+                    {showEnemyPredictions ? '(Sembunyikan)' : '(Tampilkan)'}
+                  </span>
+                </button>
+                {showEnemyPredictions && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {enemyPredictions.map((ep) => (
+                      <div
+                        key={`${ep.playerSlot}-${ep.ign}`}
+                        className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#0c0e12] border border-[#232836] text-[10px]"
+                      >
+                        <span className="font-semibold text-slate-300">
+                          {ep.ign} <span className="text-slate-500">({ep.role}):</span>
+                        </span>
+                        <div className="flex items-center gap-1">
+                          {ep.candidates.slice(0, 3).map((c) => (
+                            <button
+                              key={c.slug}
+                              type="button"
+                              onClick={() => handleSelectPokemon(c.slug)}
+                              title={`${POKEMON_BY_SLUG[c.slug]?.displayName || c.slug} (${c.tier}) — Klik untuk pilih ke slot aktif`}
+                              className="inline-flex items-center gap-1 pr-1.5 rounded bg-[#13161d] hover:bg-[#1e2433] border border-[#2a3142] text-slate-200 cursor-pointer"
+                            >
+                              <PokemonAvatar slug={c.slug} size="xs" />
+                              <span className="text-[10px]">
+                                {POKEMON_BY_SLUG[c.slug]?.displayName || c.slug}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -2515,126 +2272,6 @@ export function DraftBoard({
                 </select>
               </div>
             </div>
-
-            {/* Expandable All-Star Fearless Lockout & Series Pool Audit (P2.1) */}
-            {fearlessLocked.size > 0 && (
-              <div className="mb-2 rounded-lg bg-amber-950/25 border border-amber-500/35 p-2 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar min-w-0">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 shrink-0">
-                      Terkunci Fearless ({fearlessLocked.size}):
-                    </span>
-                    {fearlessAudit.criticalCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded bg-rose-500/25 border border-rose-500/40 text-[9px] font-bold text-rose-200 shrink-0">
-                        {fearlessAudit.criticalCount} Pool Player Kritis
-                      </span>
-                    )}
-                    <div className="flex items-center gap-1">
-                      {Array.from(fearlessLocked).map((slug) => (
-                        <PokemonAvatar
-                          key={`fl-${slug}`}
-                          slug={slug}
-                          size="xs"
-                          className="opacity-75"
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={handleCopySeriesDiscord}
-                      className="px-2 py-0.5 rounded bg-[#0c0e12] hover:bg-[#1a1f2b] border border-amber-500/35 text-[10px] font-semibold text-amber-200 cursor-pointer"
-                    >
-                      Salin Series
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowFearlessDetail((v) => !v)}
-                      className="flex items-center gap-0.5 px-2 py-0.5 rounded bg-[#0c0e12] hover:bg-[#1a1f2b] border border-[#2d3548] text-[10px] font-semibold text-slate-200 cursor-pointer"
-                    >
-                      Detail Pool
-                      {showFearlessDetail ? (
-                        <ChevronUp className="w-3 h-3" />
-                      ) : (
-                        <ChevronDown className="w-3 h-3" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                {showFearlessDetail && (
-                  <div className="pt-2 border-t border-amber-500/25 space-y-2 text-[11px]">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {fearlessAudit.priorSets.map((ps) => (
-                        <div
-                          key={ps.id}
-                          className="p-2 rounded bg-[#0c0e12] border border-[#232836] space-y-1"
-                        >
-                          <div className="text-[10px] font-bold uppercase text-slate-300">
-                            Burned {ps.name}
-                          </div>
-                          <div className="flex items-center gap-1.5 text-[10px]">
-                            <span className="text-purple-300 font-semibold w-16 truncate shrink-0">
-                              {myTeam.tag}:
-                            </span>
-                            <div className="flex flex-wrap gap-1">
-                              {ps.myPicks.map((s) => (
-                                <PokemonAvatar key={`my-${ps.id}-${s}`} slug={s} size="xs" />
-                              ))}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1.5 text-[10px]">
-                            <span className="text-orange-300 font-semibold w-16 truncate shrink-0">
-                              {opponentTeam?.tag || 'Lawan'}:
-                            </span>
-                            <div className="flex flex-wrap gap-1">
-                              {ps.oppPicks.map((s) => (
-                                <PokemonAvatar key={`op-${ps.id}-${s}`} slug={s} size="xs" />
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {fearlessAudit.playerDepletion.length > 0 && (
-                      <div className="p-2 rounded bg-[#0c0e12] border border-[#232836] space-y-1">
-                        <div className="text-[10px] font-bold uppercase text-purple-300">
-                          Sisa Comfort Pool {myTeam.name}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {fearlessAudit.playerDepletion.map((pd) => (
-                            <div
-                              key={pd.id}
-                              className={`flex items-center gap-1.5 px-2 py-1 rounded border text-[10px] ${
-                                pd.isCritical
-                                  ? 'bg-rose-950/35 border-rose-500/45 text-rose-200'
-                                  : 'bg-[#13161d] border-[#262c3a] text-slate-200'
-                              }`}
-                            >
-                              <span className="font-semibold">
-                                {pd.ign} ({pd.availableSlugs.length}/{pd.totalCount}):
-                              </span>
-                              {pd.availableSlugs.length > 0 ? (
-                                <div className="flex items-center gap-0.5">
-                                  {pd.availableSlugs.slice(0, 4).map((s) => (
-                                    <PokemonAvatar key={s} slug={s} size="xs" />
-                                  ))}
-                                </div>
-                              ) : (
-                                <span className="font-bold text-rose-300">HABIS</span>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
 
             {/* Responsive 4-col (Mobile) / Strictly 5-col (sm+/Desktop) Pokédex Grid */}
             <div className="relative flex-1 min-h-[280px]">
@@ -2726,17 +2363,10 @@ export function DraftBoard({
           <div className="flex items-center justify-between border-b border-[#232836] pb-3">
             <div>
               <div className="text-[11px] font-bold uppercase tracking-widest text-purple-400">
-                Singkong Keju · LCQ Draft Studio · {sessionTag.toUpperCase()}
+                Singkong Keju · LCQ Draft Studio
               </div>
               <div className="text-xl font-display font-bold text-white">
                 {draftName} — {activeSet.name} ({mode === 'fearless' ? 'All-Star Fearless' : 'Normal'})
-                {activeSet.result
-                  ? ` · ${myTeam.name} ${activeSet.result === 'win' ? 'WIN' : 'LOSS'}${
-                      activeSet.finalScore
-                        ? ` (${activeSet.finalScore.left}-${activeSet.finalScore.right})`
-                        : ''
-                    }`
-                  : ''}
               </div>
             </div>
             <div className="text-right text-xs text-slate-400">
