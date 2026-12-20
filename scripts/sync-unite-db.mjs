@@ -123,10 +123,35 @@ function clamp(v, min = 20, max = 98) {
   return Math.max(min, Math.min(max, Math.round(v)));
 }
 
+const LANE_ONLY_CARRIES = new Set([
+  'pikachu', 'ninetales', 'espeon', 'sylveon', 'cramorant', 'armarouge', 'mew',
+  'lucario', 'mega-lucario', 'buzzwole', 'tsareena', 'machamp', 'azumarill',
+  'dhelmise', 'tinkaton', 'aegislash', 'scizor', 'suicune', 'sirfetchd',
+  'metagross', 'falinks', 'zacian',
+]);
+
+const FLEX_ALL_ROUTES_CARRIES = new Set([
+  'blaziken', 'ceruledge', 'mimikyu', 'charizard', 'mega-charizard-x', 'mega-charizard-y',
+  'dragonite', 'tyranitar', 'garchomp', 'gyarados', 'mega-gyarados',
+  'venusaur', 'raichu', 'gardevoir', 'delphox', 'chandelure', 'decidueye',
+  'inteleon', 'miraidon', 'mewtwoy', 'mewtwox', 'duraludon',
+]);
+
 function extractRoutes(p) {
+  const slug = toSlug(p.name);
   const role = p.tags?.role || 'Attacker';
   if (role === 'Defender') return ['Lower Route', 'Upper Route'];
   if (role === 'Supporter') return ['Upper Route', 'Lower Route'];
+  if (LANE_ONLY_CARRIES.has(slug)) {
+    return role === 'All-Rounder' || slug === 'sylveon' || slug === 'armarouge'
+      ? ['Upper Route', 'Lower Route']
+      : ['Lower Route', 'Upper Route'];
+  }
+  if (FLEX_ALL_ROUTES_CARRIES.has(slug)) {
+    return role === 'All-Rounder'
+      ? ['Upper Route', 'Lower Route', 'Jungle']
+      : ['Lower Route', 'Upper Route', 'Jungle'];
+  }
 
   const lanes = new Set();
   const builds = Array.isArray(p.builds) ? p.builds : [];

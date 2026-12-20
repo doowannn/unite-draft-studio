@@ -137,28 +137,30 @@ export interface BanStrategyGuidance {
   openSPlusSlugs: string[];
 }
 
-// Used by assignRoutes() to pick the best Jungler among 5 picks
-const PRIMARY_JUNGLER_SLUGS = new Set([
-  'mimikyu', 'ceruledge', 'urshifu', 'blaziken', 'scyther',
-  'greninja', 'cinderace', 'dragapult', 'glaceon', 'decidueye',
-  'gardevoir', 'delphox', 'chandelure', 'mewtwoy',
-  'charizard', 'mega-charizard-x', 'mega-charizard-y',
-  'tyranitar', 'garchomp', 'dragonite', 'gyarados', 'mega-gyarados',
-  'leafeon', 'zoroark', 'dodrio', 'absol', 'gengar', 'talonflame',
-  'zeraora', 'meowscarada', 'darkrai', 'rapidash', 'meowth', 'jolteon',
-]);
-
-// Dedicated / primary Junglers that genuinely fill the team's Jungle slot (excludes lane-flex picks like Blaziken, Gardevoir, Charizard, Mewtwo Y)
+// Dedicated / primary Junglers (Speedsters + dedicated Jungle carries)
 const DEDICATED_JUNGLER_SLUGS = new Set([
-  'mimikyu', 'urshifu', 'scyther', 'greninja', 'cinderace', 'dragapult', 'glaceon',
+  'mimikyu', 'urshifu', 'scyther', 'greninja', 'cinderace', 'dragapult', 'glaceon', 'ceruledge',
   'leafeon', 'zoroark', 'dodrio', 'absol', 'gengar', 'talonflame',
-  'zeraora', 'meowscarada', 'darkrai', 'rapidash', 'meowth', 'jolteon',
+  'zeraora', 'meowscarada', 'darkrai', 'rapidash', 'meowth', 'jolteon', 'morpeko',
 ]);
 
-const LANE_FIRST_CARRY_SLUGS = new Set([
-  'zacian', 'lucario', 'mega-lucario', 'buzzwole', 'pikachu', 'mew',
-  'espeon', 'cramorant', 'ninetales', 'azumarill', 'tsareena', 'machamp',
-  'aegislash', 'dhelmise', 'tinkaton', 'scizor', 'suicune', 'miraidon',
+// Jungle-flex scaling carries (play Jungle cleanly if no dedicated Speedster/Jungler is picked)
+const JUNGLE_FLEX_CARRY_SLUGS = new Set([
+  'blaziken', 'gardevoir', 'delphox', 'chandelure', 'mewtwoy', 'mewtwox',
+  'decidueye', 'miraidon', 'inteleon', 'raichu', 'duraludon', 'latios',
+  'charizard', 'mega-charizard-x', 'mega-charizard-y',
+  'dragonite', 'tyranitar', 'garchomp', 'gyarados', 'mega-gyarados',
+  'zapdos', 'moltres', 'reshiram', 'palkia', 'yveltal', 'venusaur',
+]);
+
+// Carries that strongly prefer Upper Route (Top Lane: stackers, melee brawlers, skirmishers)
+const TOP_PREF_CARRY_SLUGS = new Set([
+  'zacian', 'lucario', 'mega-lucario', 'tsareena', 'buzzwole', 'blaziken',
+  'machamp', 'azumarill', 'scizor', 'dhelmise', 'aegislash', 'gyarados', 'mega-gyarados',
+  'falinks', 'tinkaton', 'metagross', 'charizard', 'mega-charizard-x', 'mega-charizard-y',
+  'garchomp', 'tyranitar', 'dragonite', 'ceruledge', 'sirfetchd', 'pawmot', 'quaquaval',
+  'feraligatr', 'empoleon', 'solgaleo', 'mewtwox', 'urshifu', 'mimikyu',
+  'sylveon', 'armarouge', 'suicune', 'dodrio', 'flareon', 'moltres',
 ]);
 
 export function assignRoutes(team: PokemonData[]): RouteAssignment {
@@ -174,18 +176,16 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
   const jungleScore = (p: PokemonData) => {
     let s = 0;
     const isPureJungle = p.routes.length === 1 && p.routes[0] === 'Jungle';
-    if (isPureJungle) s += 45;
-    else if (p.routes.includes('Jungle')) s += 35;
+    if (isPureJungle) s += 75;
+    else if (p.routes.includes('Jungle')) s += 14;
 
-    if (p.role === 'Speedster') s += 32;
-    else if (p.role === 'Attacker') s += 18;
-    else if (p.role === 'All-Rounder') s += 16;
-    else if (p.role === 'Defender' || p.role === 'Supporter') s -= 35;
+    if (p.role === 'Speedster') s += 62;
+    else if (DEDICATED_JUNGLER_SLUGS.has(p.slug)) s += 56;
+    else if (JUNGLE_FLEX_CARRY_SLUGS.has(p.slug)) s += 34;
+    else if (p.role === 'Attacker' || p.role === 'All-Rounder') s += 12;
+    else if (p.role === 'Defender' || p.role === 'Supporter') s -= 45;
 
-    if (PRIMARY_JUNGLER_SLUGS.has(p.slug)) s += 22;
-    if (LANE_FIRST_CARRY_SLUGS.has(p.slug) && !isPureJungle) s -= 16;
-
-    return s + p.stats.mobility * 0.15 + p.stats.attack * 0.15;
+    return s + p.stats.mobility * 0.12 + p.stats.attack * 0.12;
   };
   remaining.sort((a, b) => jungleScore(b) - jungleScore(a));
   const jungler = remaining.shift();
@@ -249,8 +249,35 @@ export function assignRoutes(team: PokemonData[]): RouteAssignment {
       placeIntoLane(p, preferred);
     }
   }
-  for (const p of carries) {
-    placeIntoLane(p);
+
+  // Carry Lane Affinity:
+  // Positive score -> prefers Upper Route (Melee All-Rounders / stackers / early lane bullies)
+  // Negative score -> prefers Lower Route (Ranged Attackers / scaling Bot carries paired with Defender)
+  const carryTopAffinity = (p: PokemonData): number => {
+    const onlyTop = p.routes.includes('Upper Route') && !p.routes.includes('Lower Route');
+    const onlyBot = p.routes.includes('Lower Route') && !p.routes.includes('Upper Route');
+    if (onlyTop) return 100;
+    if (onlyBot) return -100;
+
+    let score = 0;
+    if (TOP_PREF_CARRY_SLUGS.has(p.slug) || p.role === 'All-Rounder') score += 30;
+    if (p.role === 'Attacker' && !TOP_PREF_CARRY_SLUGS.has(p.slug)) score -= 30;
+    if (p.range === 'Melee') score += 12;
+    else score -= 10;
+    if (p.traits.includes('Early-game pressure')) score += 8;
+    if (p.traits.includes('Late-game scaling')) score -= 10;
+    return score;
+  };
+
+  // Sort carries by strongest lane preference magnitude first (|affinity| descending) so e.g.
+  // explicit single-lane overrides (±100) and strongest Bot scalers (Raichu -50) claim their lane before flex laners (Mew -32)
+  const sortedCarries = [...carries].sort(
+    (a, b) => Math.abs(carryTopAffinity(b)) - Math.abs(carryTopAffinity(a))
+  );
+  for (const p of sortedCarries) {
+    const aff = carryTopAffinity(p);
+    const preferred: 'Upper Route' | 'Lower Route' = aff >= 0 ? 'Upper Route' : 'Lower Route';
+    placeIntoLane(p, preferred);
   }
 
   return result;
@@ -1269,7 +1296,7 @@ export function getDraftHelperRecommendations(
     const isPrimaryJungler =
       p.role === 'Speedster' ||
       (p.routes.length === 1 && p.routes[0] === 'Jungle') ||
-      PRIMARY_JUNGLER_SLUGS.has(p.slug);
+      DEDICATED_JUNGLER_SLUGS.has(p.slug);
     const carryCount =
       allyAnalysis.roleCounts.Attacker +
       allyAnalysis.roleCounts.Speedster +

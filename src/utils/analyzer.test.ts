@@ -633,4 +633,30 @@ describe('analyzer & draft helper', () => {
     expect(sample.scoreBreakdown.meta).toBeGreaterThan(0);
     expect(sample.scoreBreakdown.comp).toBeGreaterThan(0);
   });
+
+  it('assigns Carry routes accurately (All-Rounder Top, Attacker Bot, Dedicated Jungler Jungle regardless of pick order)', () => {
+    // 1. Even if Pikachu is picked before Zacian, Zacian -> Upper Route & Pikachu -> Lower Route
+    const comp1 = analyzeTeam(['pikachu', 'umbreon', 'blissey', 'leafeon', 'zacian']);
+    expect(comp1.routes.Jungle.map((p) => p.slug)).toEqual(['leafeon']);
+    expect(comp1.routes['Upper Route'].map((p) => p.slug).sort()).toEqual(['blissey', 'zacian']);
+    expect(comp1.routes['Lower Route'].map((p) => p.slug).sort()).toEqual(['pikachu', 'umbreon']);
+
+    // 2. Blaziken picked first does NOT steal Jungle from Mimikyu; Blaziken -> Upper, Raichu -> Lower
+    const comp2 = analyzeTeam(['blaziken', 'raichu', 'clefable', 'slowbro', 'mimikyu']);
+    expect(comp2.routes.Jungle.map((p) => p.slug)).toEqual(['mimikyu']);
+    expect(comp2.routes['Upper Route'].map((p) => p.slug).sort()).toEqual(['blaziken', 'clefable']);
+    expect(comp2.routes['Lower Route'].map((p) => p.slug).sort()).toEqual(['raichu', 'slowbro']);
+
+    // 3. Espeon (previously mislabeled Jungle-only) goes Lower Route while Zoroark jungles & Tsareena goes Upper
+    const comp3 = analyzeTeam(['espeon', 'zoroark', 'tsareena', 'snorlax', 'hoopa']);
+    expect(comp3.routes.Jungle.map((p) => p.slug)).toEqual(['zoroark']);
+    expect(comp3.routes['Upper Route'].map((p) => p.slug).sort()).toEqual(['hoopa', 'tsareena']);
+    expect(comp3.routes['Lower Route'].map((p) => p.slug).sort()).toEqual(['espeon', 'snorlax']);
+
+    // 4. Double Attacker: Early bully Mew goes Upper, Late scaling Raichu goes Lower with Defender
+    const comp4 = analyzeTeam(['raichu', 'mew', 'dodrio', 'umbreon', 'eldegoss']);
+    expect(comp4.routes.Jungle.map((p) => p.slug)).toEqual(['dodrio']);
+    expect(comp4.routes['Upper Route'].map((p) => p.slug).sort()).toEqual(['eldegoss', 'mew']);
+    expect(comp4.routes['Lower Route'].map((p) => p.slug).sort()).toEqual(['raichu', 'umbreon']);
+  });
 });

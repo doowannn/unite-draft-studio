@@ -13,8 +13,8 @@
     "difficulty": "Novice",
     "tier": "B",
     "routes": [
-      "Upper Route",
       "Lower Route",
+      "Upper Route",
       "Jungle"
     ],
     "moves": {
@@ -283,7 +283,7 @@
     "tier": "B",
     "routes": [
       "Lower Route",
-      "Jungle"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -336,6 +336,7 @@
     "tier": "B+",
     "routes": [
       "Lower Route",
+      "Upper Route",
       "Jungle"
     ],
     "moves": {
@@ -445,7 +446,7 @@
     "tier": "B",
     "routes": [
       "Lower Route",
-      "Jungle"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -658,8 +659,7 @@
     "tier": "A",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -1682,6 +1682,7 @@
     "tier": "A",
     "routes": [
       "Lower Route",
+      "Upper Route",
       "Jungle"
     ],
     "moves": {
@@ -1732,9 +1733,8 @@
     "difficulty": "Expert",
     "tier": "A+",
     "routes": [
-      "Upper Route",
       "Lower Route",
-      "Jungle"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -1942,7 +1942,8 @@
     "difficulty": "Novice",
     "tier": "D",
     "routes": [
-      "Jungle"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -1997,7 +1998,8 @@
     "difficulty": "Intermediate",
     "tier": "A+",
     "routes": [
-      "Jungle"
+      "Lower Route",
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -2105,8 +2107,7 @@
     "tier": "B",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -2210,8 +2211,7 @@
     "tier": "A+",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -2376,6 +2376,8 @@
     "difficulty": "Expert",
     "tier": "A+",
     "routes": [
+      "Upper Route",
+      "Lower Route",
       "Jungle"
     ],
     "moves": {
@@ -2432,8 +2434,8 @@
     "difficulty": "Intermediate",
     "tier": "B",
     "routes": [
-      "Upper Route",
       "Lower Route",
+      "Upper Route",
       "Jungle"
     ],
     "moves": {
@@ -2600,8 +2602,7 @@
     "tier": "B+",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -2866,8 +2867,7 @@
     "tier": "B+",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -2925,8 +2925,7 @@
     "tier": "A",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -3352,8 +3351,8 @@
     "difficulty": "Novice",
     "tier": "C",
     "routes": [
-      "Upper Route",
       "Lower Route",
+      "Upper Route",
       "Jungle"
     ],
     "moves": {
@@ -3458,9 +3457,9 @@
     "difficulty": "Intermediate",
     "tier": "C",
     "routes": [
-      "Jungle",
+      "Lower Route",
       "Upper Route",
-      "Lower Route"
+      "Jungle"
     ],
     "moves": {
       "slot1": [
@@ -3619,8 +3618,7 @@
     "tier": "B",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -3673,7 +3671,8 @@
     "difficulty": "Novice",
     "tier": "B",
     "routes": [
-      "Jungle"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -3937,8 +3936,8 @@
     "difficulty": "Intermediate",
     "tier": "A",
     "routes": [
-      "Upper Route",
       "Lower Route",
+      "Upper Route",
       "Jungle"
     ],
     "moves": {
@@ -3993,8 +3992,7 @@
     "tier": "A+",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -4156,8 +4154,7 @@
     "tier": "B",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -4262,8 +4259,7 @@
     "tier": "A",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -4421,8 +4417,8 @@
     "difficulty": "Intermediate",
     "tier": "A",
     "routes": [
-      "Upper Route",
       "Lower Route",
+      "Upper Route",
       "Jungle"
     ],
     "moves": {
@@ -4587,9 +4583,8 @@
     "difficulty": "Expert",
     "tier": "C",
     "routes": [
-      "Upper Route",
       "Lower Route",
-      "Jungle"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -4690,8 +4685,7 @@
     "tier": "A",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -4793,7 +4787,8 @@
     "difficulty": "Expert",
     "tier": "C",
     "routes": [
-      "Jungle"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -4893,8 +4888,8 @@
     "difficulty": "Intermediate",
     "tier": "B+",
     "routes": [
-      "Upper Route",
       "Lower Route",
+      "Upper Route",
       "Jungle"
     ],
     "moves": {
@@ -5004,8 +4999,7 @@
     "tier": "A",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -5320,7 +5314,8 @@
     "difficulty": "Intermediate",
     "tier": "B+",
     "routes": [
-      "Jungle"
+      "Upper Route",
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -5426,8 +5421,7 @@
     "tier": "B",
     "routes": [
       "Upper Route",
-      "Lower Route",
-      "Jungle"
+      "Lower Route"
     ],
     "moves": {
       "slot1": [
@@ -5478,8 +5472,8 @@
     "difficulty": "Novice",
     "tier": "A",
     "routes": [
-      "Upper Route",
       "Lower Route",
+      "Upper Route",
       "Jungle"
     ],
     "moves": {
