@@ -1904,13 +1904,13 @@ export function DraftBoard({
                         key={rec.pokemon.slug}
                         title={rec.reasons.join(' · ')}
                         onClick={() => handleSelectPokemon(rec.pokemon.slug)}
-                        className={`flex items-start gap-2 p-1.5 rounded-lg bg-[#0c0e12] border text-left cursor-pointer transition ${
+                        className={`flex items-center gap-2 p-1.5 rounded-lg bg-[#0c0e12] border text-left cursor-pointer transition ${
                           isPreviewed
                             ? 'border-cyan-400 ring-1 ring-cyan-400/40'
                             : 'border-[#232836] hover:border-slate-500'
                         }`}
                       >
-                        <PokemonAvatar slug={rec.pokemon.slug} size="sm" className="mt-0.5" />
+                        <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-[11px] font-semibold text-white truncate">
@@ -1997,11 +1997,6 @@ export function DraftBoard({
                               )}
                             </div>
                           )}
-                          {rec.reasons[0] && (
-                            <div className="text-[10px] text-slate-400 truncate mt-0.5">
-                              {rec.reasons[0]}
-                            </div>
-                          )}
                         </div>
                       </div>
                     );
@@ -2086,9 +2081,9 @@ export function DraftBoard({
 
             {showHelper && helperMode === 'ban' && (
               <div className="mt-2.5 space-y-2">
-                {/* P0.1: Distinct Ban Strategy Banner including leave-two-open Trap Alert & Open S+ Chips */}
+                {/* P0.1: Distinct Ban Strategy Banner with Right-Aligned Open S+ Avatar Icons */}
                 <div
-                  className={`px-2.5 py-1.5 rounded-lg border text-xs space-y-1 ${
+                  className={`flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg border text-xs ${
                     banStrategy.mode === 'first-pick-trim-splus'
                       ? 'bg-rose-950/35 border-rose-500/55'
                       : banStrategy.mode === 'full-deny'
@@ -2102,22 +2097,26 @@ export function DraftBoard({
                       : 'bg-[#0c0e12] border-[#232836]'
                   }`}
                 >
-                  <div className="font-bold text-white text-[11px]">{banStrategy.headline}</div>
-                  <div className="text-[10px] text-slate-300">{banStrategy.detail}</div>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="font-bold text-white text-[11px]">{banStrategy.headline}</div>
+                    <div className="text-[10px] text-slate-300">{banStrategy.detail}</div>
+                  </div>
                   {banStrategy.openSPlusSlugs.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                    <div className="shrink-0 flex items-center gap-1.5">
                       <span className="text-[9px] font-bold uppercase tracking-wider text-rose-300">
-                        S+ Terbuka ({banStrategy.openSPlusSlugs.length}):
+                        S+
                       </span>
-                      {banStrategy.openSPlusSlugs.map((sSlug) => (
-                        <span
-                          key={sSlug}
-                          className="inline-flex items-center gap-1 pr-1.5 rounded bg-[#0c0e12]/90 border border-rose-500/35 text-[10px] text-slate-200"
-                        >
-                          <PokemonAvatar slug={sSlug} size="xs" />
-                          {POKEMON_BY_SLUG[sSlug]?.displayName || sSlug}
-                        </span>
-                      ))}
+                      <div className="flex items-center gap-1">
+                        {banStrategy.openSPlusSlugs.map((sSlug) => (
+                          <span
+                            key={sSlug}
+                            title={POKEMON_BY_SLUG[sSlug]?.displayName || sSlug}
+                            className="inline-flex rounded-md border border-rose-500/40 bg-[#0c0e12]"
+                          >
+                            <PokemonAvatar slug={sSlug} size="xs" />
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -2136,9 +2135,9 @@ export function DraftBoard({
                           type="button"
                           title={rec.reasons.join(' · ')}
                           onClick={() => handleSelectPokemon(rec.pokemon.slug)}
-                          className="flex items-start gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-red-500/30 hover:border-red-400 text-left cursor-pointer"
+                          className="flex items-center gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-red-500/30 hover:border-red-400 text-left cursor-pointer"
                         >
-                          <PokemonAvatar slug={rec.pokemon.slug} size="sm" className="mt-0.5" />
+                          <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-1">
                               <span className="text-[11px] font-semibold text-white truncate">
@@ -2176,9 +2175,6 @@ export function DraftBoard({
                                   Prioritas Meta
                                 </span>
                               )}
-                            </div>
-                            <div className="text-[10px] text-slate-400 mt-0.5 truncate">
-                              {rec.reasons[0] || rec.pokemon.routes.join(' / ')}
                             </div>
                           </div>
                         </button>
