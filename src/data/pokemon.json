@@ -531,7 +531,8 @@
       "Hindrance",
       "Shield",
       "Disengage",
-      "Early-game pressure"
+      "Early-game pressure",
+      "Frontline durability"
     ],
     "strongTraits": [
       "Hindrance"
@@ -957,7 +958,8 @@
       "Teamfight initiation",
       "Ally protection",
       "Hindrance",
-      "Disengage"
+      "Disengage",
+      "Frontline durability"
     ],
     "strongTraits": [
       "Hindrance"
@@ -1604,7 +1606,8 @@
       "Mobility",
       "Hindrance",
       "Disengage",
-      "Late-game scaling"
+      "Late-game scaling",
+      "Frontline durability"
     ],
     "strongTraits": [
       "Objective Secure"

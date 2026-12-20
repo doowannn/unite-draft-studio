@@ -323,7 +323,12 @@ function deriveStatsAndTraits(p) {
       strongTraits.add('Hindrance');
     }
   }
-  if (role === 'Defender' || (role === 'All-Rounder' && stats.durability >= 74)) {
+  const EXTRA_FRONTLINE_SLUGS = new Set(['mr-mime', 'wigglytuff', 'dragonite']);
+  if (
+    role === 'Defender' ||
+    (role === 'All-Rounder' && stats.durability >= 74) ||
+    EXTRA_FRONTLINE_SLUGS.has(slug)
+  ) {
     traits.add('Frontline durability');
   }
   if (hasHeal && (role === 'Supporter' || recoveryCount >= 1)) {

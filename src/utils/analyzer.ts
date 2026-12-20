@@ -263,7 +263,7 @@ export function analyzeTeam(
     const earlyCount = traitCounts['Early-game pressure'] || 0;
     const lateCount = traitCounts['Late-game scaling'] || 0;
 
-    if (frontline >= 1 && (roleCounts.Defender >= 1 || roleCounts['All-Rounder'] >= 2)) {
+    if (frontline >= 1) {
       strengths.push('Frontline solid untuk menahan garis depan dan membuka visi bush saat war Rayquaza.');
     }
     if (initiation >= 2) {
@@ -293,11 +293,11 @@ export function analyzeTeam(
     // Detailed Weaknesses with Explanation & Actionable Suggestion
     if (frontline === 0) {
       weaknesses.push({
-        title: 'Tidak ada Frontline / Defender',
+        title: 'Tidak ada Frontline',
         explanation:
           'Tanpa badan depan yang tebal, tim kesulitan cek bush di sekitar Rayquaza 2:00 dan backline sangat mudah ditembus diver atau burst lawan.',
         suggestion:
-          'Tambahkan Defender/tank (seperti Umbreon, Slowbro, Ho-Oh, atau Trevenant) atau All-Rounder bruiser ber-sustain.',
+          'Tambahkan Frontline seperti Defender (Umbreon, Slowbro, Ho-Oh), tanky Supporter (Wigglytuff, Mr. Mime), atau Bruiser tebal (Tsareena, Dhelmise, Machamp, Blaziken).',
       });
       missingElements.push('Frontline durability');
     }
@@ -515,8 +515,9 @@ export function analyzeTeam(
         ? 2
         : 0;
 
+    const hasFrontline = (traitCounts['Frontline durability'] || 0) >= 1;
     const rawCompScore =
-      (roleCounts.Defender >= 1 ? 7 : 0) +
+      (hasFrontline ? 7 : 0) +
       supportUtilityPts +
       (meleeCount >= 1 && rangedCount >= 1 ? 5 : 1) +
       (physicalCount >= 1 && specialCount >= 1 ? 4 : 1) +
@@ -796,17 +797,19 @@ export function getDraftHelperRecommendations(
     // 3. Role & composition gap bonuses
     const frontlineUtilityCount =
       allyAnalysis.roleCounts.Defender + allyAnalysis.roleCounts.Supporter;
+    const allyFrontlineCount =
+      allyAnalysis.traits.find((t) => t.key === 'Frontline durability')?.count || 0;
     const carryCount =
       allyAnalysis.roleCounts.Attacker +
       allyAnalysis.roleCounts.Speedster +
       allyAnalysis.roleCounts['All-Rounder'];
 
+    if (allyFrontlineCount === 0 && p.traits.includes('Frontline durability')) {
+      score += 2.4;
+      reasons.push('Isi Frontline +2.4');
+      tags.add('comp-gap');
+    }
     if (frontlineUtilityCount < 2) {
-      if (allyAnalysis.roleCounts.Defender === 0 && p.role === 'Defender') {
-        score += 2.4;
-        reasons.push('Isi Frontline / Defender +2.4');
-        tags.add('comp-gap');
-      }
       if (allyAnalysis.roleCounts.Supporter === 0 && p.role === 'Supporter') {
         score += 2.1;
         reasons.push('Isi Supporter / Utility +2.1');

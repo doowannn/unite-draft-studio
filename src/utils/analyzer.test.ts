@@ -373,4 +373,14 @@ describe('analyzer & draft helper', () => {
       expect(p.traits).not.toContain('Late-game scaling');
     }
   });
+
+  it('treats bruisers and tanky supporters (Tsareena, Dhelmise, Machamp, Mr. Mime, Wigglytuff) as valid frontline without needing a Defender', () => {
+    for (const slug of ['tsareena', 'dhelmise', 'machamp', 'mr-mime', 'wigglytuff']) {
+      const comp = analyzeTeam([slug, 'pikachu', 'mew', 'leafeon', 'blissey']);
+      const frontlineCount =
+        comp.traits.find((t) => t.key === 'Frontline durability')?.count || 0;
+      expect(frontlineCount).toBeGreaterThanOrEqual(1);
+      expect(comp.weaknesses.some((w) => w.title.includes('Frontline'))).toBe(false);
+    }
+  });
 });

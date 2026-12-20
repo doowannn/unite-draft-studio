@@ -600,9 +600,10 @@ export function DraftBoard({
               <span className="px-1.5 py-0.5 rounded bg-[#0c0e12] border border-[#232836] text-slate-300">
                 Phys:{analysis.physicalCount} Sp:{analysis.specialCount}
               </span>
-              {analysis.pokemon.length >= 2 && analysis.roleCounts.Defender === 0 && (
+              {analysis.pokemon.length >= 2 &&
+                (analysis.traits.find((t) => t.key === 'Frontline durability')?.count || 0) === 0 && (
                 <span className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
-                  <AlertCircle className="w-3 h-3" /> No Defender
+                  <AlertCircle className="w-3 h-3" /> No Frontline
                 </span>
               )}
             </div>
