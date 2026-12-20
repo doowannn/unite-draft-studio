@@ -15,6 +15,8 @@ import {
   FRONTLINE_LANE_BRUISER_SLUGS,
   getEffectiveArchetypes,
   HARD_DIVE_SLUGS,
+  isTeamHealer,
+  NON_HEALER_SUPPORT_SLUGS,
   OBJECTIVE_RIP_SLUGS,
   PEEL_PROTECTOR_SLUGS,
   PICKOFF_CATCH_SLUGS,
@@ -85,6 +87,7 @@ export interface TeamAnalysis {
   weaknesses: WeaknessItem[];
   missingElements: string[];
   activeSynergies: SynergyMatch[];
+  hasTeamHealer: boolean;
 }
 
 export interface MatchupInsight {
@@ -568,6 +571,9 @@ export function analyzeTeam(
     }
     const utilitySupportFlexCount = pokemon.filter((p) => UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)).length;
     const effectiveSupportCount = roleCounts.Supporter + utilitySupportFlexCount;
+    const hasTeamHealerInComp = pokemon.some((p) =>
+      isTeamHealer(p, options?.setupsBySlug?.[p.slug], options?.overrides)
+    );
 
     if (recovery === 0 && effectiveSupportCount === 0 && roleCounts.Defender < 2) {
       weaknesses.push({
@@ -578,6 +584,15 @@ export function analyzeTeam(
           'Sertakan Supporter (Eldegoss, Blissey, Clefable, Hoopa, Psyduck) atau Utility Stun seperti Suicune untuk menjaga tempo dan kontrol teamfight.',
       });
       missingElements.push('Recovery / Ally protection');
+    } else if (pokemon.length >= 4 && !hasTeamHealerInComp) {
+      weaknesses.push({
+        title: 'Tanpa Healer Tim (Rentan Kena Poke)',
+        explanation:
+          'Komposisi tidak membawa Supporter Healer (Blissey/Eldegoss/Clefable/Hoopa) maupun Tank Healer (seperti Umbreon Wish / Vaporeon Aqua Ring). Jika berlama-lama di depan pit, HP tim mudah tergerus oleh hero poke lawan.',
+        suggestion:
+          'Mainkan tempo tabrak / war cepat (paksa hard engage atau pick-off duluan sebelum HP dicicil habis), atau sisipkan Healer / Umbreon Wish.',
+      });
+      missingElements.push('Team Healer');
     }
     if (pokemon.length >= 4 && lateCount >= 3 && earlyCount === 0) {
       weaknesses.push({
@@ -700,6 +715,9 @@ export function analyzeTeam(
     }
   }
 
+  const hasTeamHealer = pokemon.some((p) =>
+    isTeamHealer(p, options?.setupsBySlug?.[p.slug], options?.overrides)
+  );
   const activeSynergies = detectTeamSynergies(pokemon, options?.setupsBySlug, options?.overrides);
   const tierLookup = buildTierLookup(options?.tierList);
 
@@ -783,6 +801,12 @@ export function analyzeTeam(
 
     const hasFrontline = (traitCounts['Frontline durability'] || 0) >= 1;
     const bigUniteCount = pokemon.filter((p) => BIG_UNITE_SLUGS.has(p.slug)).length;
+    // Tactical non-healer hard-engage comps (e.g. Psyduck + Snorlax) are valid pro comps:
+    // don't heavily deduct compScore for 'Tanpa Healer Tim' when the team has strong hard engage (initiation >= 2)
+    const hasTacticalOnlyNoHealer =
+      weaknesses.some((w) => w.title.includes('Tanpa Healer Tim')) &&
+      (traitCounts['Teamfight initiation'] || 0) >= 2;
+    const penalizedWeaknessCount = weaknesses.length - (hasTacticalOnlyNoHealer ? 1 : 0);
     const rawCompScore =
       (hasFrontline ? 7 : 0) +
       supportUtilityPts +
@@ -791,7 +815,7 @@ export function analyzeTeam(
       ((traitCounts['Objective Secure'] || 0) >= 1 ? 4 : 0) +
       ((traitCounts['Teamfight initiation'] || 0) >= 1 ? 4 : 0) +
       (bigUniteCount >= 2 ? 2 : 0) -
-      weaknesses.length * 3 -
+      penalizedWeaknessCount * 3 -
       roleStackPenalty;
     const compScore = Math.max(0, Math.min(30, rawCompScore));
 
@@ -844,6 +868,7 @@ export function analyzeTeam(
     weaknesses,
     missingElements: Array.from(new Set(missingElements)),
     activeSynergies,
+    hasTeamHealer,
   };
 }
 
@@ -920,6 +945,27 @@ export function analyzeMatchupAgainst(enemy: TeamAnalysis): MatchupInsight[] {
     });
   }
 
+  if (enemy.pokemon.length >= 3 && !enemy.hasTeamHealer) {
+    insights.push({
+      title: 'Lawan Tanpa Healer Tim (Lemah Kena Poke)',
+      detail:
+        'Komposisi lawan tidak membawa Supporter Healer atau Tank Healer (seperti Umbreon Wish). Manfaatkan hero Poke/Kiting (Inteleon, Miraidon, Glaceon, Latios, Mew, Skeledirge) untuk mencicil HP mereka sebelum war & jaga jarak dari tabrakan cepat.',
+      recommendedTraits: ['Ranged Poke', 'Disengage'],
+      severity: 'info',
+    });
+  }
+
+  const enemyCorePokes = enemy.pokemon.filter((p) => CORE_POKE_KITE_SLUGS.has(p.slug));
+  if (enemyCorePokes.length >= 1 || (traitMap['Ranged Poke'] || 0) >= 2) {
+    insights.push({
+      title: 'Lawan Kuat Poke & Kiting Jarak Jauh',
+      detail:
+        'Bawa Team Healer (Blissey/Eldegoss/Clefable/Hoopa/Umbreon Wish) agar tidak tergerus cicilan HP, atau mainkan comp Hard Engage / Dive untuk langsung menabrak cepat sebelum kena poke terus-menerus.',
+      recommendedTraits: ['Recovery', 'Teamfight initiation', 'Mobility'],
+      severity: 'warning',
+    });
+  }
+
   if (insights.length === 0) {
     insights.push({
       title: 'Komposisi Lawan Seimbang',
@@ -985,6 +1031,12 @@ export function computeWinConditions(
   const enemyBigUniteCount = enemy
     ? enemy.pokemon.filter((p) => BIG_UNITE_SLUGS.has(p.slug)).length
     : 0;
+  const enemyNoHealer = Boolean(hasEnemy && enemy && enemy.pokemon.length >= 3 && !enemy.hasTeamHealer);
+  const enemyCorePokeHeroes = enemy
+    ? enemy.pokemon.filter((p) => CORE_POKE_KITE_SLUGS.has(p.slug))
+    : [];
+  const enemyPokeCount = enemy ? getCount(enemy, 'Ranged Poke') : 0;
+  const teamHasNoHealer = team.pokemon.length >= 3 && !team.hasTeamHealer;
   const enemyHasPriorityTarget = Boolean(
     hasEnemy &&
       enemy &&
@@ -1001,7 +1053,9 @@ export function computeWinConditions(
 
   // 1. Poking & Kiting Dulu (Inteleon, Miraidon, Glaceon, Latios, Mew, Skeledirge, dll.)
   if (corePokeHeroes.length >= 1 || pokeCount >= 2 || (team.rangedCount >= 3 && disengageCount >= 2)) {
-    const edge = hasEnemy && (enemyMelee >= 3 || (corePokeHeroes.length >= 2 && enemySustain <= 1));
+    const edge =
+      hasEnemy &&
+      (enemyNoHealer || enemyMelee >= 3 || (corePokeHeroes.length >= 2 && enemySustain <= 1));
     const prioritizedPoke = [
       ...corePokeHeroes,
       ...allPokeHeroes.filter((p) => !CORE_POKE_KITE_SLUGS.has(p.slug)),
@@ -1015,13 +1069,18 @@ export function computeWinConditions(
       Math.max(0, pokeCount - corePokeHeroes.length) * 1.1 +
       (team.rangedCount >= 3 ? 1.4 : 0) +
       (disengageCount >= 2 ? 0.9 : 0) +
-      (edge ? 2.4 : 0);
+      (edge ? 2.4 : 0) +
+      (enemyNoHealer ? 1.2 : 0);
     candidates.push({
       score,
       item: {
         key: 'kiting',
         title: 'Poking & Kiting Dulu',
-        plan: edge
+        plan: enemyNoHealer
+          ? pokeNames
+            ? `Unggul poke & kiting (${pokeNames}) — lawan tanpa healer tim! Cicil HP mereka dulu sebelum war & jangan beri tabrakan gratis.`
+            : 'Lawan tanpa healer tim — main sabar kiting & cicil HP mereka dari jauh sebelum war penuh.'
+          : edge
           ? pokeNames
             ? `Unggul cicil HP (${pokeNames}) lawan comp Melee/minim sustain musuh — poke & kite dulu dari jauh sebelum commit war.`
             : 'Lebih kuat main kiting lawan comp Melee musuh; cicil HP dari jauh sebelum war & jaga jarak.'
@@ -1065,22 +1124,35 @@ export function computeWinConditions(
     });
   }
 
-  // 2. Nabrak Langsung (Hard Engage)
-  if (initiationCount >= 2 && (ccCount >= 2 || team.meleeCount >= 3)) {
+  // 3. Nabrak Langsung (Hard Engage / War Cepat)
+  if (initiationCount >= 2 && (ccCount >= 2 || team.meleeCount >= 3 || teamHasNoHealer)) {
     const edge = hasEnemy && enemyRanged >= 3;
+    const enemyHasPokeThreat = hasEnemy && (enemyCorePokeHeroes.length >= 1 || enemyPokeCount >= 2);
+    const enemyPokeNames = enemyCorePokeHeroes
+      .slice(0, 2)
+      .map((p) => p.displayName)
+      .join('/');
     const score =
       initiationCount * 1.4 +
       ccCount * 0.7 +
       (team.meleeCount >= 3 ? 1.2 : 0) +
+      (teamHasNoHealer ? 1.6 : 0) +
       (edge ? 2.5 : 0);
     candidates.push({
       score,
       item: {
         key: 'hard-engage',
-        title: 'Nabrak Langsung (Hard Engage)',
-        plan: edge
-          ? 'Lebih kuat nabrak langsung backline Ranged lawan; paksa hard engage duluan jangan adu poke.'
-          : 'Ambil inisiatif buka war duluan lewat hard engage & CC area di bush Rayquaza.',
+        title: teamHasNoHealer
+          ? 'Tabrak / War Cepat (Hard Engage)'
+          : 'Nabrak Langsung (Hard Engage)',
+        plan:
+          teamHasNoHealer && enemyHasPokeThreat
+            ? `Tanpa healer tim — jangan beri ruang poke lawan${enemyPokeNames ? ` (${enemyPokeNames})` : ''} mencicil HP! Langsung tabrak & paksa war cepat di pit.`
+            : teamHasNoHealer
+            ? 'Tanpa healer tim — jangan adu cicil berlama-lama; paksa tabrak & war cepat lewat hard engage sebelum HP terkikis.'
+            : edge
+            ? 'Lebih kuat nabrak langsung backline Ranged lawan; paksa hard engage duluan jangan adu poke.'
+            : 'Ambil inisiatif buka war duluan lewat hard engage & CC area di bush Rayquaza.',
         isMatchupEdge: edge,
       },
     });
@@ -1897,13 +1969,51 @@ export function getDraftHelperRecommendations(
       }
     }
 
-    // 5. Generic trait counters against enemy comp
+    // 5. Generic trait counters + Poke vs No-Healer tactical counters
     for (const ct of counterTraits) {
       if (p.traits.includes(ct)) {
         score += 0.85 * hardCounterMult;
         reasons.push(`Counter lawan (${ct})`);
         tags.add('counter');
       }
+    }
+
+    const enemyHasPoke =
+      enemyAnalysis.pokemon.some((e) => CORE_POKE_KITE_SLUGS.has(e.slug)) ||
+      (enemyAnalysis.traits.find((t) => t.key === 'Ranged Poke')?.count || 0) >= 2;
+    const allyHasNonHealerSupp = allyAnalysis.pokemon.some((a) =>
+      NON_HEALER_SUPPORT_SLUGS.has(a.slug)
+    );
+    const candidateIsHealer = isTeamHealer(p, undefined, context?.pokemonOverrides);
+
+    // Enemy has strong Poke & our team has NO Healer -> boost Team Healers (incl. Tank Healer Umbreon Wish) & Fast Hard Engage!
+    if (enemyHasPoke && !allyAnalysis.hasTeamHealer) {
+      if (candidateIsHealer) {
+        const pts = 2.0 * hardCounterMult;
+        score += pts;
+        reasons.push(`Tahan Poke Lawan (Healer Tim) +${pts.toFixed(1)}`);
+        tags.add('counter');
+      } else if (
+        allyHasNonHealerSupp &&
+        (p.strongTraits.includes('Teamfight initiation') || HARD_DIVE_SLUGS.has(p.slug))
+      ) {
+        const pts = 1.2 * hardCounterMult;
+        score += pts;
+        reasons.push(`Tabrak Cepat vs Poke Lawan +${pts.toFixed(1)}`);
+        tags.add('counter');
+      }
+    }
+
+    // Enemy has 3+ picks with NO Team Healer -> boost Core Poke/Kiting carries to punish them!
+    if (
+      enemyAnalysis.pokemon.length >= 3 &&
+      !enemyAnalysis.hasTeamHealer &&
+      (CORE_POKE_KITE_SLUGS.has(p.slug) || ELITE_POKE_KITE_SLUGS.has(p.slug))
+    ) {
+      const pts = (CORE_POKE_KITE_SLUGS.has(p.slug) ? 1.8 : 1.1) * hardCounterMult;
+      score += pts;
+      reasons.push(`Punish Lawan Tanpa Healer (Poke/Kite) +${pts.toFixed(1)}`);
+      tags.add('counter');
     }
 
     if (allyAnalysis.pokemon.length >= 2) {

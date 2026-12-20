@@ -420,6 +420,20 @@ export function evaluatePairSynergy(
     return { score: 1.9, reason: `Sinergi Brawl Deathball: Ho-Oh (Revive Frontline) + ${a.displayName}` };
   }
 
+  // Non-Healer Support (Psyduck, Wigglytuff, Mr. Mime, Suicune) + Tank Healer (Umbreon Wish / Vaporeon Aqua Ring)
+  const checkTankHealerPatch = (nonHealer: PokemonData, tankHealer: PokemonData, tankSetup?: PickSetup) => {
+    if (!NON_HEALER_SUPPORT_SLUGS.has(nonHealer.slug)) return null;
+    if (tankHealer.role !== 'Defender' || !isTeamHealer(tankHealer, tankSetup, overrides)) return null;
+    return {
+      score: 2.1,
+      reason: `Sinergi Anti-Poke: ${nonHealer.displayName} (Non-Healer) + ${tankHealer.displayName} (Tank Healer)`,
+    };
+  };
+  const tankHealAB = checkTankHealerPatch(a, b, bSetup);
+  if (tankHealAB) return tankHealAB;
+  const tankHealBA = checkTankHealerPatch(b, a, aSetup);
+  if (tankHealBA) return tankHealBA;
+
   // Combo Lock-CC + Burst Follow-up (e.g. Mamoswine / Machamp / Slowbro / Buzzwole / Suicune / Psyduck + Espeon / Inteleon / Latios)
   const checkLockBurst = (lock: PokemonData, burst: PokemonData) => {
     if (!LOCK_SETUP_SLUGS.has(lock.slug) || !BURST_FOLLOWUP_MAGE_SLUGS.has(burst.slug)) return null;
@@ -670,6 +684,34 @@ export const IMMOBILE_GLASS_CARRY_SLUGS = new Set([
 export const PEEL_PROTECTOR_SLUGS = new Set([
   'blissey', 'clefable', 'umbreon', 'slowbro', 'wigglytuff', 'snorlax', 'mr-mime', 'ho-oh', 'eldegoss', 'suicune', 'psyduck',
 ]);
+
+// Non-healer Supporters / Utility Supports (strong CC/tempo, but vulnerable to prolonged poke without a Tank Healer)
+export const NON_HEALER_SUPPORT_SLUGS = new Set([
+  'psyduck', 'wigglytuff', 'mr-mime', 'sableye', 'latias', 'suicune',
+]);
+
+// Move-aware Team Healer check (Supporter Healers + Tank Healers like Umbreon Wish / Vaporeon Aqua Ring)
+export function isTeamHealer(
+  p: PokemonData,
+  setup?: PickSetup,
+  overrides?: PokemonOverridesMap | null
+): boolean {
+  const ov = overrides?.[p.slug];
+  const m1 = (setup?.move1 || ov?.defaultMove1 || p.moves?.slot1?.[0] || '').toLowerCase();
+  const m2 = (setup?.move2 || ov?.defaultMove2 || p.moves?.slot2?.[0] || '').toLowerCase();
+  const moves = `${m1} ${m2}`;
+
+  if (p.slug === 'umbreon') return moves.includes('wish') || !moves.includes('snarl');
+  if (p.slug === 'vaporeon') return moves.includes('aqua ring');
+  if (p.slug === 'blissey') return moves.includes('soft-boiled') || !moves.includes('safeguard');
+  if (p.slug === 'clefable') return moves.includes('moonlight') || !moves.includes('draining kiss');
+  if (p.slug === 'eldegoss') return moves.includes('pollen puff') || !moves.includes('leaf tornado');
+  if (p.slug === 'comfey') return moves.includes('floral healing') || !moves.includes('sweet kiss');
+  if (p.slug === 'hoopa') return moves.includes('hyperspace hole') || !moves.includes('trick');
+  if (p.slug === 'alcremie') return moves.includes('recover') || !moves.includes('decorate');
+  if (p.slug === 'meganium') return true;
+  return false;
+}
 
 // High-Impact Big Unite Moves (penentu war 5v5 Rayquaza menit 2:00)
 export const BIG_UNITE_SLUGS = new Set([

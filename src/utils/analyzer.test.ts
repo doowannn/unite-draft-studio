@@ -6,6 +6,7 @@ import {
   evaluateHeroMatchup,
   evaluatePairSynergy,
   getConflictingSpeciesSlugs,
+  isTeamHealer,
 } from '../data/synergies';
 import {
   buildDraftOrder,
@@ -1062,5 +1063,65 @@ describe('analyzer & draft helper', () => {
     expect(onlyBotPhase.jungleFilled).toBe(true);
     expect(onlyBotPhase.botCarryFilled).toBe(false);
     expect(onlyBotPhase.openSlots).toEqual(['Bot Carry']);
+  });
+
+  it('flags non-healer comps (no healer support & no tank healer like Umbreon Wish) as vulnerable to poke and enforces fast hard-engage tempo', () => {
+    // 1. Move-aware Team Healer detection
+    expect(
+      isTeamHealer(POKEMON_BY_SLUG.umbreon, { move1: 'Foul Play', move2: 'Wish', heldItems: ['', '', ''] })
+    ).toBe(true);
+    expect(
+      isTeamHealer(POKEMON_BY_SLUG.umbreon, { move1: 'Foul Play', move2: 'Snarl', heldItems: ['', '', ''] })
+    ).toBe(false);
+    expect(
+      isTeamHealer(POKEMON_BY_SLUG.vaporeon, { move1: 'Hydro Pump', move2: 'Aqua Ring', heldItems: ['', '', ''] })
+    ).toBe(true);
+    expect(
+      isTeamHealer(POKEMON_BY_SLUG.vaporeon, { move1: 'Hydro Pump', move2: 'Flip Turn', heldItems: ['', '', ''] })
+    ).toBe(false);
+    expect(isTeamHealer(POKEMON_BY_SLUG.psyduck)).toBe(false);
+    expect(isTeamHealer(POKEMON_BY_SLUG.snorlax)).toBe(false);
+
+    // 2. Non-healer comp (Psyduck + Snorlax) flags Tanpa Healer Tim & mandates Tabrak / War Cepat vs Poke enemy
+    const noHealerComp = analyzeTeam(['psyduck', 'snorlax', 'zacian', 'moltres', 'espeon']);
+    const pokeEnemy = analyzeTeam(['inteleon', 'miraidon', 'eldegoss', 'slowbro', 'mimikyu']);
+    expect(noHealerComp.hasTeamHealer).toBe(false);
+    expect(noHealerComp.weaknesses.some((w) => w.title.includes('Tanpa Healer Tim'))).toBe(true);
+
+    const noHealerWins = computeWinConditions(noHealerComp, pokeEnemy);
+    const fastEngage = noHealerWins.find((w) => w.key === 'hard-engage');
+    expect(fastEngage).toBeDefined();
+    expect(fastEngage?.title).toContain('Tabrak / War Cepat');
+    expect(fastEngage?.plan).toContain('Tanpa healer tim');
+
+    // 3. Poke enemy gets Matchup Edge exploiting the no-healer comp
+    const pokeWins = computeWinConditions(pokeEnemy, noHealerComp);
+    const kitingWin = pokeWins.find((w) => w.key === 'kiting');
+    expect(kitingWin?.isMatchupEdge).toBe(true);
+    expect(kitingWin?.plan).toContain('lawan tanpa healer tim');
+
+    const enemyInsights = analyzeMatchupAgainst(noHealerComp);
+    expect(enemyInsights.some((ins) => ins.title.includes('Lawan Tanpa Healer Tim'))).toBe(true);
+
+    // 4. Adding Tank Healer Umbreon (Wish) resolves the Tanpa Healer Tim weakness, while Umbreon (Snarl) still flags it
+    const withUmbreWish = analyzeTeam(['psyduck', 'umbreon', 'zacian', 'moltres', 'espeon'], {
+      setupsBySlug: {
+        umbreon: { move1: 'Foul Play', move2: 'Wish', heldItems: ['', '', ''] },
+      },
+    });
+    expect(withUmbreWish.hasTeamHealer).toBe(true);
+    expect(withUmbreWish.weaknesses.some((w) => w.title.includes('Tanpa Healer Tim'))).toBe(false);
+
+    const withUmbreSnarl = analyzeTeam(['psyduck', 'umbreon', 'zacian', 'moltres', 'espeon'], {
+      setupsBySlug: {
+        umbreon: { move1: 'Foul Play', move2: 'Snarl', heldItems: ['', '', ''] },
+      },
+    });
+    expect(withUmbreSnarl.hasTeamHealer).toBe(false);
+    expect(withUmbreSnarl.weaknesses.some((w) => w.title.includes('Tanpa Healer Tim'))).toBe(true);
+
+    // 5. Synergy: Non-Healer Support (Psyduck) + Tank Healer (Umbreon Wish)
+    const antiPokeSyn = evaluatePairSynergy(POKEMON_BY_SLUG.psyduck, POKEMON_BY_SLUG.umbreon);
+    expect(antiPokeSyn?.reason).toContain('Tank Healer');
   });
 });
