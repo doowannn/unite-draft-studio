@@ -1406,4 +1406,94 @@ describe('analyzer & draft helper', () => {
     );
     expect(fullEnemyPreds).toEqual([]);
   });
+
+  it('triggers first-pick-trim-splus on First Pick Ban 3 when 3+ S+ remain open while keeping 2-S+ A3 self-deny guard intact', () => {
+    const tl3 = {
+      'S+': ['zacian', 'miraidon', 'hoopa'],
+      S: ['umbreon', 'slowbro'],
+      'A+': [],
+      A: [],
+      B: [],
+      C: [],
+    };
+    const enemyTwoNonSPlusBans = new Set(['pikachu', 'snorlax', 'dodrio', 'blaziken']);
+
+    const myTeam: RivalTeam = {
+      id: 'my-skj',
+      isMyTeam: true,
+      name: 'Singkong Keju',
+      tag: 'SKJ',
+      stage: 'LCQ',
+      threatLevel: 'High',
+      targetBans: [],
+      firstPickBans: [],
+      secondPickBans: [],
+      draftHabits: '',
+      inGameHabits: '',
+      firstPickPlan: '',
+      secondPickPlan: '',
+      counterPlan: '',
+      updatedAt: '',
+      players: [
+        {
+          id: 'p1',
+          slotNumber: 1,
+          ign: 'SkjTop',
+          role: 'Top Lane',
+          priorityPicks: { mustBan: ['zacian'], primary: [], comfort: [] },
+          playerNotes: '',
+        },
+      ],
+    };
+
+    const enemyRival: RivalTeam = {
+      ...myTeam,
+      id: 'rival-bocchi',
+      isMyTeam: false,
+      name: 'Bocchi',
+      tag: 'BOC',
+      firstPickBans: ['umbreon', 'hoopa'],
+      players: [
+        {
+          id: 'e1',
+          slotNumber: 1,
+          ign: 'BocSupp',
+          role: 'Supporter',
+          priorityPicks: { mustBan: ['umbreon'], primary: [], comfort: [] },
+          playerNotes: '',
+        },
+      ],
+    };
+
+    // 1. 3 S+ still open at A3 (remainingOurBans === 1) -> must ban 1 S+!
+    const trimStrat = getBanStrategyGuidance('left', tl3, enemyTwoNonSPlusBans, 1, 'Singkong Keju');
+    expect(trimStrat.mode).toBe('first-pick-trim-splus');
+    expect(trimStrat.headline).toContain('Wajib Ban 1 S+');
+    expect(trimStrat.openSPlusSlugs).toEqual(['zacian', 'miraidon', 'hoopa']);
+
+    const trimRecs = getBanHelperRecommendations(
+      enemyRival,
+      'left',
+      enemyTwoNonSPlusBans,
+      5,
+      tl3,
+      1,
+      'All',
+      null,
+      'Singkong Keju',
+      myTeam
+    );
+    // All 3 open S+ stay strictly ahead of non-S+ stacked rival ban (umbreon), with enemy S+ #1 and myTeam S+ #3
+    expect(trimRecs.slice(0, 3).map((r) => r.pokemon.slug)).toEqual(['hoopa', 'miraidon', 'zacian']);
+    expect(trimRecs[0].reasons[0]).toContain('Wajib Ban 1 S+');
+    expect(trimRecs[2].reasons[0]).toContain('Wajib Ban 1 S+');
+    expect(trimRecs[2].score).toBeLessThan(trimRecs[1].score);
+    expect(trimRecs[2].score).toBeGreaterThan(5.0);
+
+    // 2. 2 S+ open at A3 (remainingOurBans === 1) -> keeps self-deny guard (does NOT trigger trim!)
+    const tl2 = { 'S+': ['zacian', 'miraidon'], S: ['umbreon'], 'A+': [], A: [], B: [], C: [] };
+    const guardStrat = getBanStrategyGuidance('left', tl2, enemyTwoNonSPlusBans, 1, 'Singkong Keju');
+    expect(guardStrat.mode).toBe('first-pick-secure');
+    expect(guardStrat.headline).toContain('Biarkan 2 S+ Terbuka');
+  });
 });

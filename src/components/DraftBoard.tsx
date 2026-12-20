@@ -2334,7 +2334,9 @@ export function DraftBoard({
                 {/* P0.1: Distinct Ban Strategy Banner including leave-two-open Trap Alert & Open S+ Chips */}
                 <div
                   className={`px-2.5 py-1.5 rounded-lg border text-xs space-y-1 ${
-                    banStrategy.mode === 'full-deny'
+                    banStrategy.mode === 'first-pick-trim-splus'
+                      ? 'bg-rose-950/35 border-rose-500/55'
+                      : banStrategy.mode === 'full-deny'
                       ? 'bg-rose-950/25 border-rose-500/40'
                       : banStrategy.mode === 'leave-two-open'
                       ? 'bg-amber-950/40 border-amber-500/55'
@@ -2371,54 +2373,62 @@ export function DraftBoard({
                   </p>
                 ) : (
                   <div className="grid grid-cols-2 xl:grid-cols-3 gap-1.5">
-                    {banHelperRecs.map((rec) => (
-                      <button
-                        key={rec.pokemon.slug}
-                        type="button"
-                        title={rec.reasons.join(' · ')}
-                        onClick={() => handleSelectPokemon(rec.pokemon.slug)}
-                        className="flex items-start gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-red-500/30 hover:border-red-400 text-left cursor-pointer"
-                      >
-                        <PokemonAvatar slug={rec.pokemon.slug} size="sm" className="mt-0.5" />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-[11px] font-semibold text-white truncate">
-                              {rec.pokemon.displayName}
-                            </span>
-                            <div className="flex items-center gap-1 shrink-0">
-                              <span className="text-[10px] font-semibold text-red-300">
-                                +{rec.score}
+                    {banHelperRecs.map((rec) => {
+                      const isTrimSPlus = rec.reasons.some((r) => r.includes('Wajib Ban 1 S+'));
+                      return (
+                        <button
+                          key={rec.pokemon.slug}
+                          type="button"
+                          title={rec.reasons.join(' · ')}
+                          onClick={() => handleSelectPokemon(rec.pokemon.slug)}
+                          className="flex items-start gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-red-500/30 hover:border-red-400 text-left cursor-pointer"
+                        >
+                          <PokemonAvatar slug={rec.pokemon.slug} size="sm" className="mt-0.5" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[11px] font-semibold text-white truncate">
+                                {rec.pokemon.displayName}
                               </span>
-                              <span className="text-[9px] font-bold px-1 rounded bg-red-600/80 text-white">
-                                BAN
-                              </span>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <span className="text-[10px] font-semibold text-red-300">
+                                  +{rec.score}
+                                </span>
+                                <span className="text-[9px] font-bold px-1 rounded bg-red-600/80 text-white">
+                                  BAN
+                                </span>
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap gap-1 mt-0.5">
+                              {rec.customTier && (
+                                <span
+                                  className={`text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
+                                >
+                                  {rec.customTier}
+                                </span>
+                              )}
+                              {isTrimSPlus && (
+                                <span className="text-[9px] px-1 rounded bg-rose-500/30 border border-rose-400/50 text-rose-100 font-bold">
+                                  Pangkas S+
+                                </span>
+                              )}
+                              {rec.tags.includes('target-ban') && (
+                                <span className="text-[9px] px-1 rounded bg-orange-500/20 text-orange-300 font-semibold">
+                                  Target Lawan
+                                </span>
+                              )}
+                              {!isTrimSPlus && rec.tags.includes('tier-meta') && (
+                                <span className="text-[9px] px-1 rounded bg-rose-500/20 text-rose-200 font-semibold">
+                                  Prioritas Meta
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[10px] text-slate-400 mt-0.5 truncate">
+                              {rec.reasons[0] || rec.pokemon.routes.join(' / ')}
                             </div>
                           </div>
-                          <div className="flex flex-wrap gap-1 mt-0.5">
-                            {rec.customTier && (
-                              <span
-                                className={`text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
-                              >
-                                {rec.customTier}
-                              </span>
-                            )}
-                            {rec.tags.includes('target-ban') && (
-                              <span className="text-[9px] px-1 rounded bg-orange-500/20 text-orange-300 font-semibold">
-                                Target Lawan
-                              </span>
-                            )}
-                            {rec.tags.includes('tier-meta') && (
-                              <span className="text-[9px] px-1 rounded bg-rose-500/20 text-rose-200 font-semibold">
-                                Prioritas Meta
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[10px] text-slate-400 mt-0.5 truncate">
-                            {rec.reasons[0] || rec.pokemon.routes.join(' / ')}
-                          </div>
-                        </div>
-                      </button>
-                    ))}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>

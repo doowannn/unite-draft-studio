@@ -169,7 +169,13 @@ export interface DraftPickPhaseInfo {
 }
 
 export interface BanStrategyGuidance {
-  mode: 'full-deny' | 'leave-two-open' | 'trade-splus' | 'first-pick-secure' | 'normal';
+  mode:
+    | 'full-deny'
+    | 'leave-two-open'
+    | 'trade-splus'
+    | 'first-pick-secure'
+    | 'first-pick-trim-splus'
+    | 'normal';
   headline: string;
   detail: string;
   warning?: string;
@@ -2739,6 +2745,16 @@ export function getBanStrategyGuidance(
     };
   }
 
+  if (count >= 3 && remainingOurBans === 1) {
+    return {
+      mode: 'first-pick-trim-splus',
+      headline: `First Pick — Wajib Ban 1 S+ (${count} S+ masih terbuka!)`,
+      detail: `2 ban awal lawan bukan S+ dan masih ada ${count} S+ terbuka. Wajib ban 1 S+ (utamakan di luar pool ${activeTeamName} / target lawan) agar Second Pick tidak mendapat 2 S+ sekaligus di Pick 1–2 mereka.`,
+      warning: `Tanpa ban 1 S+ di ban terakhir, Second Pick bisa mengambil 2 hero S+ sekaligus di Pick 1–2.`,
+      openSPlusSlugs,
+    };
+  }
+
   return {
     mode: 'first-pick-secure',
     headline: `First Pick — Kontrol Pool S+ (${count} S+ terbuka)`,
@@ -2851,17 +2867,35 @@ export function getBanHelperRecommendations(
         addReason(slug, sPlusWeight, label, 'tier-meta');
       } else {
         const isOwnSig = mySignatureSlugs.has(slug);
-        const isA3TwoLeft = strategy.openSPlusSlugs.length === 2 && remainingOurBans === 1;
-        // On A3 with 2 S+ open, avoid recommending S+ bans above Tier S so B3 cannot deny the last S+!
-        const baseFpWeight =
-          strategy.openSPlusSlugs.length >= 2 && !isA3TwoLeft ? 3.2 : 0.8;
-        const fpWeight = isOwnSig ? Math.min(baseFpWeight, 0.6) : baseFpWeight;
-        const label = isOwnSig
-          ? `Simpan untuk ${activeTeamName} (Pool S+)`
-          : isA3TwoLeft
-          ? 'Hindari Ban S+ di A3 (Jaga 1 S+)'
-          : 'Acuan Umum: Tier S+';
-        addReason(slug, fpWeight, label, 'tier-meta');
+        if (strategy.mode === 'first-pick-trim-splus') {
+          const baseTrimWeight = Math.max(TIER_META['S+'].banBonus, 6.5);
+          const fpWeight = isOwnSig ? baseTrimWeight - 1.2 : baseTrimWeight;
+          const label = 'First Pick: Wajib Ban 1 S+ (Cegah Lawan 2 S+)';
+          if (!unavailableSlugs.has(slug) && POKEMON_BY_SLUG[slug]) {
+            const prev = scoreMap.get(slug) || { score: 0, reasons: [], tags: new Set() };
+            prev.score += fpWeight;
+            prev.tags.add('tier-meta');
+            // Prepend so the mandatory trim label always stays visible in reasons.slice(0, 3)
+            prev.reasons = [
+              label,
+              ...(isOwnSig ? [`Pool ${activeTeamName} (Prioritas Lebih Rendah)`] : []),
+              ...prev.reasons.filter((r) => r !== label),
+            ];
+            scoreMap.set(slug, prev);
+          }
+        } else {
+          const isA3TwoLeft = strategy.openSPlusSlugs.length === 2 && remainingOurBans === 1;
+          // On A3 with 2 S+ open, avoid recommending S+ bans above Tier S so B3 cannot deny the last S+!
+          const baseFpWeight =
+            strategy.openSPlusSlugs.length >= 2 && !isA3TwoLeft ? 3.2 : 0.8;
+          const fpWeight = isOwnSig ? Math.min(baseFpWeight, 0.6) : baseFpWeight;
+          const label = isOwnSig
+            ? `Simpan untuk ${activeTeamName} (Pool S+)`
+            : isA3TwoLeft
+            ? 'Hindari Ban S+ di A3 (Jaga 1 S+)'
+            : 'Acuan Umum: Tier S+';
+          addReason(slug, fpWeight, label, 'tier-meta');
+        }
       }
     }
     for (const slug of tierList.S || []) {
@@ -2887,7 +2921,14 @@ export function getBanHelperRecommendations(
     });
   }
 
-  results.sort((a, b) => b.score - a.score);
+  results.sort((a, b) => {
+    if (strategy.mode === 'first-pick-trim-splus') {
+      const aOpenSPlus = openSPlusSet.has(a.pokemon.slug) ? 1 : 0;
+      const bOpenSPlus = openSPlusSet.has(b.pokemon.slug) ? 1 : 0;
+      if (aOpenSPlus !== bOpenSPlus) return bOpenSPlus - aOpenSPlus;
+    }
+    return b.score - a.score;
+  });
   return results.slice(0, limit);
 }
 
