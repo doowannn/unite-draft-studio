@@ -138,6 +138,7 @@ export function analyzeTeam(
   options?: {
     overrides?: PokemonOverridesMap | null;
     setupsBySlug?: Record<string, PickSetup | undefined>;
+    tierList?: CustomTierList | null;
   }
 ): TeamAnalysis {
   const pokemon = slugs
@@ -339,19 +340,76 @@ export function analyzeTeam(
     }
   }
 
+  const activeSynergies = detectTeamSynergies(pokemon, options?.setupsBySlug, options?.overrides);
+  const tierLookup = buildTierLookup(options?.tierList);
+
+  const getTierQualityPoints = (p: PokemonData): { pts: number; tier: TierRank } => {
+    const custom = tierLookup.get(p.slug);
+    const resolved: TierRank =
+      custom ||
+      (String(p.tier || 'B').toUpperCase() === 'S+'
+        ? 'S+'
+        : String(p.tier || 'B').toUpperCase() === 'S'
+        ? 'S'
+        : String(p.tier || 'B').toUpperCase() === 'A+'
+        ? 'A+'
+        : String(p.tier || 'B').toUpperCase().startsWith('A')
+        ? 'A'
+        : String(p.tier || 'B').toUpperCase().startsWith('B')
+        ? 'B'
+        : 'C');
+
+    const map: Record<TierRank, number> = {
+      'S+': 40,
+      S: 35,
+      'A+': 30,
+      A: 25,
+      B: 18,
+      C: 10,
+    };
+    return { pts: map[resolved], tier: resolved };
+  };
+
   let overallScore = 0;
   if (pokemon.length > 0) {
+    // 1. Meta / Tier List Quality (0 - 40 pts)
+    const tierEvaluations = pokemon.map(getTierQualityPoints);
+    const metaScore =
+      tierEvaluations.reduce((acc, item) => acc + item.pts, 0) / tierEvaluations.length;
+
+    const lowTierCount = tierEvaluations.filter((t) => t.tier === 'B' || t.tier === 'C').length;
+    const cTierCount = tierEvaluations.filter((t) => t.tier === 'C').length;
+    if (pokemon.length >= 3 && (lowTierCount >= 3 || cTierCount >= 2)) {
+      weaknesses.push({
+        title: `Kualitas Meta Rendah (${lowTierCount} Pick Tier B/C)`,
+        explanation:
+          'Meskipun struktur role terlihat lengkap, power level individu hero Tier B/C kalah jauh saat adu stat, clear farm, dan teamfight Rayquaza melawan hero meta S+/S/A+.',
+        suggestion:
+          'Ganti minimal 1–2 slot carry atau tank dengan hero Tier S+/S/A+ dari Tier List Anda untuk menaikkan power spike tim.',
+      });
+    }
+
+    // 2. Composition & Role Balance (0 - 30 pts)
+    const rawCompScore =
+      (roleCounts.Defender >= 1 ? 7 : 0) +
+      (roleCounts.Supporter >= 1 ? 6 : 0) +
+      (meleeCount >= 1 && rangedCount >= 1 ? 5 : 1) +
+      (physicalCount >= 1 && specialCount >= 1 ? 4 : 1) +
+      ((traitCounts['Objective Secure'] || 0) >= 2 ? 4 : (traitCounts['Objective Secure'] || 0) >= 1 ? 2 : 0) +
+      ((traitCounts['Teamfight initiation'] || 0) >= 1 ? 4 : 0) -
+      weaknesses.length * 3;
+    const compScore = Math.max(0, Math.min(30, rawCompScore));
+
+    // 3. 6-Stat Baseline (0 - 20 pts)
     const avgStat =
       (stats.attack + stats.durability + stats.cc + stats.mobility + stats.objectives + stats.teamfight) / 6;
-    const balanceBonus =
-      (roleCounts.Defender >= 1 ? 7 : -6) +
-      (roleCounts.Supporter >= 1 ? 6 : -3) +
-      (meleeCount >= 1 && rangedCount >= 1 ? 5 : -4) +
-      (physicalCount >= 1 && specialCount >= 1 ? 4 : -2) +
-      ((traitCounts['Objective Secure'] || 0) >= 2 ? 4 : 0) -
-      weaknesses.length * 3.5;
+    const statScore = (avgStat / 100) * 20;
 
-    overallScore = Math.max(25, Math.min(98, Math.round(avgStat + balanceBonus)));
+    // 4. Active Synergy & Combo Bonus (0 - 10 pts)
+    const topSynergySum = activeSynergies.slice(0, 3).reduce((acc, s) => acc + s.score, 0);
+    const synergyScore = Math.min(10, topSynergySum * 1.35);
+
+    overallScore = Math.max(20, Math.min(98, Math.round(metaScore + compScore + statScore + synergyScore)));
   }
 
   const ratingLabel =
@@ -364,8 +422,6 @@ export function analyzeTeam(
       : overallScore >= 58
       ? 'Cukup Seimbang'
       : 'Perlu Penyesuaian';
-
-  const activeSynergies = detectTeamSynergies(pokemon, options?.setupsBySlug, options?.overrides);
 
   return {
     pokemon,
@@ -494,9 +550,11 @@ export function getDraftHelperRecommendations(
   const allyAnalysis = analyzeTeam(allySlugs, {
     overrides: context?.pokemonOverrides,
     setupsBySlug: context?.allySetupsBySlug,
+    tierList: context?.tierList,
   });
   const enemyAnalysis = analyzeTeam(enemySlugs, {
     overrides: context?.pokemonOverrides,
+    tierList: context?.tierList,
   });
   const enemyInsights = analyzeMatchupAgainst(enemyAnalysis);
 

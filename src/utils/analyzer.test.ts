@@ -245,10 +245,34 @@ describe('analyzer & draft helper', () => {
     const trade = getBanStrategyGuidance('right', tl5, new Set(), 3);
     expect(trade.mode).toBe('trade-splus');
 
-    // Route override: force Blissey to Jungle
+    // Route override: force Blissey to Lower Route
     const custom = analyzeTeam(['blissey', 'pikachu'], {
       overrides: { blissey: { routes: ['Lower Route'] } },
     });
     expect(custom.pokemon.find((p) => p.slug === 'blissey')?.routes).toEqual(['Lower Route']);
+  });
+
+  it('penalizes balanced C-tier draft so weak heroes never get 90+ score', () => {
+    const tierList = {
+      'S+': ['blissey', 'blaziken', 'raichu'],
+      S: ['umbreon', 'ho-oh'],
+      'A+': [],
+      A: [],
+      B: [],
+      C: ['greedent', 'sableye', 'cramorant', 'garchomp', 'wigglytuff'],
+    };
+
+    const weakBalanced = analyzeTeam(
+      ['greedent', 'sableye', 'cramorant', 'garchomp', 'wigglytuff'],
+      { tierList }
+    );
+    const metaBalanced = analyzeTeam(
+      ['blissey', 'blaziken', 'raichu', 'umbreon', 'ho-oh'],
+      { tierList }
+    );
+
+    expect(weakBalanced.overallScore).toBeLessThan(65);
+    expect(metaBalanced.overallScore).toBeGreaterThanOrEqual(82);
+    expect(metaBalanced.overallScore - weakBalanced.overallScore).toBeGreaterThanOrEqual(25);
   });
 });

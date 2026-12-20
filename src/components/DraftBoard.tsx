@@ -192,16 +192,18 @@ export function DraftBoard({
       analyzeTeam(activeSet.leftPicks, {
         overrides: pokemonOverrides,
         setupsBySlug: leftSetupsBySlug,
+        tierList,
       }),
-    [activeSet.leftPicks, pokemonOverrides, leftSetupsBySlug]
+    [activeSet.leftPicks, pokemonOverrides, leftSetupsBySlug, tierList]
   );
   const rightAnalysis = useMemo(
     () =>
       analyzeTeam(activeSet.rightPicks, {
         overrides: pokemonOverrides,
         setupsBySlug: rightSetupsBySlug,
+        tierList,
       }),
-    [activeSet.rightPicks, pokemonOverrides, rightSetupsBySlug]
+    [activeSet.rightPicks, pokemonOverrides, rightSetupsBySlug, tierList]
   );
 
   const rivalHighlights = useMemo(() => {
