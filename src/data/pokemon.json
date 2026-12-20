@@ -40,7 +40,7 @@
       "durability": 41,
       "cc": 55,
       "mobility": 56,
-      "objectives": 84,
+      "objectives": 88,
       "teamfight": 86
     },
     "traits": [
@@ -50,7 +50,9 @@
       "Recovery",
       "Disengage"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 13,
@@ -99,9 +101,10 @@
     "traits": [
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Frontline durability",
-      "Disengage"
+      "Disengage",
+      "Hindrance",
+      "Late-game scaling"
     ],
     "strongTraits": []
   },
@@ -150,7 +153,6 @@
     "traits": [
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Frontline durability",
       "Disengage",
       "Late-game scaling"
@@ -202,7 +204,6 @@
     "traits": [
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Frontline durability",
       "Late-game scaling"
     ],
@@ -222,7 +223,6 @@
     "difficulty": "Novice",
     "tier": "S",
     "routes": [
-      "Upper Route",
       "Lower Route"
     ],
     "moves": {
@@ -259,7 +259,8 @@
       "Hindrance",
       "Frontline durability",
       "Shield",
-      "Disengage"
+      "Disengage",
+      "Late-game scaling"
     ],
     "strongTraits": [
       "Teamfight initiation",
@@ -312,8 +313,8 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
-      "Hindrance"
+      "Hindrance",
+      "Early-game pressure"
     ],
     "strongTraits": [
       "Hindrance"
@@ -365,7 +366,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Hindrance",
       "Late-game scaling"
     ],
@@ -387,8 +387,7 @@
     "difficulty": "Novice",
     "tier": "B+",
     "routes": [
-      "Upper Route",
-      "Lower Route"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -475,7 +474,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Hindrance",
       "Disengage"
     ],
@@ -495,8 +493,7 @@
     "difficulty": "Intermediate",
     "tier": "B",
     "routes": [
-      "Upper Route",
-      "Lower Route"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -529,7 +526,9 @@
       "Ally protection",
       "Hindrance",
       "Shield",
-      "Disengage"
+      "Disengage",
+      "Early-game pressure",
+      "Frontline durability"
     ],
     "strongTraits": [
       "Hindrance"
@@ -581,7 +580,6 @@
     },
     "traits": [
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Disengage"
     ],
@@ -601,8 +599,7 @@
     "difficulty": "Novice",
     "tier": "S",
     "routes": [
-      "Upper Route",
-      "Lower Route"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -634,9 +631,9 @@
       "Teamfight initiation",
       "Ally protection",
       "Ranged Poke",
-      "Objective Secure",
       "Hindrance",
-      "Disengage"
+      "Disengage",
+      "Early-game pressure"
     ],
     "strongTraits": [
       "Hindrance"
@@ -689,7 +686,6 @@
     "traits": [
       "Teamfight initiation",
       "Sustained fighting",
-      "Objective Secure",
       "Hindrance",
       "Frontline durability",
       "Disengage"
@@ -743,7 +739,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility"
     ],
     "strongTraits": []
@@ -762,7 +757,6 @@
     "difficulty": "Novice",
     "tier": "A",
     "routes": [
-      "Upper Route",
       "Lower Route"
     ],
     "moves": {
@@ -853,11 +847,11 @@
     "traits": [
       "Ally protection",
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Shield",
-      "Disengage"
+      "Disengage",
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -905,7 +899,6 @@
     },
     "traits": [
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Disengage"
@@ -926,8 +919,7 @@
     "difficulty": "Intermediate",
     "tier": "B+",
     "routes": [
-      "Upper Route",
-      "Lower Route"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -959,7 +951,8 @@
       "Teamfight initiation",
       "Ally protection",
       "Hindrance",
-      "Disengage"
+      "Disengage",
+      "Frontline durability"
     ],
     "strongTraits": [
       "Hindrance"
@@ -1012,7 +1005,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -1068,7 +1060,9 @@
       "Sustained fighting",
       "Mobility",
       "Frontline durability",
-      "Disengage"
+      "Disengage",
+      "Hindrance",
+      "Late-game scaling"
     ],
     "strongTraits": []
   },
@@ -1117,7 +1111,6 @@
     "traits": [
       "Teamfight initiation",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage",
@@ -1139,7 +1132,6 @@
     "difficulty": "Intermediate",
     "tier": "C",
     "routes": [
-      "Upper Route",
       "Lower Route"
     ],
     "moves": {
@@ -1195,7 +1187,6 @@
     "difficulty": "Intermediate",
     "tier": "S",
     "routes": [
-      "Upper Route",
       "Lower Route"
     ],
     "moves": {
@@ -1283,7 +1274,6 @@
     },
     "traits": [
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Disengage"
     ],
@@ -1335,7 +1325,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -1356,7 +1345,6 @@
     "difficulty": "Novice",
     "tier": "A+",
     "routes": [
-      "Upper Route",
       "Lower Route"
     ],
     "moves": {
@@ -1393,7 +1381,8 @@
       "Hindrance",
       "Frontline durability",
       "Recovery",
-      "Disengage"
+      "Disengage",
+      "Early-game pressure"
     ],
     "strongTraits": [
       "Teamfight initiation",
@@ -1414,7 +1403,6 @@
     "difficulty": "Novice",
     "tier": "A",
     "routes": [
-      "Upper Route",
       "Lower Route"
     ],
     "moves": {
@@ -1446,7 +1434,8 @@
       "Ally protection",
       "Ranged Poke",
       "Hindrance",
-      "Frontline durability"
+      "Frontline durability",
+      "Early-game pressure"
     ],
     "strongTraits": [
       "Teamfight initiation",
@@ -1497,7 +1486,7 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure"
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -1547,10 +1536,10 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
-      "Disengage"
+      "Disengage",
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -1595,7 +1584,7 @@
       "durability": 68,
       "cc": 72,
       "mobility": 83,
-      "objectives": 74,
+      "objectives": 88,
       "teamfight": 83
     },
     "traits": [
@@ -1604,9 +1593,13 @@
       "Objective Secure",
       "Mobility",
       "Hindrance",
-      "Disengage"
+      "Disengage",
+      "Late-game scaling",
+      "Frontline durability"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 61,
@@ -1656,11 +1649,11 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage",
-      "Late-game scaling"
+      "Hindrance",
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -1710,9 +1703,8 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
-      "Late-game scaling"
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -1767,9 +1759,11 @@
       "Mobility",
       "Hindrance",
       "Disengage",
-      "Late-game scaling"
+      "Early-game pressure"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 56,
@@ -1785,8 +1779,7 @@
     "difficulty": "Novice",
     "tier": "A",
     "routes": [
-      "Upper Route",
-      "Lower Route"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -1817,8 +1810,7 @@
       "Sustained fighting",
       "Hindrance",
       "Recovery",
-      "Disengage",
-      "Late-game scaling"
+      "Disengage"
     ],
     "strongTraits": []
   },
@@ -1867,7 +1859,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Disengage",
       "Late-game scaling"
@@ -1920,7 +1911,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -1974,7 +1964,6 @@
       "Ally protection",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Frontline durability",
@@ -2028,8 +2017,8 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
-      "Late-game scaling"
+      "Hindrance",
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -2047,7 +2036,6 @@
     "difficulty": "Novice",
     "tier": "A+",
     "routes": [
-      "Upper Route",
       "Lower Route"
     ],
     "moves": {
@@ -2136,7 +2124,6 @@
     "traits": [
       "Teamfight initiation",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -2157,8 +2144,7 @@
     "difficulty": "Intermediate",
     "tier": "A+",
     "routes": [
-      "Upper Route",
-      "Lower Route"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -2245,8 +2231,8 @@
       "Burst damage",
       "Sustained fighting",
       "Ranged Poke",
-      "Objective Secure",
-      "Hindrance"
+      "Hindrance",
+      "Early-game pressure"
     ],
     "strongTraits": [
       "Hindrance"
@@ -2300,10 +2286,10 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
-      "Frontline durability"
+      "Frontline durability",
+      "Late-game scaling"
     ],
     "strongTraits": []
   },
@@ -2321,7 +2307,6 @@
     "difficulty": "Novice",
     "tier": "B",
     "routes": [
-      "Upper Route",
       "Lower Route"
     ],
     "moves": {
@@ -2402,7 +2387,7 @@
       "durability": 76,
       "cc": 72,
       "mobility": 80,
-      "objectives": 78,
+      "objectives": 88,
       "teamfight": 89
     },
     "traits": [
@@ -2415,7 +2400,9 @@
       "Frontline durability",
       "Disengage"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 36,
@@ -2458,7 +2445,7 @@
       "durability": 36,
       "cc": 62,
       "mobility": 63,
-      "objectives": 82,
+      "objectives": 88,
       "teamfight": 85
     },
     "traits": [
@@ -2470,7 +2457,9 @@
       "Disengage",
       "Late-game scaling"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 77,
@@ -2486,8 +2475,7 @@
     "difficulty": "Intermediate",
     "tier": "B+",
     "routes": [
-      "Upper Route",
-      "Lower Route"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -2520,7 +2508,8 @@
       "Ally protection",
       "Mobility",
       "Hindrance",
-      "Disengage"
+      "Disengage",
+      "Early-game pressure"
     ],
     "strongTraits": [
       "Teamfight initiation",
@@ -2574,10 +2563,10 @@
     "traits": [
       "Ally protection",
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
-      "Disengage"
+      "Disengage",
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -2648,8 +2637,7 @@
     "difficulty": "Novice",
     "tier": "A+",
     "routes": [
-      "Upper Route",
-      "Lower Route"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -2680,8 +2668,9 @@
     "traits": [
       "Ally protection",
       "Ranged Poke",
-      "Objective Secure",
-      "Disengage"
+      "Disengage",
+      "Hindrance",
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -2732,9 +2721,8 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
-      "Late-game scaling"
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -2785,7 +2773,6 @@
     "traits": [
       "Teamfight initiation",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -2840,11 +2827,11 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Frontline durability",
-      "Disengage"
+      "Disengage",
+      "Late-game scaling"
     ],
     "strongTraits": []
   },
@@ -2889,7 +2876,7 @@
       "durability": 82,
       "cc": 66,
       "mobility": 87,
-      "objectives": 72,
+      "objectives": 88,
       "teamfight": 80
     },
     "traits": [
@@ -2899,9 +2886,13 @@
       "Mobility",
       "Hindrance",
       "Frontline durability",
-      "Disengage"
+      "Disengage",
+      "Objective Secure",
+      "Early-game pressure"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 53,
@@ -2942,7 +2933,7 @@
       "durability": 76,
       "cc": 62,
       "mobility": 73,
-      "objectives": 74,
+      "objectives": 88,
       "teamfight": 78
     },
     "traits": [
@@ -2950,10 +2941,11 @@
       "Sustained fighting",
       "Objective Secure",
       "Mobility",
-      "Frontline durability",
-      "Late-game scaling"
+      "Frontline durability"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 51,
@@ -2996,16 +2988,19 @@
       "durability": 46,
       "cc": 50,
       "mobility": 98,
-      "objectives": 84,
+      "objectives": 88,
       "teamfight": 66
     },
     "traits": [
       "Burst damage",
       "Objective Secure",
       "Mobility",
-      "Disengage"
+      "Disengage",
+      "Early-game pressure"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 38,
@@ -3052,7 +3047,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Disengage",
       "Late-game scaling"
@@ -3073,7 +3067,6 @@
     "difficulty": "Intermediate",
     "tier": "A",
     "routes": [
-      "Upper Route",
       "Lower Route"
     ],
     "moves": {
@@ -3108,7 +3101,8 @@
       "Mobility",
       "Hindrance",
       "Frontline durability",
-      "Disengage"
+      "Disengage",
+      "Early-game pressure"
     ],
     "strongTraits": [
       "Teamfight initiation",
@@ -3161,10 +3155,10 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
-      "Disengage"
+      "Disengage",
+      "Late-game scaling"
     ],
     "strongTraits": []
   },
@@ -3214,8 +3208,8 @@
     },
     "traits": [
       "Burst damage",
-      "Objective Secure",
-      "Mobility"
+      "Mobility",
+      "Hindrance"
     ],
     "strongTraits": []
   },
@@ -3233,7 +3227,6 @@
     "difficulty": "Intermediate",
     "tier": "A",
     "routes": [
-      "Upper Route",
       "Lower Route"
     ],
     "moves": {
@@ -3321,9 +3314,9 @@
     },
     "traits": [
       "Burst damage",
-      "Objective Secure",
       "Mobility",
-      "Disengage"
+      "Disengage",
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -3368,16 +3361,19 @@
       "durability": 36,
       "cc": 62,
       "mobility": 56,
-      "objectives": 86,
+      "objectives": 88,
       "teamfight": 93
     },
     "traits": [
       "Burst damage",
       "Ranged Poke",
       "Objective Secure",
-      "Hindrance"
+      "Hindrance",
+      "Late-game scaling"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 76,
@@ -3424,7 +3420,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Disengage",
       "Late-game scaling"
@@ -3478,9 +3473,9 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Disengage",
+      "Hindrance",
       "Late-game scaling"
     ],
     "strongTraits": []
@@ -3530,7 +3525,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Disengage",
@@ -3579,7 +3573,7 @@
       "durability": 46,
       "cc": 50,
       "mobility": 98,
-      "objectives": 76,
+      "objectives": 88,
       "teamfight": 64
     },
     "traits": [
@@ -3588,7 +3582,9 @@
       "Mobility",
       "Disengage"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 2,
@@ -3638,7 +3634,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Shield",
@@ -3691,7 +3686,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Disengage"
     ],
@@ -3711,7 +3705,6 @@
     "difficulty": "Intermediate",
     "tier": "F",
     "routes": [
-      "Upper Route",
       "Lower Route"
     ],
     "moves": {
@@ -3765,7 +3758,6 @@
     "difficulty": "Intermediate",
     "tier": "B+",
     "routes": [
-      "Upper Route",
       "Lower Route"
     ],
     "moves": {
@@ -3797,7 +3789,6 @@
     "traits": [
       "Teamfight initiation",
       "Ally protection",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Frontline durability",
@@ -3852,8 +3843,7 @@
     },
     "traits": [
       "Burst damage",
-      "Ranged Poke",
-      "Objective Secure"
+      "Ranged Poke"
     ],
     "strongTraits": []
   },
@@ -3871,8 +3861,7 @@
     "difficulty": "Expert",
     "tier": "A+",
     "routes": [
-      "Upper Route",
-      "Lower Route"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -3905,7 +3894,8 @@
       "Ally protection",
       "Mobility",
       "Hindrance",
-      "Disengage"
+      "Disengage",
+      "Early-game pressure"
     ],
     "strongTraits": [
       "Teamfight initiation",
@@ -3963,7 +3953,9 @@
       "Disengage",
       "Late-game scaling"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 91,
@@ -4013,7 +4005,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -4034,8 +4025,7 @@
     "difficulty": "Novice",
     "tier": "C",
     "routes": [
-      "Upper Route",
-      "Lower Route"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -4123,7 +4113,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -4178,9 +4167,9 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
-      "Frontline durability"
+      "Frontline durability",
+      "Hindrance"
     ],
     "strongTraits": []
   },
@@ -4230,7 +4219,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -4285,9 +4273,9 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Hindrance",
-      "Frontline durability"
+      "Frontline durability",
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -4337,7 +4325,6 @@
     },
     "traits": [
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Disengage"
@@ -4383,7 +4370,7 @@
       "durability": 36,
       "cc": 52,
       "mobility": 70,
-      "objectives": 84,
+      "objectives": 88,
       "teamfight": 74
     },
     "traits": [
@@ -4391,9 +4378,12 @@
       "Ranged Poke",
       "Objective Secure",
       "Mobility",
-      "Disengage"
+      "Disengage",
+      "Late-game scaling"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 46,
@@ -4436,7 +4426,7 @@
       "durability": 36,
       "cc": 55,
       "mobility": 70,
-      "objectives": 86,
+      "objectives": 88,
       "teamfight": 76
     },
     "traits": [
@@ -4445,9 +4435,11 @@
       "Objective Secure",
       "Mobility",
       "Disengage",
-      "Late-game scaling"
+      "Early-game pressure"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 40,
@@ -4463,7 +4455,6 @@
     "difficulty": "Expert",
     "tier": "D",
     "routes": [
-      "Upper Route",
       "Lower Route"
     ],
     "moves": {
@@ -4520,8 +4511,7 @@
     "difficulty": "Novice",
     "tier": "A+",
     "routes": [
-      "Upper Route",
-      "Lower Route"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -4553,7 +4543,9 @@
       "Ally protection",
       "Ranged Poke",
       "Recovery",
-      "Disengage"
+      "Disengage",
+      "Hindrance",
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -4604,11 +4596,10 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Disengage",
-      "Late-game scaling"
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -4656,9 +4647,7 @@
     },
     "traits": [
       "Burst damage",
-      "Ranged Poke",
-      "Objective Secure",
-      "Late-game scaling"
+      "Ranged Poke"
     ],
     "strongTraits": []
   },
@@ -4709,7 +4698,6 @@
     "traits": [
       "Teamfight initiation",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -4730,8 +4718,7 @@
     "difficulty": "Novice",
     "tier": "A",
     "routes": [
-      "Upper Route",
-      "Lower Route"
+      "Upper Route"
     ],
     "moves": {
       "slot1": [
@@ -4862,7 +4849,6 @@
     },
     "traits": [
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Disengage"
     ],
@@ -4909,7 +4895,7 @@
       "durability": 42,
       "cc": 74,
       "mobility": 56,
-      "objectives": 82,
+      "objectives": 88,
       "teamfight": 95
     },
     "traits": [
@@ -4923,7 +4909,8 @@
       "Late-game scaling"
     ],
     "strongTraits": [
-      "Hindrance"
+      "Hindrance",
+      "Objective Secure"
     ]
   },
   {
@@ -4971,7 +4958,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Disengage",
       "Late-game scaling"
@@ -5019,7 +5005,7 @@
       "durability": 76,
       "cc": 62,
       "mobility": 94,
-      "objectives": 84,
+      "objectives": 88,
       "teamfight": 86
     },
     "traits": [
@@ -5029,9 +5015,12 @@
       "Objective Secure",
       "Mobility",
       "Frontline durability",
-      "Disengage"
+      "Disengage",
+      "Early-game pressure"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 95,
@@ -5072,7 +5061,7 @@
       "durability": 76,
       "cc": 62,
       "mobility": 80,
-      "objectives": 78,
+      "objectives": 88,
       "teamfight": 76
     },
     "traits": [
@@ -5083,7 +5072,9 @@
       "Frontline durability",
       "Disengage"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 57,
@@ -5131,7 +5122,6 @@
     },
     "traits": [
       "Burst damage",
-      "Objective Secure",
       "Mobility",
       "Disengage"
     ],
@@ -5182,7 +5172,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Late-game scaling"
     ],
     "strongTraits": []
@@ -5286,7 +5275,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -5338,7 +5326,6 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Objective Secure",
       "Mobility",
       "Hindrance",
       "Late-game scaling"
@@ -5393,7 +5380,6 @@
       "Teamfight initiation",
       "Burst damage",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
       "Frontline durability",
       "Disengage"
@@ -5447,9 +5433,9 @@
     "traits": [
       "Teamfight initiation",
       "Sustained fighting",
-      "Objective Secure",
       "Mobility",
-      "Frontline durability"
+      "Frontline durability",
+      "Hindrance"
     ],
     "strongTraits": []
   },
@@ -5494,7 +5480,7 @@
       "durability": 41,
       "cc": 58,
       "mobility": 63,
-      "objectives": 82,
+      "objectives": 88,
       "teamfight": 80
     },
     "traits": [
@@ -5502,8 +5488,11 @@
       "Ranged Poke",
       "Objective Secure",
       "Mobility",
-      "Recovery"
+      "Recovery",
+      "Early-game pressure"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   }
 ]

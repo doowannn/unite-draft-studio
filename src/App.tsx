@@ -42,6 +42,8 @@ export function App() {
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>('loading');
   const cloudReadyRef = useRef(false);
   const skipNextPushRef = useRef(false);
+  const isFirstMountRef = useRef(true);
+  const localDirtyBeforeHydrateRef = useRef(false);
 
   const [drawerRivalId, setDrawerRivalId] = useState<string | null>(null);
   const [loadedDraft, setLoadedDraft] = useState<SavedDraft | null>(null);
@@ -66,6 +68,21 @@ export function App() {
       }
 
       cloudReadyRef.current = true;
+
+      // Guard against overwriting rapid local edits made before initial cloud hydration resolved
+      if (!showToast && localDirtyBeforeHydrateRef.current) {
+        localDirtyBeforeHydrateRef.current = false;
+        const ok = await pushCloudState({
+          myTeam: loadMyTeam(),
+          rivalTeams: loadRivalTeams(),
+          savedDrafts: loadSavedDrafts(),
+          scoreMatch: loadScoreMatch(),
+          tierList: loadTierList(),
+          pokemonOverrides: loadPokemonOverrides(),
+        });
+        setSyncStatus(ok ? 'synced' : 'local');
+        return;
+      }
 
       if (res.exists && res.data) {
         skipNextPushRef.current = true;
@@ -140,7 +157,14 @@ export function App() {
   }, [pokemonOverrides]);
 
   useEffect(() => {
-    if (!cloudReadyRef.current) return;
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
+      return;
+    }
+    if (!cloudReadyRef.current) {
+      localDirtyBeforeHydrateRef.current = true;
+      return;
+    }
     if (skipNextPushRef.current) {
       skipNextPushRef.current = false;
       return;

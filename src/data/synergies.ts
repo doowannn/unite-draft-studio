@@ -1,5 +1,5 @@
 import type { PickSetup } from '../types/draft';
-import type { ArchetypeTag, PokemonData, PokemonOverridesMap } from '../types/pokemon';
+import type { ArchetypeTag, PokemonData, PokemonOverridesMap, PokemonTrait } from '../types/pokemon';
 
 export const ALL_ARCHETYPES: { key: ArchetypeTag; label: string; desc: string }[] = [
   { key: 'bruiser', label: 'Bruiser / Brawl', desc: 'Melee sustained fighter (Blaziken, Tsareena, Scizor, Buzzwole, Urshifu)' },
@@ -153,6 +153,138 @@ export function applyPokemonOverride(
           : p.defaultBuild?.heldItems || [],
       battleItem: ov.defaultBattleItem || p.defaultBuild?.battleItem || 'Eject Button',
     },
+  };
+}
+
+/**
+ * Resolves a Pokemon's effective traits & strongTraits taking into account
+ * user overrides (Setting Hero) and active skill choices (PickSetup / default moves).
+ */
+export function resolveEffectivePokemon(
+  raw: PokemonData,
+  setup?: PickSetup,
+  overrides?: PokemonOverridesMap | null
+): PokemonData {
+  const p = applyPokemonOverride(raw, overrides);
+  const ov = overrides?.[p.slug];
+  // If user explicitly customized this hero's traits in Setting Hero, honor their list verbatim.
+  if (ov?.traits && ov.traits.length > 0) return p;
+
+  const m1 = (setup?.move1 || ov?.defaultMove1 || p.moves?.slot1?.[0] || '').toLowerCase();
+  const m2 = (setup?.move2 || ov?.defaultMove2 || p.moves?.slot2?.[0] || '').toLowerCase();
+  const moves = `${m1} ${m2}`;
+
+  const traits = new Set<PokemonTrait>(p.traits);
+  const strong = new Set<PokemonData['strongTraits'][number]>(p.strongTraits || []);
+
+  // Move-aware adjustments
+  if (p.slug === 'raichu') {
+    if (moves.includes('stored power')) {
+      traits.delete('Objective Secure');
+      strong.delete('Objective Secure');
+    } else if (moves.includes('electro ball')) {
+      traits.add('Objective Secure');
+    }
+  }
+
+  if (p.slug === 'tsareena') {
+    if (moves.includes('stomp')) {
+      traits.add('Hindrance');
+    } else if (moves.includes('triple axel')) {
+      traits.delete('Hindrance');
+      strong.delete('Hindrance');
+    }
+  }
+
+  if (p.slug === 'dragonite') {
+    if (moves.includes('hyper beam')) {
+      traits.add('Objective Secure');
+      strong.add('Objective Secure');
+    } else if (moves.includes('outrage')) {
+      traits.delete('Objective Secure');
+      strong.delete('Objective Secure');
+    }
+  }
+
+  if (p.slug === 'urshifu') {
+    if (moves.includes('wicked blow')) {
+      traits.add('Objective Secure');
+      strong.add('Objective Secure');
+    } else if (moves.includes('surging strikes')) {
+      traits.delete('Objective Secure');
+      strong.delete('Objective Secure');
+    }
+  }
+
+  if (p.slug === 'venusaur') {
+    if (moves.includes('solar beam')) {
+      traits.add('Objective Secure');
+      strong.add('Objective Secure');
+    } else if (moves.includes('petal dance')) {
+      traits.delete('Objective Secure');
+      strong.delete('Objective Secure');
+    }
+  }
+
+  if (p.slug === 'decidueye') {
+    if (moves.includes('spirit shackle')) {
+      traits.add('Objective Secure');
+      strong.add('Objective Secure');
+    } else if (moves.includes('razor leaf')) {
+      traits.delete('Objective Secure');
+      strong.delete('Objective Secure');
+    }
+  }
+
+  if (p.slug === 'inteleon') {
+    if (moves.includes('snipe shot')) {
+      traits.add('Objective Secure');
+      strong.add('Objective Secure');
+    } else if (moves.includes('liquidation')) {
+      traits.delete('Objective Secure');
+      strong.delete('Objective Secure');
+    }
+  }
+
+  if (p.slug === 'cinderace') {
+    if (moves.includes('pyro ball')) {
+      traits.add('Objective Secure');
+      strong.add('Objective Secure');
+    } else if (moves.includes('blaze kick')) {
+      traits.delete('Objective Secure');
+      strong.delete('Objective Secure');
+    }
+  }
+
+  if (p.slug === 'leafeon') {
+    if (moves.includes('solar blade')) {
+      traits.add('Objective Secure');
+      strong.add('Objective Secure');
+    } else if (moves.includes('razor leaf')) {
+      traits.delete('Objective Secure');
+      strong.delete('Objective Secure');
+    }
+  }
+
+  if (p.slug === 'duraludon') {
+    if (moves.includes('dragon pulse')) {
+      traits.add('Objective Secure');
+      strong.add('Objective Secure');
+    } else if (moves.includes('flash cannon')) {
+      traits.delete('Objective Secure');
+      strong.delete('Objective Secure');
+    }
+  }
+
+  if (p.slug === 'blaziken' || p.slug === 'zacian') {
+    traits.add('Objective Secure');
+    strong.add('Objective Secure');
+  }
+
+  return {
+    ...p,
+    traits: Array.from(traits),
+    strongTraits: Array.from(strong),
   };
 }
 

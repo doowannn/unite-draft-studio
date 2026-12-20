@@ -125,6 +125,9 @@ function clamp(v, min = 20, max = 98) {
 
 function extractRoutes(p) {
   const role = p.tags?.role || 'Attacker';
+  if (role === 'Defender') return ['Lower Route'];
+  if (role === 'Supporter') return ['Upper Route'];
+
   const lanes = new Set();
   const builds = Array.isArray(p.builds) ? p.builds : [];
   for (const b of builds) {
@@ -271,19 +274,54 @@ function deriveStatsAndTraits(p) {
   if (range === 'Ranged' && (role === 'Attacker' || areaCount >= 2 || sureHitCount >= 1)) {
     traits.add('Ranged Poke');
   }
-  if (stats.objectives >= 74 || hasExecuteOrSecure) {
+  const STRONG_SECURE_SLUGS = new Set([
+    'blaziken', 'dragonite', 'zacian', 'inteleon', 'venusaur', 'decidueye',
+    'urshifu', 'leafeon', 'talonflame', 'lucario', 'mega-lucario', 'mew',
+    'gardevoir', 'miraidon', 'duraludon', 'cinderace', 'chandelure',
+  ]);
+  const EXTRA_CC_SLUGS = new Set([
+    'darkrai', 'delphox', 'espeon', 'eldegoss', 'latias', 'gyarados',
+    'dhelmise', 'tinkaton', 'charizard', 'mewtwox',
+  ]);
+  const EARLY_GAME_SLUGS = new Set([
+    'mew', 'mewtwoy', 'mewtwox', 'zacian', 'miraidon', 'suicune', 'pikachu',
+    'cramorant', 'espeon', 'leafeon', 'absol', 'zoroark', 'lucario', 'snorlax',
+    'hoopa', 'sableye', 'eldegoss', 'buzzwole', 'dodrio', 'psyduck', 'mamoswine',
+    'wigglytuff', 'articuno', 'zapdos', 'moltres', 'latias', 'latios', 'inteleon',
+  ]);
+  const LATE_GAME_SLUGS = new Set([
+    'tyranitar', 'dragapult', 'gardevoir', 'garchomp', 'gyarados', 'mega-gyarados',
+    'greninja', 'cinderace', 'decidueye', 'dragonite', 'charizard',
+    'mega-charizard-x', 'mega-charizard-y', 'delphox', 'chandelure', 'blastoise',
+    'typhlosion', 'skeledirge', 'armarouge', 'raichu', 'duraludon', 'glaceon',
+    'reshiram', 'palkia',
+  ]);
+
+  const slug = toSlug(p.name);
+  // Objective Secure is strictly reserved for elite burst last-hitters
+  if (STRONG_SECURE_SLUGS.has(slug)) {
     traits.add('Objective Secure');
+    strongTraits.add('Objective Secure');
+    stats.objectives = Math.max(stats.objectives, 88);
+  } else {
+    traits.delete('Objective Secure');
+    strongTraits.delete('Objective Secure');
   }
   if (dashCount >= 1 || role === 'Speedster' || stats.mobility >= 70) {
     traits.add('Mobility');
   }
-  if (hasStun || hindranceCount >= 1 || role === 'Defender') {
+  if (hasStun || hindranceCount >= 1 || role === 'Defender' || EXTRA_CC_SLUGS.has(slug)) {
     traits.add('Hindrance');
     if (hindranceCount >= 2 || role === 'Defender') {
       strongTraits.add('Hindrance');
     }
   }
-  if (role === 'Defender' || (role === 'All-Rounder' && stats.durability >= 74)) {
+  const EXTRA_FRONTLINE_SLUGS = new Set(['mr-mime', 'wigglytuff', 'dragonite']);
+  if (
+    role === 'Defender' ||
+    (role === 'All-Rounder' && stats.durability >= 74) ||
+    EXTRA_FRONTLINE_SLUGS.has(slug)
+  ) {
     traits.add('Frontline durability');
   }
   if (hasHeal && (role === 'Supporter' || recoveryCount >= 1)) {
@@ -295,9 +333,11 @@ function deriveStatsAndTraits(p) {
   if (hasDisengage || role === 'Supporter') {
     traits.add('Disengage');
   }
-  // Late-game scaling: evolutions or high-scaling carries (base_move_levels >= 5/7/9 or Attacker/All-Rounder)
-  const moveLevels = Array.isArray(p.base_move_levels) ? p.base_move_levels : [];
-  if (moveLevels.some((lvl) => Number(lvl) >= 7) || (role === 'Attacker' && p.tags?.difficulty !== 'Novice') || p.name.includes('Mega') || p.name.includes('Mewtwo')) {
+  // Early-game pressure vs Late-game scaling (curated competitive power spikes)
+  if (EARLY_GAME_SLUGS.has(slug)) {
+    traits.add('Early-game pressure');
+    traits.delete('Late-game scaling');
+  } else if (LATE_GAME_SLUGS.has(slug)) {
     traits.add('Late-game scaling');
   }
 

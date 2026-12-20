@@ -200,6 +200,7 @@ export function applyRegielekiPush(state: ScoreMatchState, scoringTeam: 'left' |
     aeosEnergy: 20,
     source: 'regieleki',
     note: 'Regieleki masuk goal',
+    overrideDouble: false,
   });
 }
 
@@ -261,9 +262,10 @@ export function getLeftTeamAdvice(state: ScoreMatchState): LeftTeamAdvice {
   }
 
   const deficit = Math.abs(diff);
-  const full100Dunks = Math.floor(deficit / 100);
-  const remainderPts = deficit % 100;
-  const remainderAeos2x = Math.ceil((remainderPts + 1) / 2);
+  const pointsNeededToLead = deficit + 1;
+  const full100Dunks = Math.floor(pointsNeededToLead / 100);
+  const remainderPts = pointsNeededToLead % 100;
+  const remainderAeos2x = Math.ceil(remainderPts / 2);
 
   const parts: string[] = [];
   if (full100Dunks > 0) parts.push(`${full100Dunks} dunk @50 (2x)`);
