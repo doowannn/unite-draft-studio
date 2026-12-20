@@ -11,6 +11,7 @@ import {
 import {
   analyzeMatchupAgainst,
   analyzeTeam,
+  computeWinConditions,
   getBanHelperRecommendations,
   getBanStrategyGuidance,
   getDraftHelperRecommendations,
@@ -517,5 +518,59 @@ describe('analyzer & draft helper', () => {
     expect(evaluatePairSynergy(POKEMON_BY_SLUG.hoopa, POKEMON_BY_SLUG.zoroark)).not.toBeNull();
     expect(evaluatePairSynergy(POKEMON_BY_SLUG.clefable, POKEMON_BY_SLUG.blaziken)).not.toBeNull();
     expect(evaluatePairSynergy(POKEMON_BY_SLUG.snorlax, POKEMON_BY_SLUG.pikachu)).not.toBeNull();
+  });
+
+  it('pins eligible open S+ picks strictly at the top across Pick 1-5 and computes head-to-head Win Conditions + concise strengths', () => {
+    const tierList = {
+      'S+': ['zacian', 'zoroark', 'blissey'],
+      S: ['umbreon', 'ho-oh', 'slowbro', 'pikachu', 'blaziken', 'raichu'],
+      'A+': ['mew', 'leafeon', 'snorlax', 'mimikyu'],
+      A: ['clefable', 'tsareena'],
+      B: ['greedent'],
+      C: ['duraludon'],
+    };
+
+    // Even at Pick 5 (4 allies picked), open eligible S+ (zacian) is strictly #1
+    const pick5 = getDraftHelperRecommendations(
+      ['blissey', 'umbreon', 'mimikyu', 'pikachu'],
+      ['ho-oh', 'mew', 'snorlax', 'raichu'],
+      new Set(['blissey', 'umbreon', 'mimikyu', 'pikachu', 'ho-oh', 'mew', 'snorlax', 'raichu', 'zoroark']),
+      'All',
+      'All',
+      6,
+      { tierList }
+    );
+    expect(pick5[0].pokemon.slug).toBe('zacian');
+    expect(pick5[0].customTier).toBe('S+');
+
+    // S+ hero blocked by anti-synergy (zoroark vs clefable) or role cap (blissey when clefable picked) is still excluded
+    const blockedSPlus = getDraftHelperRecommendations(
+      ['clefable'],
+      ['clefable'],
+      new Set(['zacian']),
+      'All',
+      'All',
+      6,
+      { tierList }
+    );
+    expect(blockedSPlus.some((r) => r.pokemon.slug === 'zoroark')).toBe(false);
+    expect(blockedSPlus.some((r) => r.pokemon.slug === 'blissey')).toBe(false);
+
+    // Win Conditions: Kiting vs Melee enemy
+    const kitingTeam = analyzeTeam(['mew', 'inteleon', 'venusaur', 'slowbro', 'eldegoss']);
+    const meleeEnemy = analyzeTeam(['machamp', 'tsareena', 'buzzwole', 'snorlax', 'blastoise']);
+    const kitingWins = computeWinConditions(kitingTeam, meleeEnemy);
+    expect(kitingWins.some((w) => w.key === 'kiting' && w.isMatchupEdge)).toBe(true);
+    expect(kitingTeam.strengths.length).toBeLessThanOrEqual(4);
+
+    // Win Conditions: Hard Engage vs Ranged enemy
+    const engageWins = computeWinConditions(meleeEnemy, kitingTeam);
+    expect(engageWins.some((w) => w.key === 'hard-engage' && w.isMatchupEdge)).toBe(true);
+
+    // Win Conditions: RIP Objektif Cepat
+    const ripTeam = analyzeTeam(['cinderace', 'dragapult', 'blaziken', 'umbreon', 'blissey']);
+    const noSecureEnemy = analyzeTeam(['pikachu', 'charizard', 'umbreon', 'blissey', 'dodrio']);
+    const ripWins = computeWinConditions(ripTeam, noSecureEnemy);
+    expect(ripWins.some((w) => w.key === 'rip-objective' || w.key === 'flip-secure')).toBe(true);
   });
 });

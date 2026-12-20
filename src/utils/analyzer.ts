@@ -6,6 +6,10 @@ import {
   detectTeamSynergies,
   evaluateHeroMatchup,
   evaluatePairSynergy,
+  getEffectiveArchetypes,
+  HARD_DIVE_SLUGS,
+  OBJECTIVE_RIP_SLUGS,
+  PEEL_PROTECTOR_SLUGS,
   resolveEffectivePokemon,
   type SynergyMatch,
 } from '../data/synergies';
@@ -64,6 +68,21 @@ export interface MatchupInsight {
   detail: string;
   recommendedTraits: PokemonTrait[];
   severity: 'info' | 'warning';
+}
+
+export interface WinConditionItem {
+  key:
+    | 'kiting'
+    | 'hard-engage'
+    | 'brawl-sustain'
+    | 'dive-pickoff'
+    | 'rip-objective'
+    | 'flip-secure'
+    | 'protect-carry'
+    | 'early-snowball';
+  title: string;
+  plan: string;
+  isMatchupEdge: boolean;
 }
 
 export interface HelperRecommendation {
@@ -311,31 +330,31 @@ export function analyzeTeam(
     const lateCount = traitCounts['Late-game scaling'] || 0;
 
     if (frontline >= 1) {
-      strengths.push('Frontline solid untuk menahan garis depan dan membuka visi bush saat war Rayquaza.');
+      strengths.push('Frontline & cek bush aman');
     }
     if (initiation >= 2) {
-      strengths.push('Opsi teamfight initiation kuat untuk memaksa engage lebih dulu.');
+      strengths.push('Inisiasi engage war kuat');
     }
     if (peel >= 1 && recovery >= 1) {
-      strengths.push('Proteksi carry kuat (peel, heal, dan/atau shield tersedia).');
-    }
-    if (meleeCount >= 2 && rangedCount >= 1 && pokemon.length >= 4) {
-      strengths.push('Keseimbangan jarak serang Melee & Ranged terjaga.');
-    }
-    if (physicalCount >= 1 && specialCount >= 1 && pokemon.length >= 4) {
-      strengths.push('Campuran damage Physical & Special menyulitkan item defensif lawan.');
+      strengths.push('Peel & sustain carry terjaga');
     }
     if (secure >= 1) {
-      strengths.push('Objective Secure kuat untuk perebutan Regi & Rayquaza.');
-    }
-    if (roleCounts.Defender >= 1 && roleCounts.Supporter >= 1) {
-      strengths.push('Struktur role turnamen ideal (Defender + Supporter hadir).');
-    } else if (roleCounts.Defender === 2 && roleCounts.Supporter === 0) {
-      strengths.push('Struktur Double Defender solid (2 Exp. Share frontline kuat untuk kontrol area & objektif).');
+      strengths.push('Last-hit objektif kuat (Regi & Rayquaza)');
     }
     if (earlyCount >= 2 && lateCount >= 1 && pokemon.length >= 4) {
-      strengths.push('Tempo draft seimbang antara Early-game pressure & Late-game scaling.');
+      strengths.push('Tempo Early–Late seimbang');
     }
+    if (roleCounts.Defender === 2 && roleCounts.Supporter === 0) {
+      strengths.push('Double Defender kuat kontrol area');
+    }
+    if (physicalCount >= 1 && specialCount >= 1 && pokemon.length >= 4) {
+      strengths.push('Mix Physical & Special seimbang');
+    }
+    if (meleeCount >= 2 && rangedCount >= 1 && pokemon.length >= 4) {
+      strengths.push('Jarak Melee & Ranged proporsional');
+    }
+    // Keep strengths ultra-concise (max 4 short bullets)
+    strengths.splice(4);
 
     // Detailed Weaknesses with Explanation & Actionable Suggestion
     if (frontline === 0) {
@@ -685,6 +704,214 @@ export function analyzeMatchupAgainst(enemy: TeamAnalysis): MatchupInsight[] {
   }
 
   return insights;
+}
+
+/**
+ * Computes top 2 concrete Win Conditions for a drafted team (8 competitive UNITE win cons),
+ * automatically incorporating head-to-head matchup edges against the opponent comp.
+ */
+export function computeWinConditions(
+  team: TeamAnalysis,
+  enemy?: TeamAnalysis | null,
+  overrides?: PokemonOverridesMap | null
+): WinConditionItem[] {
+  if (team.pokemon.length === 0) return [];
+
+  const getCount = (analysis: TeamAnalysis, trait: PokemonTrait) =>
+    analysis.traits.find((t) => t.key === trait)?.count || 0;
+
+  const pokeCount = getCount(team, 'Ranged Poke');
+  const disengageCount = getCount(team, 'Disengage');
+  const initiationCount = getCount(team, 'Teamfight initiation');
+  const ccCount = getCount(team, 'Hindrance');
+  const recoveryShieldCount = getCount(team, 'Recovery') + getCount(team, 'Shield');
+  const secureCount = getCount(team, 'Objective Secure');
+  const earlyCount = getCount(team, 'Early-game pressure');
+
+  const archList = team.pokemon.map((p) => new Set(getEffectiveArchetypes(p, overrides)));
+  const bruiserCount = archList.filter((a) => a.has('bruiser')).length;
+  const diveCount = team.pokemon.filter(
+    (p, idx) => HARD_DIVE_SLUGS.has(p.slug) || archList[idx].has('dive')
+  ).length;
+  const hyperOrAutoCount = archList.filter(
+    (a) => a.has('hypercarry') || a.has('auto-attacker')
+  ).length;
+  const protectorCount = team.pokemon.filter((p) => PEEL_PROTECTOR_SLUGS.has(p.slug)).length;
+  const ripHeroes = team.pokemon.filter((p) => OBJECTIVE_RIP_SLUGS.has(p.slug));
+  const secureHeroes = team.pokemon.filter((p) => p.traits.includes('Objective Secure'));
+
+  const hasEnemy = Boolean(enemy && enemy.pokemon.length >= 2);
+  const enemyMelee = enemy?.meleeCount || 0;
+  const enemyRanged = enemy?.rangedCount || 0;
+  const enemySecure = enemy ? getCount(enemy, 'Objective Secure') : 0;
+  const enemyLate = enemy ? getCount(enemy, 'Late-game scaling') : 0;
+  const enemyCC = enemy ? getCount(enemy, 'Hindrance') : 0;
+
+  const candidates: Array<{ score: number; item: WinConditionItem }> = [];
+
+  // 1. Main Kiting & Poke
+  if (pokeCount >= 2 || (team.rangedCount >= 3 && disengageCount >= 2)) {
+    const edge = hasEnemy && enemyMelee >= 3;
+    const score =
+      pokeCount * 1.6 +
+      (team.rangedCount >= 3 ? 1.5 : 0) +
+      (disengageCount >= 2 ? 1.0 : 0) +
+      (edge ? 2.4 : 0);
+    candidates.push({
+      score,
+      item: {
+        key: 'kiting',
+        title: 'Main Kiting & Poke',
+        plan: edge
+          ? 'Lebih kuat main kiting lawan comp Melee musuh; cicil HP dari jauh sebelum war & jaga jarak.'
+          : 'Main jarak jauh, cicil HP lawan dulu di sekitar pit sebelum memaksa commit war.',
+        isMatchupEdge: edge,
+      },
+    });
+  }
+
+  // 2. Nabrak Langsung (Hard Engage)
+  if (initiationCount >= 2 && (ccCount >= 2 || team.meleeCount >= 3)) {
+    const edge = hasEnemy && enemyRanged >= 3;
+    const score =
+      initiationCount * 1.4 +
+      ccCount * 0.7 +
+      (team.meleeCount >= 3 ? 1.2 : 0) +
+      (edge ? 2.5 : 0);
+    candidates.push({
+      score,
+      item: {
+        key: 'hard-engage',
+        title: 'Nabrak Langsung (Hard Engage)',
+        plan: edge
+          ? 'Lebih kuat nabrak langsung backline Ranged lawan; paksa hard engage duluan jangan adu poke.'
+          : 'Ambil inisiatif buka war duluan lewat hard engage & CC area di bush Rayquaza.',
+        isMatchupEdge: edge,
+      },
+    });
+  }
+
+  // 3. Brawl Sustain (War Panjang)
+  if (bruiserCount >= 2 && (recoveryShieldCount >= 2 || team.roleCounts.Supporter >= 1)) {
+    const edge = hasEnemy && enemyCC <= 2;
+    const score = bruiserCount * 1.7 + recoveryShieldCount * 0.8 + (edge ? 1.8 : 0);
+    candidates.push({
+      score,
+      item: {
+        key: 'brawl-sustain',
+        title: 'Brawl Sustain (War Panjang)',
+        plan: edge
+          ? 'Unggul adu brawl panjang vs minimnya CC lawan; paksa skirmish terus-menerus di area objektif.'
+          : 'Menang war berkepanjangan — dorong frontline bruiser + heal/shield untuk menggerus HP lawan.',
+        isMatchupEdge: edge,
+      },
+    });
+  }
+
+  // 4. Dive Pick-off Backline
+  if (diveCount >= 1 && (team.roleCounts.Speedster >= 1 || diveCount >= 2)) {
+    const edge = hasEnemy && enemyRanged >= 3;
+    const score =
+      diveCount * 1.8 +
+      (team.pokemon.some((p) => p.slug === 'hoopa') ? 1.4 : 0) +
+      (initiationCount >= 2 ? 0.8 : 0) +
+      (edge ? 2.3 : 0);
+    candidates.push({
+      score,
+      item: {
+        key: 'dive-pickoff',
+        title: 'Dive Pick-off Backline',
+        plan: edge
+          ? 'Fokus dive & culik carry Ranged lawan sebelum 5v5 terbentuk, lalu konversi ke objektif.'
+          : 'Cari flank & pick-off carry belakang lawan duluan agar teamfight langsung pincang.',
+        isMatchupEdge: edge,
+      },
+    });
+  }
+
+  // 5. RIP / Burn Objektif Cepat
+  if (ripHeroes.length >= 2 || (ripHeroes.length >= 1 && team.stats.objectives >= 78 && team.stats.attack >= 74)) {
+    const edge = hasEnemy && enemySecure === 0;
+    const ripNames = ripHeroes
+      .slice(0, 2)
+      .map((p) => p.displayName)
+      .join('/');
+    const score =
+      ripHeroes.length * 1.7 +
+      (team.stats.objectives >= 80 ? 1.0 : 0) +
+      (edge ? 2.4 : 0);
+    candidates.push({
+      score,
+      item: {
+        key: 'rip-objective',
+        title: 'RIP / Burn Objektif Cepat',
+        plan: edge
+          ? `DPS shred tinggi (${ripNames}) + lawan minim secure — bisa langsung RIP Regi/Rayquaza saat lawan telat rotasi.`
+          : `DPS shred tinggi (${ripNames}) — paksa tempo cepat dengan RIP objektif begitu lawan kalah posisi 1 player.`,
+        isMatchupEdge: edge,
+      },
+    });
+  }
+
+  // 6. Flip / Last-Hit Secure
+  if (secureCount >= 1) {
+    const edge = hasEnemy && enemySecure === 0;
+    const secNames = secureHeroes
+      .slice(0, 2)
+      .map((p) => p.displayName)
+      .join('/');
+    const score = secureCount * 1.9 + (edge ? 2.6 : 0.4);
+    candidates.push({
+      score,
+      item: {
+        key: 'flip-secure',
+        title: 'Flip / Last-Hit Secure',
+        plan: edge
+          ? `Unggul last-hit mutlak (${secNames}) vs 0 finisher lawan — berani adu flip di HP objektif tipis.`
+          : `Punya burst last-hit besar (${secNames}) untuk mengamankan Regi & Rayquaza di momen krusial.`,
+        isMatchupEdge: edge,
+      },
+    });
+  }
+
+  // 7. Protect Hypercarry (Front-to-Back)
+  if (hyperOrAutoCount >= 1 && protectorCount >= 1 && (team.roleCounts.Supporter >= 1 || protectorCount >= 2)) {
+    const edge = hasEnemy && enemyMelee >= 3;
+    const score =
+      hyperOrAutoCount * 1.5 +
+      protectorCount * 1.3 +
+      (team.activeSynergies.length >= 1 ? 1.2 : 0) +
+      (edge ? 1.4 : 0);
+    candidates.push({
+      score,
+      item: {
+        key: 'protect-carry',
+        title: 'Protect Hypercarry (Front-to-Back)',
+        plan: 'Main front-to-back lindungi carry utama; fokus peel diver lawan agar hypercarry free-hit penuh.',
+        isMatchupEdge: edge,
+      },
+    });
+  }
+
+  // 8. Early Snowball & Tempo
+  if (earlyCount >= 2) {
+    const edge = hasEnemy && enemyLate >= 2;
+    const score = earlyCount * 1.45 + (edge ? 2.5 : 0);
+    candidates.push({
+      score,
+      item: {
+        key: 'early-snowball',
+        title: 'Early Snowball & Tempo',
+        plan: edge
+          ? 'Unggul power spike Lv 1–5 vs late carry lawan; tekan lane awal, invade farm & snowball Regi 7:00.'
+          : 'Kuat di fase awal Lv 1–5; paksa tekanan lane, hancurkan T1 cepat & kontrol tempo map.',
+        isMatchupEdge: edge,
+      },
+    });
+  }
+
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates.slice(0, 2).map((c) => c.item);
 }
 
 export interface DraftHelperContext {
@@ -1120,7 +1347,13 @@ export function getDraftHelperRecommendations(
     return true;
   });
 
-  primaryPool.sort((a, b) => b.rec.score - a.rec.score);
+  // Pin eligible open S+ heroes strictly at the top across Pick 1-5 (within role/slot caps & anti-synergy rules)
+  primaryPool.sort((a, b) => {
+    const aIsSPlus = a.customTier === 'S+' ? 1 : 0;
+    const bIsSPlus = b.customTier === 'S+' ? 1 : 0;
+    if (aIsSPlus !== bIsSPlus) return bIsSPlus - aIsSPlus;
+    return b.rec.score - a.rec.score;
+  });
 
   if (primaryPool.length >= limit) {
     return primaryPool.slice(0, limit).map((x) => x.rec);

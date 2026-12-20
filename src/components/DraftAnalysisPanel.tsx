@@ -3,10 +3,15 @@ import {
   BarChart3,
   CheckCircle2,
   Copy,
+  Crosshair,
   ShieldAlert,
 } from 'lucide-react';
 import type { PokemonRole, PokemonStats } from '../types/pokemon';
-import { analyzeMatchupAgainst, type TeamAnalysis } from '../utils/analyzer';
+import {
+  analyzeMatchupAgainst,
+  computeWinConditions,
+  type TeamAnalysis,
+} from '../utils/analyzer';
 import { RoleIcon } from './BrandAssets';
 import { PokemonAvatar } from './PokemonAvatar';
 
@@ -108,6 +113,7 @@ function TeamDetailColumn({
   enemyAnalysis: TeamAnalysis;
 }) {
   const matchupInsights = analyzeMatchupAgainst(enemyAnalysis);
+  const winConditions = computeWinConditions(analysis, enemyAnalysis);
   const headerColor = side === 'left' ? 'text-purple-400' : 'text-orange-400';
 
   if (analysis.pokemon.length === 0) {
@@ -198,21 +204,51 @@ function TeamDetailColumn({
         </div>
       </div>
 
-      {/* Strengths & Weaknesses */}
+      {/* Win Condition & Concise Strengths vs Weaknesses */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div className="p-3 rounded-lg bg-[#13161d] border border-[#232836]">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400 mb-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Kelebihan
+        <div className="p-3 rounded-lg bg-[#13161d] border border-[#232836] space-y-2.5">
+          <div>
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400 mb-1.5">
+              <Crosshair className="w-3.5 h-3.5" /> Win Condition
+            </div>
+            {winConditions.length > 0 ? (
+              <div className="space-y-1.5">
+                {winConditions.map((wc) => (
+                  <div
+                    key={wc.key}
+                    className="p-2 rounded-md bg-[#0c0e12] border border-emerald-500/25 space-y-0.5"
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-bold text-emerald-300">{wc.title}</span>
+                      {wc.isMatchupEdge && (
+                        <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-[9px] font-bold text-emerald-200">
+                          Unggul Matchup
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-300 leading-snug">{wc.plan}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">Tambahkan pick untuk melihat Win Condition.</p>
+            )}
           </div>
-          {analysis.strengths.length > 0 ? (
-            <ul className="space-y-1 text-xs text-slate-300">
-              {analysis.strengths.map((s, idx) => (
-                <li key={idx}>• {s}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-xs text-slate-500">Tambahkan pick untuk melihat kelebihan.</p>
-          )}
+
+          <div className="pt-2 border-t border-[#232836]">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-300 mb-1">
+              <CheckCircle2 className="w-3 h-3 text-emerald-400" /> Kelebihan Ringkas
+            </div>
+            {analysis.strengths.length > 0 ? (
+              <ul className="space-y-0.5 text-[11px] text-slate-300">
+                {analysis.strengths.map((s, idx) => (
+                  <li key={idx}>• {s}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[11px] text-slate-500">-</p>
+            )}
+          </div>
         </div>
 
         <div className="p-3 rounded-lg bg-[#13161d] border border-[#232836]">
@@ -243,10 +279,10 @@ function TeamDetailColumn({
         </div>
       </div>
 
-      {/* 13 Traits */}
+      {/* Traits */}
       <div>
         <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-          13 Trait Tim
+          {analysis.traits.length} Trait Tim
         </div>
         <div className="flex flex-wrap gap-1.5">
           {analysis.traits.map((t) => (

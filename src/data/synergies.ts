@@ -489,6 +489,14 @@ export const HEAVY_CC_SLUGS = new Set([
   'suicune', 'psyduck', 'blastoise', 'snorlax', 'mr-mime', 'delphox', 'articuno',
 ]);
 
+export const OBJECTIVE_RIP_SLUGS = new Set([
+  'cinderace', 'decidueye', 'dragapult', 'garchomp', 'duraludon', 'raichu',
+  'urshifu', 'greninja', 'glaceon', 'mewtwoy', 'tyranitar', 'blaziken',
+  'dragonite', 'gyarados', 'mega-gyarados', 'zacian', 'ceruledge', 'venusaur',
+  'miraidon', 'charizard', 'mega-charizard-x', 'mega-charizard-y', 'scizor',
+  'absol', 'mewtwox',
+]);
+
 export interface HeroMatchupEvaluation {
   hardCounterBonus: number;
   antiSynergyPenalty: number;
