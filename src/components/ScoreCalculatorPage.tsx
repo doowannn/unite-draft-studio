@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Copy, Lock, RotateCcw, ShieldCheck, Undo2, Zap } from 'lucide-react';
+import { Copy, Lock, RotateCcw, ShieldCheck, Swords, Undo2, Zap } from 'lucide-react';
 import type { GoalZoneId, ScoreMatchState } from '../types/score';
 import {
   applyRegielekiPush,
@@ -17,6 +17,10 @@ interface ScoreCalculatorPageProps {
   match: ScoreMatchState;
   onChangeMatch: (next: ScoreMatchState) => void;
   onNotify: (msg: string) => void;
+  activeDraftTeams?: {
+    leftName: string;
+    rightName: string;
+  } | null;
 }
 
 const QUICK_AEOS = [2, 4, 6, 16, 20];
@@ -25,6 +29,7 @@ export function ScoreCalculatorPage({
   match,
   onChangeMatch,
   onNotify,
+  activeDraftTeams,
 }: ScoreCalculatorPageProps) {
   // Active target goal for each scoring team (optional override by clicking on the map)
   const [leftTargetGoal, setLeftTargetGoal] = useState<GoalZoneId>('top-t1');
@@ -104,6 +109,18 @@ export function ScoreCalculatorPage({
     onNotify(ok ? 'Ringkasan skor disalin ke clipboard.' : 'Gagal menyalin ke clipboard.');
   };
 
+  const handleSyncTeamsFromDraft = () => {
+    if (!activeDraftTeams) return;
+    onChangeMatch({
+      ...match,
+      left: { ...match.left, name: activeDraftTeams.leftName },
+      right: { ...match.right, name: activeDraftTeams.rightName },
+    });
+    onNotify(
+      `Nama tim disinkronkan dari Draft: ${activeDraftTeams.leftName} vs ${activeDraftTeams.rightName}.`
+    );
+  };
+
   const renderGoalButton = (defendingSide: 'left' | 'right', goalId: GoalZoneId) => {
     const defendingTeam = match[defendingSide];
     const goal = defendingTeam.goals[goalId];
@@ -114,6 +131,8 @@ export function ScoreCalculatorPage({
       !disabled &&
       ((defendingSide === 'right' && effectiveLeftTarget === goalId) ||
         (defendingSide === 'left' && effectiveRightTarget === goalId));
+    const isPrimeOvercap =
+      !disabled && goal.remainingHp !== null && goal.remainingHp > 0 && goal.remainingHp <= 20;
     const isLeftDef = defendingSide === 'left';
     const ringColor = isLeftDef ? '#a855f7' : '#f97316';
 
@@ -132,6 +151,8 @@ export function ScoreCalculatorPage({
             ? goalId === 'base'
               ? 'Terkunci: Hancurkan salah satu T2 terlebih dahulu'
               : 'Terkunci: Hancurkan T1 di lane ini terlebih dahulu'
+            : isPrimeOvercap
+            ? `Overcap Ideal: Sisa ${goal.remainingHp} HP — Dunk bola besar (40-50 Aeos) untuk overcap maksimal!`
             : undefined
         }
         className={`flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3.5 rounded-xl border text-left transition w-full ${
@@ -143,6 +164,8 @@ export function ScoreCalculatorPage({
             ? isLeftDef
               ? 'bg-orange-500/12 border-orange-400 cursor-pointer'
               : 'bg-purple-500/12 border-purple-400 cursor-pointer'
+            : isPrimeOvercap
+            ? 'bg-amber-950/20 border-amber-500/50 hover:border-amber-400 cursor-pointer'
             : 'bg-[#0c0e12] border-[#232836] hover:border-slate-500 cursor-pointer'
         }`}
       >
@@ -153,7 +176,14 @@ export function ScoreCalculatorPage({
             <GoalRingIcon color={ringColor} broken={goal.broken} className="w-5 h-5 shrink-0" />
           )}
           <div className="min-w-0">
-            <div className="text-sm font-bold text-white truncate">{goal.label}</div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-sm font-bold text-white truncate">{goal.label}</span>
+              {isPrimeOvercap && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-[9px] font-bold text-amber-300">
+                  Overcap Ideal (Sisa {goal.remainingHp} HP)
+                </span>
+              )}
+            </div>
             {goal.overcapTotal > 0 && (
               <div className="text-[11px] text-amber-400 font-medium">+{goal.overcapTotal} OC</div>
             )}
@@ -331,6 +361,16 @@ export function ScoreCalculatorPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {activeDraftTeams && (
+            <button
+              type="button"
+              onClick={handleSyncTeamsFromDraft}
+              title={`Sinkronkan nama tim dari Draft Aktif (${activeDraftTeams.leftName} vs ${activeDraftTeams.rightName})`}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-purple-600/20 hover:bg-purple-600/35 text-xs font-medium text-purple-200 border border-purple-500/40 cursor-pointer transition"
+            >
+              <Swords className="w-3.5 h-3.5" /> Ambil Tim dari Draft
+            </button>
+          )}
           <button
             type="button"
             onClick={handleToggleFinalStretch}
@@ -375,13 +415,31 @@ export function ScoreCalculatorPage({
       </div>
 
       {/* Single Focused Tactical Advice Strip — ONLY for Left Team (Tim Ungu) */}
-      <div className="rounded-xl border border-purple-500/35 bg-[#13161d] px-4 py-3 flex items-start gap-2.5">
-        <ShieldCheck className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
-        <div className="text-xs leading-relaxed">
-          <span className="font-semibold text-purple-300">Saran {match.left.name}: </span>
-          <span className="font-semibold text-white">{leftAdvice.headline}</span>{' '}
-          <span className="text-slate-300">{leftAdvice.detail}</span>
+      <div className="rounded-xl border border-purple-500/35 bg-[#13161d] px-4 py-3 flex flex-wrap items-start justify-between gap-2.5">
+        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+          <ShieldCheck className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+          <div className="text-xs leading-relaxed">
+            <span className="font-semibold text-purple-300">Saran {match.left.name}: </span>
+            <span className="font-semibold text-white">{leftAdvice.headline}</span>{' '}
+            <span className="text-slate-300">{leftAdvice.detail}</span>
+          </div>
         </div>
+        {leftAdvice.diff !== 0 && (
+          <div className="flex items-center gap-1.5 shrink-0 text-[11px]">
+            {leftAdvice.diff < 0 ? (
+              <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-amber-200 font-semibold">
+                Breakpoint 2x: {Math.ceil(Math.abs(leftAdvice.diff) / 2)} Aeos ({Math.ceil(Math.abs(leftAdvice.diff) / 2) * 2} pts)
+                {Math.abs(leftAdvice.diff) > 100
+                  ? ` · Minimal ${Math.ceil(Math.abs(leftAdvice.diff) / 100)} Dunk x50`
+                  : ''}
+              </span>
+            ) : (
+              <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 font-semibold">
+                Buffer 2x Lawan: {Math.ceil(leftAdvice.diff / 2)} Aeos ({Math.ceil(leftAdvice.diff / 100)}x Dunk 50 untuk terkejar)
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Bigger Theia Sky Ruins (Map Rayquaza) Goal Tracker */}

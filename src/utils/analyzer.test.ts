@@ -6,7 +6,11 @@ import {
   evaluateHeroMatchup,
   evaluatePairSynergy,
   getConflictingSpeciesSlugs,
+  getEffectiveMoves,
+  getGlobalCharacterConflictSlugs,
+  getTeamPickConflicts,
   isTeamHealer,
+  resolveEffectivePokemon,
 } from '../data/synergies';
 import {
   buildDraftOrder,
@@ -16,6 +20,7 @@ import {
   getNextDraftTurn,
 } from './draftOrder';
 import {
+  analyzeLaneMatchups,
   analyzeMatchupAgainst,
   analyzeTeam,
   computeWinConditions,
@@ -23,6 +28,8 @@ import {
   getBanStrategyGuidance,
   getDraftHelperRecommendations,
   getDraftPickPhaseInfo,
+  getMatchupItemAudit,
+  predictEnemyRemainingPicks,
 } from './analyzer';
 import type { RivalTeam } from '../types/rival';
 
@@ -1153,5 +1160,250 @@ describe('analyzer & draft helper', () => {
       const leftWins = computeWinConditions(leftTeam, rightTeam, ov as never);
       expect(leftWins.some((w) => w.key === 'big-unite' && w.isMatchupEdge)).toBe(true);
     }
+  });
+
+  it('passes Engine v3 P0/P1/P2 audit checks: partial assignRoutes, routeOverride, 3-slot bipartite solver, species scoping, move-awareness, Ban A3/leave-two-open guards, reconciled scoreBreakdown, BIG_UNITE 34, lane matchups, and enemy predictor', () => {
+    // 1. Partial-draft assignRoutes never dumps Supports or Bot-only carries into Jungle; routeOverride pins cleanly
+    const singleSupp = analyzeTeam(['blissey']);
+    expect(singleSupp.routes.Jungle).toHaveLength(0);
+    expect(singleSupp.routes['Upper Route'].map((p) => p.slug)).toEqual(['blissey']);
+
+    const noJunglePair = analyzeTeam(['eldegoss', 'pikachu']);
+    expect(noJunglePair.routes.Jungle).toHaveLength(0);
+    expect(noJunglePair.routes['Upper Route'].map((p) => p.slug)).toEqual(['eldegoss']);
+    expect(noJunglePair.routes['Lower Route'].map((p) => p.slug)).toEqual(['pikachu']);
+
+    const pinnedRoute = analyzeTeam(['eldegoss', 'umbreon', 'zacian', 'mimikyu', 'espeon'], {
+      setupsBySlug: {
+        zacian: { move1: 'Sacred Sword', move2: 'Agility', heldItems: ['', '', ''], routeOverride: 'Jungle' },
+        mimikyu: { move1: 'Play Rough', move2: 'Shadow Sneak', heldItems: ['', '', ''], routeOverride: 'Upper Route' },
+      },
+    });
+    expect(pinnedRoute.routes.Jungle.map((p) => p.slug)).toEqual(['zacian']);
+    expect(pinnedRoute.routes['Upper Route'].map((p) => p.slug)).toContain('mimikyu');
+
+    // 2. Exact 3-slot bipartite solver: 3 pure-Jungle heroes do NOT fill Top/Bot; lane-only Speedster does NOT fill Jungle
+    const threePureJungle = getDraftPickPhaseInfo(analyzeTeam(['gengar', 'cinderace', 'greninja']));
+    expect(threePureJungle.jungleFilled).toBe(true);
+    expect(threePureJungle.topCarryFilled).toBe(false);
+    expect(threePureJungle.botCarryFilled).toBe(false);
+
+    const laneDodrio = getDraftPickPhaseInfo(
+      analyzeTeam(['dodrio'], { overrides: { dodrio: { routes: ['Upper Route'] } } })
+    );
+    expect(laneDodrio.jungleFilled).toBe(false);
+    expect(laneDodrio.topCarryFilled).toBe(true);
+
+    const mewEspeon = getDraftPickPhaseInfo(analyzeTeam(['mew', 'espeon']));
+    expect(mewEspeon.jungleFilled).toBe(false);
+    expect(mewEspeon.topCarryFilled).toBe(true);
+    expect(mewEspeon.botCarryFilled).toBe(true);
+
+    // 3. Species / Mega exclusion ruling:
+    // ONLY Scyther/Scizor conflict globally across both teams; Mega/X/Y only conflict on the SAME team!
+    expect(getGlobalCharacterConflictSlugs('scyther')).toEqual(['scizor']);
+    expect(getGlobalCharacterConflictSlugs('mewtwox')).toEqual([]);
+    expect(getTeamPickConflicts('mewtwox', ['pikachu'], ['mewtwoy'])).toEqual([]);
+    expect(getTeamPickConflicts('mewtwox', ['mewtwoy'], [])).toEqual(['mewtwoy']);
+    expect(getTeamPickConflicts('scizor', [], ['scyther'])).toEqual(['scyther']);
+    const helperBlocksSameTeamMewtwo = getDraftHelperRecommendations(
+      ['mewtwoy'],
+      [],
+      new Set(['mewtwoy']),
+      'All',
+      'All',
+      30
+    );
+    expect(helperBlocksSameTeamMewtwo.some((r) => r.pokemon.slug === 'mewtwox')).toBe(false);
+    const helperAllowsCrossTeamMewtwo = getDraftHelperRecommendations(
+      [],
+      ['mewtwoy'],
+      new Set(['mewtwoy']),
+      'All',
+      'All',
+      30
+    );
+    expect(helperAllowsCrossTeamMewtwo.some((r) => r.pokemon.slug === 'mewtwox')).toBe(true);
+    const helperBlocksGlobalScizor = getDraftHelperRecommendations(
+      [],
+      ['scyther'],
+      new Set(['scyther']),
+      'All',
+      'All',
+      30
+    );
+    expect(helperBlocksGlobalScizor.some((r) => r.pokemon.slug === 'scizor')).toBe(false);
+
+    // 4. Move-aware overrides: Clefable Follow Me default override prevents Gravity block & bonus; live setup overrides ov.traits
+    const clefFollowMeOv = { clefable: { defaultMove1: 'Moonlight', defaultMove2: 'Follow Me' } };
+    expect(getEffectiveMoves(POKEMON_BY_SLUG.clefable, undefined, clefFollowMeOv).combined).toContain('follow me');
+    expect(
+      evaluateHeroMatchup(POKEMON_BY_SLUG.zoroark, [POKEMON_BY_SLUG.clefable], [], clefFollowMeOv).blocked
+    ).toBe(false);
+    expect(
+      evaluateHeroMatchup(POKEMON_BY_SLUG.clefable, [POKEMON_BY_SLUG.zoroark], [], clefFollowMeOv).hardCounterBonus
+    ).toBe(0);
+
+    const blisseyNoSafeguard = evaluateHeroMatchup(
+      POKEMON_BY_SLUG.blissey,
+      [POKEMON_BY_SLUG.mamoswine, POKEMON_BY_SLUG.darkrai],
+      [],
+      { blissey: { defaultMove1: 'Helping Hand', defaultMove2: 'Soft-Boiled' } }
+    );
+    expect(blisseyNoSafeguard.hardCounterReasons.some((r) => r.includes('Safeguard'))).toBe(false);
+
+    // Live setup swap updates traits even when Setting Hero customized base traits
+    const dragoniteOutrage = resolveEffectivePokemon(
+      POKEMON_BY_SLUG.dragonite,
+      { move1: 'Dragon Dance', move2: 'Outrage', heldItems: ['', '', ''] },
+      { dragonite: { traits: ['Objective Secure', 'Frontline durability'] } }
+    );
+    expect(dragoniteOutrage.traits).not.toContain('Objective Secure');
+
+    // Umbreon Snarl strips Recovery; Vaporeon Flip Turn strips Recovery; Blastoise 3rd late scaler not blocked
+    const umbreSnarl = resolveEffectivePokemon(POKEMON_BY_SLUG.umbreon, {
+      move1: 'Foul Play',
+      move2: 'Snarl',
+      heldItems: ['', '', ''],
+    });
+    expect(umbreSnarl.traits).not.toContain('Recovery');
+    const vapFlip = resolveEffectivePokemon(POKEMON_BY_SLUG.vaporeon, {
+      move1: 'Hydro Pump',
+      move2: 'Flip Turn',
+      heldItems: ['', '', ''],
+    });
+    expect(vapFlip.traits).not.toContain('Recovery');
+    const blastoiseLate = evaluateHeroMatchup(
+      POKEMON_BY_SLUG.blastoise,
+      [],
+      [POKEMON_BY_SLUG.tyranitar, POKEMON_BY_SLUG.dragapult]
+    );
+    expect(blastoiseLate.blocked).toBe(false);
+
+    // 5. Ban Helper guards: leave-two-open blocks rival note S+, includes targetBans, First Pick A3 protects S+, myTeam protects own S+
+    const tl2 = { 'S+': ['zacian', 'miraidon'], S: ['umbreon'], 'A+': [], A: [], B: [], C: [] };
+    const rivalWithSPlus: RivalTeam = {
+      id: 'rv-1',
+      name: 'Bocchi',
+      tag: 'BOC',
+      stage: 'LCQ',
+      threatLevel: 'High',
+      targetBans: ['ho-oh'],
+      firstPickBans: [],
+      secondPickBans: ['zacian'],
+      draftHabits: '',
+      inGameHabits: '',
+      firstPickPlan: '',
+      secondPickPlan: '',
+      counterPlan: '',
+      updatedAt: '',
+      players: [
+        {
+          id: 'rp1',
+          slotNumber: 1,
+          ign: 'R1',
+          role: 'Top Lane',
+          priorityPicks: { mustBan: ['miraidon'], primary: [], comfort: [] },
+          playerNotes: '',
+        },
+      ],
+    };
+    const spLeaveTwo = getBanHelperRecommendations(rivalWithSPlus, 'right', new Set(), 5, tl2, 1);
+    expect(spLeaveTwo.some((b) => b.pokemon.slug === 'zacian' || b.pokemon.slug === 'miraidon')).toBe(false);
+    expect(spLeaveTwo.some((b) => b.pokemon.slug === 'ho-oh')).toBe(true);
+
+    const fpA3Strat = getBanStrategyGuidance('left', tl2, new Set(), 1, 'Singkong Keju');
+    expect(fpA3Strat.headline).toContain('Biarkan 2 S+ Terbuka');
+    const fpA3Recs = getBanHelperRecommendations(null, 'left', new Set(), 5, tl2, 1);
+    expect(fpA3Recs[0]?.pokemon.slug).toBe('umbreon');
+
+    const myTeamSig: RivalTeam = {
+      ...rivalWithSPlus,
+      id: 'my-skj',
+      isMyTeam: true,
+      name: 'Singkong Keju',
+      players: [
+        {
+          id: 'mp1',
+          slotNumber: 1,
+          ign: 'Ace',
+          role: 'Top Lane',
+          priorityPicks: { mustBan: ['zacian'], primary: [], comfort: [] },
+          playerNotes: '',
+        },
+      ],
+    };
+    const fpProtectOwn = getBanHelperRecommendations(null, 'left', new Set(), 5, tl2, 3, 'All', null, 'Singkong Keju', myTeamSig);
+    const zacianBan = fpProtectOwn.find((b) => b.pokemon.slug === 'zacian');
+    expect(zacianBan?.reasons[0]).toContain('Simpan untuk Singkong Keju');
+
+    // 6. ScoreBreakdown exact reconciliation (unclamped) & single-penalty model + 1 Supp + 2 Def warning
+    const balanced = analyzeTeam(['blissey', 'umbreon', 'zacian', 'mimikyu', 'espeon']);
+    const bd = balanced.scoreBreakdown;
+    expect(balanced.overallScore).toBe(bd.meta + bd.comp + bd.stats + bd.synergy - bd.penalty);
+
+    const oneSuppTwoDef = analyzeTeam(['blissey', 'umbreon', 'slowbro', 'zacian', 'espeon']);
+    expect(oneSuppTwoDef.weaknesses.some((w) => w.title.includes('3 Slot Tank/Support'))).toBe(true);
+
+    // 7. False Frontline cleanup + BIG_UNITE_SLUGS expanded to 34 (keeping eldegoss/mamoswine/tsareena/pikachu/leafeon excluded)
+    for (const s of ['mega-charizard-y', 'scyther', 'mimikyu', 'ceruledge']) {
+      expect(POKEMON_BY_SLUG[s].traits, `${s} should not have Frontline durability`).not.toContain(
+        'Frontline durability'
+      );
+    }
+    expect(BIG_UNITE_SLUGS.size).toBe(34);
+    for (const added of ['gardevoir', 'delphox', 'wigglytuff', 'clefable', 'duraludon']) {
+      expect(BIG_UNITE_SLUGS.has(added)).toBe(true);
+      expect(POKEMON_BY_SLUG[added].stats.teamfight).toBeGreaterThanOrEqual(86);
+    }
+    for (const excluded of ['eldegoss', 'mamoswine', 'tsareena', 'pikachu', 'leafeon']) {
+      expect(BIG_UNITE_SLUGS.has(excluded)).toBe(false);
+    }
+
+    // 8. analyzeMatchupAgainst no longer falsely flags tank comps as Dive or support comps as Poke
+    const tankComp = analyzeTeam(['umbreon', 'snorlax', 'blastoise', 'hoopa', 'blaziken']);
+    const tankInsights = analyzeMatchupAgainst(tankComp);
+    expect(tankInsights.some((i) => i.title.includes('Diver / Assassin'))).toBe(false);
+    const brawlWithElde = analyzeTeam(['eldegoss', 'blastoise', 'snorlax', 'machamp', 'blaziken']);
+    expect(analyzeMatchupAgainst(brawlWithElde).some((i) => i.title.includes('Poke & Kiting'))).toBe(false);
+
+    // 9. Setup-aware getMatchupItemAudit detects Exp. Share conflict in same lane & equipped Curse item
+    const expConflictTeam = analyzeTeam(['blissey', 'suicune', 'zacian', 'mimikyu', 'espeon'], {
+      setupsBySlug: {
+        blissey: { move1: 'Helping Hand', move2: 'Soft-Boiled', heldItems: ['Exp. Share', 'Buddy Barrier', 'Resonant Guard'], routeOverride: 'Upper Route' },
+        suicune: { move1: 'Surf', move2: 'Ice Beam', heldItems: ['Exp. Share', 'Resonant Guard', 'Slick Spoon'], routeOverride: 'Upper Route' },
+        espeon: { move1: 'Psyshock', move2: 'Psybeam', heldItems: ['Curse Incense', 'Slick Spoon', 'Choice Specs'] },
+      },
+    });
+    const enemyHealTeam = analyzeTeam(['clefable', 'goodra', 'zacian', 'mimikyu', 'raichu']);
+    const itemAudit = getMatchupItemAudit(expConflictTeam, enemyHealTeam, {
+      allySetupsBySlug: {
+        blissey: { move1: 'Helping Hand', move2: 'Soft-Boiled', heldItems: ['Exp. Share', 'Buddy Barrier', 'Resonant Guard'], routeOverride: 'Upper Route' },
+        suicune: { move1: 'Surf', move2: 'Ice Beam', heldItems: ['Exp. Share', 'Resonant Guard', 'Slick Spoon'], routeOverride: 'Upper Route' },
+        espeon: { move1: 'Psyshock', move2: 'Psybeam', heldItems: ['Curse Incense', 'Slick Spoon', 'Choice Specs'] },
+      },
+    });
+    expect(itemAudit.some((it) => it.item === 'Exp. Share' && it.status === 'conflict')).toBe(true);
+    expect(itemAudit.some((it) => it.item.includes('Curse') && it.status === 'equipped')).toBe(true);
+
+    // 10. analyzeLaneMatchups & predictEnemyRemainingPicks
+    const laneSummaries = analyzeLaneMatchups(expConflictTeam, enemyHealTeam);
+    expect(laneSummaries).toHaveLength(3);
+    expect(laneSummaries.map((l) => l.route)).toEqual(['Upper Route', 'Jungle', 'Lower Route']);
+
+    const preds = predictEnemyRemainingPicks(
+      rivalWithSPlus,
+      analyzeTeam(['umbreon']),
+      new Set(['umbreon'])
+    );
+    expect(preds.some((p) => p.candidates.some((c) => c.slug === 'miraidon' && c.tier === 'mustBan'))).toBe(true);
+
+    // Full 5/5 enemy draft returns zero remaining role predictions
+    const fullEnemyPreds = predictEnemyRemainingPicks(
+      rivalWithSPlus,
+      analyzeTeam(['umbreon', 'blissey', 'zacian', 'mimikyu', 'espeon']),
+      new Set(['umbreon', 'blissey', 'zacian', 'mimikyu', 'espeon'])
+    );
+    expect(fullEnemyPreds).toEqual([]);
   });
 });

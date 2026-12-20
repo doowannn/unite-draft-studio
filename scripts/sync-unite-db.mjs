@@ -303,11 +303,19 @@ function deriveStatsAndTraits(p) {
     'blaziken', 'dragonite', 'zacian', 'inteleon', 'venusaur', 'decidueye',
     'urshifu', 'leafeon', 'talonflame', 'lucario', 'mega-lucario', 'mew',
     'gardevoir', 'miraidon', 'duraludon', 'cinderace', 'chandelure',
+    'espeon', 'zapdos', 'greninja', 'delphox', 'ceruledge', 'armarouge', 'dhelmise', 'meowscarada',
   ]);
   const EXTRA_CC_SLUGS = new Set([
     'darkrai', 'delphox', 'espeon', 'eldegoss', 'latias', 'gyarados',
     'dhelmise', 'tinkaton', 'charizard', 'mega-charizard-x', 'mewtwox',
+    'zapdos', 'morpeko', 'skeledirge',
   ]);
+  const NON_FRONTLINE_ALLROUNDER_SLUGS = new Set([
+    'mega-charizard-y', 'scyther', 'mimikyu', 'ceruledge', 'suicune',
+  ]);
+  const NON_INITIATOR_SUPPORTER_SLUGS = new Set(['sableye', 'comfey']);
+  const EXTRA_SHIELD_SLUGS = new Set(['eldegoss', 'alcremie']);
+  const EXTRA_RECOVERY_SLUGS = new Set(['hoopa', 'goodra', 'trevenant', 'lapras', 'greedent', 'ho-oh']);
   const UTILITY_STUN_SLUGS = new Set(['suicune']);
   const ELITE_RIP_STAT_SLUGS = new Set(['zacian', 'blaziken', 'dragonite', 'ceruledge']);
   const BIG_UNITE_STAT_SLUGS = new Set([
@@ -316,6 +324,7 @@ function deriveStatsAndTraits(p) {
     'miraidon', 'garchomp', 'charizard', 'mega-charizard-x', 'mega-charizard-y',
     'crustle', 'snorlax', 'blissey', 'mega-lucario', 'mewtwox', 'mewtwoy',
     'skeledirge', 'alcremie', 'ho-oh', 'solgaleo',
+    'gardevoir', 'delphox', 'wigglytuff', 'clefable', 'duraludon',
   ]);
   const EARLY_GAME_SLUGS = new Set([
     'mew', 'mewtwoy', 'mewtwox', 'zacian', 'miraidon', 'suicune', 'pikachu',
@@ -353,16 +362,43 @@ function deriveStatsAndTraits(p) {
   const EXTRA_FRONTLINE_SLUGS = new Set(['mr-mime', 'wigglytuff', 'dragonite']);
   if (
     role === 'Defender' ||
-    (role === 'All-Rounder' && stats.durability >= 74) ||
+    (role === 'All-Rounder' && stats.durability >= 74 && !NON_FRONTLINE_ALLROUNDER_SLUGS.has(slug)) ||
     EXTRA_FRONTLINE_SLUGS.has(slug)
   ) {
     traits.add('Frontline durability');
   }
-  if (hasHeal && (role === 'Supporter' || recoveryCount >= 1)) {
+  if ((hasHeal && (role === 'Supporter' || recoveryCount >= 1)) || EXTRA_RECOVERY_SLUGS.has(slug)) {
     traits.add('Recovery');
   }
-  if (hasShield && (role === 'Supporter' || role === 'Defender' || buffCount >= 1)) {
+  if ((hasShield && (role === 'Supporter' || role === 'Defender' || buffCount >= 1)) || EXTRA_SHIELD_SLUGS.has(slug)) {
     traits.add('Shield');
+  }
+  if (slug === 'goodra') traits.add('Sustained fighting');
+  if (slug === 'alcremie') strongTraits.add('Hindrance');
+  if (NON_INITIATOR_SUPPORTER_SLUGS.has(slug)) {
+    traits.delete('Teamfight initiation');
+    strongTraits.delete('Teamfight initiation');
+  }
+  if (slug === 'yveltal') {
+    for (const t of ['Recovery', 'Mobility', 'Teamfight initiation']) traits.add(t);
+  }
+  if (slug === 'toxtricity') {
+    for (const t of ['Mobility', 'Late-game scaling']) traits.add(t);
+  }
+  if (slug === 'morpeko') {
+    for (const t of ['Hindrance', 'Early-game pressure']) traits.add(t);
+  }
+  if (slug === 'darkrai') {
+    for (const t of ['Disengage', 'Teamfight initiation']) traits.add(t);
+  }
+  if (slug === 'rapidash') {
+    for (const t of ['Disengage', 'Early-game pressure']) traits.add(t);
+  }
+  if (slug === 'jolteon' || slug === 'meowth') {
+    traits.add('Early-game pressure');
+  }
+  if (slug === 'skeledirge') {
+    for (const t of ['Sustained fighting', 'Hindrance']) traits.add(t);
   }
   if (hasDisengage || role === 'Supporter') {
     traits.add('Disengage');

@@ -4,11 +4,15 @@ import {
   CheckCircle2,
   Copy,
   Crosshair,
+  Pin,
   ShieldAlert,
+  Swords,
 } from 'lucide-react';
 import { BIG_UNITE_SLUGS, UTILITY_SUPPORT_FLEX_SLUGS } from '../data/synergies';
+import type { PickSetup, TeamSide } from '../types/draft';
 import type { PokemonOverridesMap, PokemonRole, PokemonStats } from '../types/pokemon';
 import {
+  analyzeLaneMatchups,
   analyzeMatchupAgainst,
   computeWinConditions,
   getMatchupItemAudit,
@@ -23,9 +27,12 @@ interface DraftAnalysisPanelProps {
   rightTeamName: string;
   leftAnalysis: TeamAnalysis;
   rightAnalysis: TeamAnalysis;
+  leftSetupsBySlug?: Record<string, PickSetup | undefined>;
+  rightSetupsBySlug?: Record<string, PickSetup | undefined>;
   pokemonOverrides?: PokemonOverridesMap | null;
   isComplete: boolean;
   onCopySummary: () => void;
+  onCycleHeroRoute?: (side: TeamSide, slug: string) => void;
 }
 
 const STAT_META: { key: keyof PokemonStats; label: string }[] = [
@@ -116,6 +123,14 @@ function ScoreGauge({
             <span className="px-1.5 py-0.5 rounded bg-[#13161d] border border-[#232836] text-slate-300">
               Sinergi <strong className="text-white">{breakdown.synergy}</strong>/10
             </span>
+            {breakdown.penalty > 0 && (
+              <span
+                title="Penalti komposisi (over-stacking role atau ketimpangan lane)"
+                className="px-1.5 py-0.5 rounded bg-rose-950/35 border border-rose-500/40 text-rose-300 font-semibold"
+              >
+                Penalti <strong className="text-rose-200">-{breakdown.penalty}</strong>
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -128,17 +143,30 @@ function TeamDetailColumn({
   side,
   analysis,
   enemyAnalysis,
+  allySetupsBySlug,
+  enemySetupsBySlug,
   pokemonOverrides,
+  onCycleHeroRoute,
 }: {
   teamName: string;
   side: 'left' | 'right';
   analysis: TeamAnalysis;
   enemyAnalysis: TeamAnalysis;
+  allySetupsBySlug?: Record<string, PickSetup | undefined>;
+  enemySetupsBySlug?: Record<string, PickSetup | undefined>;
   pokemonOverrides?: PokemonOverridesMap | null;
+  onCycleHeroRoute?: (side: TeamSide, slug: string) => void;
 }) {
-  const matchupInsights = analyzeMatchupAgainst(enemyAnalysis);
+  const matchupInsights = analyzeMatchupAgainst(enemyAnalysis, {
+    setupsBySlug: enemySetupsBySlug,
+    overrides: pokemonOverrides,
+  });
   const winConditions = computeWinConditions(analysis, enemyAnalysis, pokemonOverrides);
-  const itemAudit = getMatchupItemAudit(analysis, enemyAnalysis);
+  const itemAudit = getMatchupItemAudit(analysis, enemyAnalysis, {
+    allySetupsBySlug,
+    enemySetupsBySlug,
+    overrides: pokemonOverrides,
+  });
   const headerColor = side === 'left' ? 'text-purple-400' : 'text-orange-400';
 
   if (analysis.pokemon.length === 0) {
@@ -156,10 +184,17 @@ function TeamDetailColumn({
         <span className="text-xs text-slate-400 font-medium">Skor {analysis.overallScore}/100</span>
       </div>
 
-      {/* Routes */}
+      {/* Routes (Interactive P1.1 Route Override) */}
       <div>
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
-          Rekomendasi Route
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Rekomendasi Route
+          </span>
+          {onCycleHeroRoute && (
+            <span className="text-[10px] text-slate-500">
+              Klik hero untuk pin/ubah route
+            </span>
+          )}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {(['Upper Route', 'Jungle', 'Lower Route'] as const).map((route) => (
@@ -167,14 +202,40 @@ function TeamDetailColumn({
               <div className="text-[10px] font-semibold text-slate-400 mb-1.5">{route}</div>
               <div className="flex flex-wrap gap-1.5">
                 {analysis.routes[route].length > 0 ? (
-                  analysis.routes[route].map((p) => (
-                    <div key={p.slug} className="flex items-center gap-1.5">
-                      <PokemonAvatar slug={p.slug} size="xs" />
-                      <span className="text-[11px] text-slate-200 truncate max-w-[72px]">
-                        {p.displayName}
-                      </span>
-                    </div>
-                  ))
+                  analysis.routes[route].map((p) => {
+                    const isPinned = Boolean(allySetupsBySlug?.[p.slug]?.routeOverride);
+                    if (onCycleHeroRoute) {
+                      return (
+                        <button
+                          key={p.slug}
+                          type="button"
+                          onClick={() => onCycleHeroRoute(side, p.slug)}
+                          title={
+                            isPinned
+                              ? `Route di-pin ke ${route} — Klik untuk ganti atau reset ke Auto`
+                              : `Route otomatis (${route}) — Klik untuk pin/ubah route`
+                          }
+                          className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-left transition cursor-pointer ${
+                            isPinned
+                              ? 'bg-cyan-950/35 border-cyan-500/50 text-cyan-200'
+                              : 'bg-[#0c0e12] border-[#232836] hover:border-slate-500 text-slate-200'
+                          }`}
+                        >
+                          <PokemonAvatar slug={p.slug} size="xs" />
+                          <span className="text-[11px] truncate max-w-[68px]">{p.displayName}</span>
+                          {isPinned && <Pin className="w-2.5 h-2.5 text-cyan-400 shrink-0" />}
+                        </button>
+                      );
+                    }
+                    return (
+                      <div key={p.slug} className="flex items-center gap-1.5">
+                        <PokemonAvatar slug={p.slug} size="xs" />
+                        <span className="text-[11px] text-slate-200 truncate max-w-[72px]">
+                          {p.displayName}
+                        </span>
+                      </div>
+                    );
+                  })
                 ) : (
                   <span className="text-[11px] text-slate-600">-</span>
                 )}
@@ -214,7 +275,7 @@ function TeamDetailColumn({
 
         <div className="p-2.5 rounded-lg bg-[#13161d] border border-[#232836]">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-            Attack Style & Damage
+            Attack Style &amp; Damage
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
             <span>
@@ -313,7 +374,7 @@ function TeamDetailColumn({
 
         <div className="p-3 rounded-lg bg-[#13161d] border border-[#232836]">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 mb-2">
-            <AlertTriangle className="w-3.5 h-3.5" /> Area Perbaikan & Penjelasan
+            <AlertTriangle className="w-3.5 h-3.5" /> Area Perbaikan &amp; Penjelasan
           </div>
           {analysis.weaknesses.length > 0 ? (
             <div className="space-y-2.5">
@@ -405,30 +466,56 @@ function TeamDetailColumn({
         </div>
       )}
 
-      {/* Matchup Item Audit */}
+      {/* Setup-Aware Matchup Item Audit (P1.2) */}
       {itemAudit.length > 0 && (
         <div className="p-3 rounded-lg bg-[#13161d] border border-[#232836]">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300 mb-1.5">
-            Rekomendasi Item Matchup
+            Audit &amp; Rekomendasi Item Matchup
           </div>
           <div className="space-y-1.5">
-            {itemAudit.map((it, idx) => (
-              <div key={idx} className="text-xs flex items-start gap-1.5">
-                <span
-                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0 mt-0.5 ${
-                    it.severity === 'must'
-                      ? 'bg-rose-500/25 text-rose-200'
-                      : 'bg-cyan-500/20 text-cyan-200'
+            {itemAudit.map((it, idx) => {
+              const status = it.status || 'missing';
+              const badge =
+                status === 'equipped'
+                  ? { label: 'Terpasang', cls: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35' }
+                  : status === 'conflict'
+                  ? { label: 'Konflik', cls: 'bg-amber-500/25 text-amber-200 border border-amber-500/40' }
+                  : it.severity === 'must'
+                  ? { label: 'Wajib', cls: 'bg-rose-500/25 text-rose-200' }
+                  : { label: 'Saran', cls: 'bg-cyan-500/20 text-cyan-200' };
+
+              return (
+                <div
+                  key={idx}
+                  className={`text-xs flex items-start gap-1.5 p-1.5 rounded-md border ${
+                    status === 'equipped'
+                      ? 'bg-emerald-950/15 border-emerald-500/25'
+                      : status === 'conflict'
+                      ? 'bg-amber-950/20 border-amber-500/35'
+                      : 'bg-[#0c0e12] border-[#1f2433]'
                   }`}
                 >
-                  {it.severity === 'must' ? 'Wajib' : 'Saran'}
-                </span>
-                <div>
-                  <span className="font-semibold text-white">{it.item}: </span>
-                  <span className="text-slate-300">{it.reason}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0 mt-0.5 ${badge.cls}`}
+                  >
+                    {badge.label}
+                  </span>
+                  <div className="min-w-0">
+                    <span className="font-semibold text-white">{it.item}</span>
+                    {it.equippedOn && it.equippedOn.length > 0 && (
+                      <span
+                        className={`ml-1 text-[11px] font-medium ${
+                          status === 'conflict' ? 'text-amber-300' : 'text-emerald-300'
+                        }`}
+                      >
+                        ({it.equippedOn.join(', ')})
+                      </span>
+                    )}
+                    <span className="text-slate-300">: {it.reason}</span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -439,33 +526,47 @@ function TeamDetailColumn({
           Per Pokemon
         </div>
         <div className="space-y-1.5">
-          {analysis.pokemon.map((p) => (
-            <div
-              key={p.slug}
-              className="flex items-center gap-2.5 p-2 rounded-lg bg-[#13161d] border border-[#232836]"
-            >
-              <PokemonAvatar slug={p.slug} size="sm" />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs font-semibold text-white">{p.displayName}</span>
-                  <RoleIcon role={p.role} className="w-3 h-3" />
-                  <span className="text-[10px] text-slate-400">
-                    {p.range} · {p.damageType} · {p.routes.join('/')}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {p.traits.slice(0, 5).map((tr) => (
-                    <span
-                      key={tr}
-                      className="text-[10px] px-1.5 py-0.5 rounded bg-[#0c0e12] text-slate-400"
-                    >
-                      {tr}
+          {analysis.pokemon.map((p) => {
+            const setup = allySetupsBySlug?.[p.slug];
+            const movesText = [setup?.move1, setup?.move2].filter(Boolean).join(' · ');
+            const itemsText = [...(setup?.heldItems || []).filter(Boolean), setup?.battleItem]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <div
+                key={p.slug}
+                className="flex items-center gap-2.5 p-2 rounded-lg bg-[#13161d] border border-[#232836]"
+              >
+                <PokemonAvatar slug={p.slug} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-semibold text-white">{p.displayName}</span>
+                    <RoleIcon role={p.role} className="w-3 h-3" />
+                    <span className="text-[10px] text-slate-400">
+                      {p.range} · {p.damageType} · {p.routes.join('/')}
                     </span>
-                  ))}
+                  </div>
+                  {(movesText || itemsText) && (
+                    <div className="text-[10px] text-slate-300 mt-0.5 truncate">
+                      {movesText}
+                      {movesText && itemsText ? ' | ' : ''}
+                      <span className="text-slate-400">{itemsText}</span>
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {p.traits.slice(0, 5).map((tr) => (
+                      <span
+                        key={tr}
+                        className="text-[10px] px-1.5 py-0.5 rounded bg-[#0c0e12] text-slate-400"
+                      >
+                        {tr}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>
@@ -477,10 +578,22 @@ export function DraftAnalysisPanel({
   rightTeamName,
   leftAnalysis,
   rightAnalysis,
+  leftSetupsBySlug,
+  rightSetupsBySlug,
   pokemonOverrides,
   isComplete,
   onCopySummary,
+  onCycleHeroRoute,
 }: DraftAnalysisPanelProps) {
+  const laneMatchups =
+    leftAnalysis.pokemon.length > 0 && rightAnalysis.pokemon.length > 0
+      ? analyzeLaneMatchups(leftAnalysis, rightAnalysis, {
+          leftSetupsBySlug,
+          rightSetupsBySlug,
+          overrides: pokemonOverrides,
+        })
+      : [];
+
   return (
     <section
       id="draft-analysis-section"
@@ -495,7 +608,7 @@ export function DraftAnalysisPanel({
             </h2>
             <p className="text-xs text-slate-400">
               {isComplete
-                ? 'Draft selesai. Perbandingan skor, 6 metrik, route, 14 trait, win condition, dan matchup.'
+                ? 'Draft selesai. Perbandingan skor, 6 metrik, head-to-head lane, 14 trait, win condition, dan audit item.'
                 : 'Analisis live terupdate otomatis setiap pick.'}
             </p>
           </div>
@@ -530,7 +643,7 @@ export function DraftAnalysisPanel({
       </div>
 
       {/* 6 Stat Comparison */}
-      <div className="p-4 rounded-xl bg-[#0c0e12] border border-[#232836] mb-5">
+      <div className="p-4 rounded-xl bg-[#0c0e12] border border-[#232836] mb-4">
         <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3">
           <span className="text-purple-400">{leftTeamName}</span>
           <span>6 Metrik Utama</span>
@@ -585,20 +698,154 @@ export function DraftAnalysisPanel({
         </div>
       </div>
 
+      {/* Head-to-Head Lane & Jungle Matchup Matrix (P1.3) */}
+      {laneMatchups.length > 0 && (
+        <div className="p-4 rounded-xl bg-[#0c0e12] border border-[#232836] mb-5 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-display font-bold text-white uppercase tracking-wider">
+              <Swords className="w-3.5 h-3.5 text-slate-300" />
+              Head-to-Head Matchup Lane &amp; Jungle
+            </div>
+            <span className="text-[10px] text-slate-500">
+              Upper 2v2 · Jungle 1v1 · Lower 2v2
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            {laneMatchups.map((lm) => {
+              const routeShort =
+                lm.route === 'Upper Route'
+                  ? 'Upper Route (Top)'
+                  : lm.route === 'Jungle'
+                  ? 'Jungle (Central)'
+                  : 'Lower Route (Bot)';
+              const advBadge =
+                lm.advantage === 'left'
+                  ? {
+                      text: `Unggul ${leftTeamName}`,
+                      cls: 'bg-purple-500/20 text-purple-200 border-purple-500/40',
+                    }
+                  : lm.advantage === 'right'
+                  ? {
+                      text: `Unggul ${rightTeamName}`,
+                      cls: 'bg-orange-500/20 text-orange-200 border-orange-500/40',
+                    }
+                  : {
+                      text: 'Matchup Seimbang',
+                      cls: 'bg-[#1a1f2b] text-slate-300 border-[#2d3548]',
+                    };
+
+              return (
+                <div
+                  key={lm.route}
+                  className="grid grid-cols-1 lg:grid-cols-[1fr_280px_1fr] gap-2.5 items-center p-2.5 rounded-lg bg-[#13161d] border border-[#232836]"
+                >
+                  {/* Left Side Heroes */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {lm.leftHeroes.length > 0 ? (
+                      lm.leftHeroes.map((p) => {
+                        const pinned = Boolean(leftSetupsBySlug?.[p.slug]?.routeOverride);
+                        return (
+                          <button
+                            key={`lh-${p.slug}`}
+                            type="button"
+                            onClick={() => onCycleHeroRoute?.('left', p.slug)}
+                            title={
+                              onCycleHeroRoute
+                                ? 'Klik untuk pin/ubah route hero ini'
+                                : p.displayName
+                            }
+                            className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs ${
+                              pinned
+                                ? 'bg-cyan-950/30 border-cyan-500/45 text-cyan-100'
+                                : 'bg-[#0c0e12] border-purple-500/30 text-slate-100'
+                            } ${onCycleHeroRoute ? 'cursor-pointer hover:border-purple-400' : ''}`}
+                          >
+                            <PokemonAvatar slug={p.slug} size="xs" />
+                            <span className="font-medium">{p.displayName}</span>
+                            {pinned && <Pin className="w-2.5 h-2.5 text-cyan-400" />}
+                          </button>
+                        );
+                      })
+                    ) : (
+                      <span className="text-[11px] text-slate-600">Belum terisi</span>
+                    )}
+                  </div>
+
+                  {/* Center Verdict */}
+                  <div className="text-left lg:text-center space-y-1 px-1">
+                    <div className="flex flex-wrap lg:justify-center items-center gap-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        {routeShort}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${advBadge.cls}`}
+                      >
+                        {advBadge.text}
+                      </span>
+                    </div>
+                    <div className="text-[11px] font-semibold text-slate-200">{lm.edgeLabel}</div>
+                    <div className="text-[10px] text-slate-400 leading-snug">{lm.detail}</div>
+                  </div>
+
+                  {/* Right Side Heroes */}
+                  <div className="flex flex-wrap items-center lg:justify-end gap-1.5">
+                    {lm.rightHeroes.length > 0 ? (
+                      lm.rightHeroes.map((p) => {
+                        const pinned = Boolean(rightSetupsBySlug?.[p.slug]?.routeOverride);
+                        return (
+                          <button
+                            key={`rh-${p.slug}`}
+                            type="button"
+                            onClick={() => onCycleHeroRoute?.('right', p.slug)}
+                            title={
+                              onCycleHeroRoute
+                                ? 'Klik untuk pin/ubah route hero ini'
+                                : p.displayName
+                            }
+                            className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs ${
+                              pinned
+                                ? 'bg-cyan-950/30 border-cyan-500/45 text-cyan-100'
+                                : 'bg-[#0c0e12] border-orange-500/30 text-slate-100'
+                            } ${onCycleHeroRoute ? 'cursor-pointer hover:border-orange-400' : ''}`}
+                          >
+                            <PokemonAvatar slug={p.slug} size="xs" />
+                            <span className="font-medium">{p.displayName}</span>
+                            {pinned && <Pin className="w-2.5 h-2.5 text-cyan-400" />}
+                          </button>
+                        );
+                      })
+                    ) : (
+                      <span className="text-[11px] text-slate-600">Belum terisi</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <TeamDetailColumn
           teamName={leftTeamName}
           side="left"
           analysis={leftAnalysis}
           enemyAnalysis={rightAnalysis}
+          allySetupsBySlug={leftSetupsBySlug}
+          enemySetupsBySlug={rightSetupsBySlug}
           pokemonOverrides={pokemonOverrides}
+          onCycleHeroRoute={onCycleHeroRoute}
         />
         <TeamDetailColumn
           teamName={rightTeamName}
           side="right"
           analysis={rightAnalysis}
           enemyAnalysis={leftAnalysis}
+          allySetupsBySlug={rightSetupsBySlug}
+          enemySetupsBySlug={leftSetupsBySlug}
           pokemonOverrides={pokemonOverrides}
+          onCycleHeroRoute={onCycleHeroRoute}
         />
       </div>
     </section>

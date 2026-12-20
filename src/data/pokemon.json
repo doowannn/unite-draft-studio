@@ -206,7 +206,6 @@
     "traits": [
       "Burst damage",
       "Sustained fighting",
-      "Frontline durability",
       "Late-game scaling"
     ],
     "strongTraits": []
@@ -587,7 +586,8 @@
     "traits": [
       "Burst damage",
       "Mobility",
-      "Disengage"
+      "Disengage",
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -745,7 +745,9 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Mobility"
+      "Mobility",
+      "Disengage",
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -1014,7 +1016,6 @@
       "Burst damage",
       "Sustained fighting",
       "Mobility",
-      "Frontline durability",
       "Disengage"
     ],
     "strongTraits": []
@@ -1175,7 +1176,8 @@
       "Ranged Poke",
       "Mobility",
       "Hindrance",
-      "Frontline durability"
+      "Frontline durability",
+      "Recovery"
     ],
     "strongTraits": [
       "Teamfight initiation",
@@ -1285,7 +1287,8 @@
     "traits": [
       "Burst damage",
       "Mobility",
-      "Disengage"
+      "Disengage",
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -1498,9 +1501,13 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Early-game pressure"
+      "Early-game pressure",
+      "Objective Secure",
+      "Hindrance"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 65,
@@ -2032,9 +2039,12 @@
       "Burst damage",
       "Ranged Poke",
       "Hindrance",
-      "Early-game pressure"
+      "Early-game pressure",
+      "Objective Secure"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 94,
@@ -2356,7 +2366,8 @@
       "Mobility",
       "Hindrance",
       "Frontline durability",
-      "Disengage"
+      "Disengage",
+      "Recovery"
     ],
     "strongTraits": [
       "Teamfight initiation",
@@ -2463,7 +2474,7 @@
       "cc": 62,
       "mobility": 63,
       "objectives": 88,
-      "teamfight": 85
+      "teamfight": 86
     },
     "traits": [
       "Burst damage",
@@ -2522,7 +2533,6 @@
       "teamfight": 98
     },
     "traits": [
-      "Teamfight initiation",
       "Ally protection",
       "Mobility",
       "Hindrance",
@@ -2530,7 +2540,6 @@
       "Early-game pressure"
     ],
     "strongTraits": [
-      "Teamfight initiation",
       "Hindrance"
     ]
   },
@@ -3225,7 +3234,9 @@
     "traits": [
       "Burst damage",
       "Mobility",
-      "Hindrance"
+      "Hindrance",
+      "Disengage",
+      "Teamfight initiation"
     ],
     "strongTraits": []
   },
@@ -3493,9 +3504,12 @@
       "Mobility",
       "Disengage",
       "Hindrance",
-      "Late-game scaling"
+      "Late-game scaling",
+      "Objective Secure"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 41,
@@ -3545,9 +3559,12 @@
       "Mobility",
       "Hindrance",
       "Disengage",
-      "Late-game scaling"
+      "Late-game scaling",
+      "Objective Secure"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 87,
@@ -3755,7 +3772,9 @@
       "Teamfight initiation",
       "Ally protection",
       "Hindrance",
-      "Frontline durability"
+      "Frontline durability",
+      "Recovery",
+      "Sustained fighting"
     ],
     "strongTraits": [
       "Teamfight initiation",
@@ -3811,7 +3830,8 @@
       "Mobility",
       "Hindrance",
       "Frontline durability",
-      "Disengage"
+      "Disengage",
+      "Recovery"
     ],
     "strongTraits": [
       "Teamfight initiation",
@@ -3862,7 +3882,10 @@
     },
     "traits": [
       "Burst damage",
-      "Ranged Poke"
+      "Ranged Poke",
+      "Recovery",
+      "Mobility",
+      "Teamfight initiation"
     ],
     "strongTraits": []
   },
@@ -3915,7 +3938,8 @@
       "Mobility",
       "Hindrance",
       "Disengage",
-      "Early-game pressure"
+      "Early-game pressure",
+      "Recovery"
     ],
     "strongTraits": [
       "Teamfight initiation",
@@ -4074,7 +4098,6 @@
       "teamfight": 98
     },
     "traits": [
-      "Teamfight initiation",
       "Ally protection",
       "Ranged Poke",
       "Hindrance",
@@ -4134,7 +4157,6 @@
       "Burst damage",
       "Sustained fighting",
       "Mobility",
-      "Frontline durability",
       "Disengage"
     ],
     "strongTraits": []
@@ -4179,7 +4201,7 @@
       "durability": 76,
       "cc": 62,
       "mobility": 73,
-      "objectives": 86,
+      "objectives": 88,
       "teamfight": 92
     },
     "traits": [
@@ -4188,9 +4210,12 @@
       "Sustained fighting",
       "Mobility",
       "Frontline durability",
-      "Hindrance"
+      "Hindrance",
+      "Objective Secure"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 84,
@@ -4508,7 +4533,8 @@
       "Hindrance",
       "Frontline durability",
       "Shield",
-      "Disengage"
+      "Disengage",
+      "Recovery"
     ],
     "strongTraits": [
       "Teamfight initiation",
@@ -4564,7 +4590,8 @@
       "Recovery",
       "Disengage",
       "Hindrance",
-      "Early-game pressure"
+      "Early-game pressure",
+      "Shield"
     ],
     "strongTraits": []
   },
@@ -4665,7 +4692,9 @@
     },
     "traits": [
       "Burst damage",
-      "Ranged Poke"
+      "Ranged Poke",
+      "Mobility",
+      "Late-game scaling"
     ],
     "strongTraits": []
   },
@@ -4768,9 +4797,12 @@
       "Ally protection",
       "Hindrance",
       "Recovery",
-      "Disengage"
+      "Disengage",
+      "Shield"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Hindrance"
+    ]
   },
   {
     "id": 32,
@@ -4869,7 +4901,9 @@
     "traits": [
       "Burst damage",
       "Mobility",
-      "Disengage"
+      "Disengage",
+      "Hindrance",
+      "Early-game pressure"
     ],
     "strongTraits": []
   },
@@ -5142,7 +5176,8 @@
     "traits": [
       "Burst damage",
       "Mobility",
-      "Disengage"
+      "Disengage",
+      "Objective Secure"
     ],
     "strongTraits": []
   },
@@ -5191,7 +5226,9 @@
     "traits": [
       "Burst damage",
       "Ranged Poke",
-      "Late-game scaling"
+      "Late-game scaling",
+      "Sustained fighting",
+      "Hindrance"
     ],
     "strongTraits": []
   },
@@ -5348,9 +5385,12 @@
       "Ranged Poke",
       "Mobility",
       "Hindrance",
-      "Late-game scaling"
+      "Late-game scaling",
+      "Objective Secure"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 11,
@@ -5393,7 +5433,7 @@
       "durability": 76,
       "cc": 62,
       "mobility": 94,
-      "objectives": 86,
+      "objectives": 88,
       "teamfight": 90
     },
     "traits": [
@@ -5401,10 +5441,12 @@
       "Burst damage",
       "Sustained fighting",
       "Mobility",
-      "Frontline durability",
-      "Disengage"
+      "Disengage",
+      "Objective Secure"
     ],
-    "strongTraits": []
+    "strongTraits": [
+      "Objective Secure"
+    ]
   },
   {
     "id": 88,

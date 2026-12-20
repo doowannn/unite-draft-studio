@@ -103,6 +103,7 @@ export async function PUT(request: Request): Promise<Response> {
       scoreMatch: isPlainObject(body.scoreMatch) ? body.scoreMatch : null,
       tierList: isPlainObject(body.tierList) ? body.tierList : null,
       pokemonOverrides: isPlainObject(body.pokemonOverrides) ? body.pokemonOverrides : {},
+      sectionUpdatedAt: isPlainObject(body.sectionUpdatedAt) ? body.sectionUpdatedAt : undefined,
       updatedAt: new Date().toISOString(),
     };
 

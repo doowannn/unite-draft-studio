@@ -96,4 +96,23 @@ describe('Rayquaza Map Score Calculator', () => {
     expect(m.logs[0].id).toBe('log-first');
     expect(m.logs[0].timestamp).toBe('12:00:00');
   });
+
+  it('caps manual dunks at 50 Aeos Energy and surfaces exact 2x tie/lead breakpoints', () => {
+    let m = createInitialScoreMatch('Singkong Keju', 'Tim Oren');
+    m = applyScoreEvent(m, { scoringTeam: 'right', targetGoalId: 'top-t1', aeosEnergy: 99 });
+    expect(m.right.totalScore).toBe(50);
+
+    // Pre-2:00 trailing by 54 -> pointsNeededToLead=55 -> 1 dunk @28 (2x = 56) in Final Stretch
+    let m2 = createInitialScoreMatch('Singkong Keju', 'Tim Oren');
+    m2 = applyScoreEvent(m2, { scoringTeam: 'right', targetGoalId: 'top-t1', aeosEnergy: 50 });
+    m2 = applyScoreEvent(m2, { scoringTeam: 'right', targetGoalId: 'bot-t1', aeosEnergy: 4 });
+    const advicePre = getLeftTeamAdvice(m2);
+    expect(advicePre.detail).toContain('1 dunk @28 (2x = 56)');
+
+    // Final Stretch trailing by 54 -> also shows tie hint @27 = 54
+    m2 = { ...m2, isFinalStretch: true };
+    const advice2x = getLeftTeamAdvice(m2);
+    expect(advice2x.detail).toContain('1 dunk @28 (2x)');
+    expect(advice2x.detail).toContain('seri tepat butuh 1 dunk @27 = 54');
+  });
 });

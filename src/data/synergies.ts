@@ -133,17 +133,100 @@ const CURATED_ARCHETYPES: Record<string, ArchetypeTag[]> = {
   meganium: ['enchanter-heal', 'peel-tank'],
 };
 
-export const SPECIES_EXCLUSION_GROUPS: string[][] = [
+/**
+ * Global same-character licenses: CANNOT be picked by EITHER team once taken in the same set.
+ * (Per user tournament ruling: only Scyther & Scizor share a character slot globally.)
+ */
+export const GLOBAL_SAME_CHARACTER_GROUPS: string[][] = [
+  ['scyther', 'scizor'],
+];
+
+/**
+ * Same-team-only exclusion licenses: different Mega / X / Y forms can appear on opposite teams,
+ * but cannot be fielded together on the same team.
+ */
+export const SAME_TEAM_ONLY_EXCLUSION_GROUPS: string[][] = [
   ['mewtwox', 'mewtwoy'],
   ['charizard', 'mega-charizard-x', 'mega-charizard-y'],
   ['lucario', 'mega-lucario'],
   ['gyarados', 'mega-gyarados'],
-  ['scyther', 'scizor'],
 ];
 
+export const SPECIES_EXCLUSION_GROUPS: string[][] = [
+  ...SAME_TEAM_ONLY_EXCLUSION_GROUPS,
+  ...GLOBAL_SAME_CHARACTER_GROUPS,
+];
+
+/**
+ * Returns slugs that cannot be picked on the SAME team as `slug`
+ * (includes both same-team-only Mega/X/Y exclusions and global Scyther/Scizor exclusion).
+ */
 export function getConflictingSpeciesSlugs(slug: string): string[] {
-  const group = SPECIES_EXCLUSION_GROUPS.find((g) => g.includes(slug));
-  return group ? group.filter((s) => s !== slug) : [];
+  const conflicts = new Set<string>();
+  for (const group of SPECIES_EXCLUSION_GROUPS) {
+    if (group.includes(slug)) {
+      for (const s of group) {
+        if (s !== slug) conflicts.add(s);
+      }
+    }
+  }
+  return Array.from(conflicts);
+}
+
+/**
+ * Returns slugs that cannot be picked on EITHER team once `slug` is picked in the same set
+ * (e.g., Scyther <-> Scizor).
+ */
+export function getGlobalCharacterConflictSlugs(slug: string): string[] {
+  const conflicts = new Set<string>();
+  for (const group of GLOBAL_SAME_CHARACTER_GROUPS) {
+    if (group.includes(slug)) {
+      for (const s of group) {
+        if (s !== slug) conflicts.add(s);
+      }
+    }
+  }
+  return Array.from(conflicts);
+}
+
+/**
+ * Returns any already-picked slugs that block picking `slug` for the active side:
+ * - Same-team picks check both same-team-only exclusions AND global character exclusions.
+ * - Enemy-team picks check ONLY global character exclusions (Scyther <-> Scizor).
+ */
+export function getTeamPickConflicts(
+  slug: string,
+  sameTeamSlugs: (string | null)[],
+  enemyTeamSlugs: (string | null)[]
+): string[] {
+  const hits = new Set<string>();
+  const sameTeamBlocked = new Set(getConflictingSpeciesSlugs(slug));
+  const globalBlocked = new Set(getGlobalCharacterConflictSlugs(slug));
+  for (const s of sameTeamSlugs) {
+    if (s && sameTeamBlocked.has(s)) hits.add(s);
+  }
+  for (const s of enemyTeamSlugs) {
+    if (s && globalBlocked.has(s)) hits.add(s);
+  }
+  return Array.from(hits);
+}
+
+/**
+ * Resolves a Pokemon's effective moveset from live PickSetup -> Setting Hero override defaults -> catalog defaults.
+ */
+export function getEffectiveMoves(
+  p: PokemonData,
+  setup?: PickSetup,
+  overrides?: PokemonOverridesMap | null
+): { move1: string; move2: string; combined: string } {
+  const ov = overrides?.[p.slug];
+  const move1 = setup?.move1 || ov?.defaultMove1 || p.moves?.slot1?.[0] || '';
+  const move2 = setup?.move2 || ov?.defaultMove2 || p.moves?.slot2?.[0] || '';
+  return {
+    move1,
+    move2,
+    combined: `${move1} ${move2}`.trim().toLowerCase(),
+  };
 }
 
 export function getDefaultArchetypes(p: PokemonData): ArchetypeTag[] {
@@ -203,17 +286,24 @@ export function resolveEffectivePokemon(
 ): PokemonData {
   const p = applyPokemonOverride(raw, overrides);
   const ov = overrides?.[p.slug];
-  // If user explicitly customized this hero's traits in Setting Hero, honor their list verbatim.
-  if (ov?.traits && ov.traits.length > 0) return p;
+  const hasCustomTraits = Boolean(ov?.traits && ov.traits.length > 0);
+  const defaultMove1 = (ov?.defaultMove1 || p.moves?.slot1?.[0] || '').toLowerCase();
+  const defaultMove2 = (ov?.defaultMove2 || p.moves?.slot2?.[0] || '').toLowerCase();
+  const hasLiveMoveChange = Boolean(
+    setup &&
+      ((setup.move1 && setup.move1.toLowerCase() !== defaultMove1) ||
+        (setup.move2 && setup.move2.toLowerCase() !== defaultMove2))
+  );
 
-  const m1 = (setup?.move1 || ov?.defaultMove1 || p.moves?.slot1?.[0] || '').toLowerCase();
-  const m2 = (setup?.move2 || ov?.defaultMove2 || p.moves?.slot2?.[0] || '').toLowerCase();
-  const moves = `${m1} ${m2}`;
+  // If user customized traits in Setting Hero AND didn't change moves live in draft, honor their list verbatim.
+  if (hasCustomTraits && !hasLiveMoveChange) return p;
+
+  const { combined: moves } = getEffectiveMoves(p, setup, overrides);
 
   const traits = new Set<PokemonTrait>(p.traits);
   const strong = new Set<PokemonData['strongTraits'][number]>(p.strongTraits || []);
 
-  // Move-aware adjustments
+  // Move-aware Objective Secure & CC adjustments (applied on default catalog OR live move swap)
   if (p.slug === 'raichu') {
     if (moves.includes('stored power')) {
       traits.delete('Objective Secure');
@@ -312,9 +402,123 @@ export function resolveEffectivePokemon(
     }
   }
 
-  if (p.slug === 'blaziken' || p.slug === 'zacian') {
+  if (!hasCustomTraits && (p.slug === 'blaziken' || p.slug === 'zacian')) {
     traits.add('Objective Secure');
     strong.add('Objective Secure');
+  }
+
+  // Move-aware Recovery / Shield / Hindrance / Mobility sync for Defenders & Supporters
+  if (p.slug === 'umbreon') {
+    if (moves.includes('wish')) {
+      traits.add('Recovery');
+    } else if (moves.includes('snarl')) {
+      traits.delete('Recovery');
+      traits.add('Shield');
+      traits.add('Disengage');
+    }
+    if (moves.includes('foul play') && !moves.includes('mean look')) {
+      traits.add('Mobility');
+    }
+  }
+
+  if (p.slug === 'vaporeon') {
+    if (moves.includes('aqua ring')) {
+      traits.add('Recovery');
+    } else if (moves.includes('flip turn')) {
+      traits.delete('Recovery');
+      traits.add('Mobility');
+      traits.add('Disengage');
+    }
+  }
+
+  if (p.slug === 'clefable') {
+    if (moves.includes('moonlight')) {
+      traits.add('Recovery');
+    } else if (moves.includes('draining kiss')) {
+      traits.delete('Recovery');
+    }
+    if (moves.includes('follow me')) {
+      traits.add('Shield');
+      traits.add('Ally protection');
+      traits.add('Teamfight initiation');
+      strong.delete('Hindrance');
+    } else if (moves.includes('gravity')) {
+      traits.add('Hindrance');
+      strong.add('Hindrance');
+    }
+  }
+
+  if (p.slug === 'blissey') {
+    if (moves.includes('soft-boiled')) {
+      traits.add('Recovery');
+    } else if (moves.includes('safeguard')) {
+      traits.delete('Recovery');
+      traits.add('Shield');
+    }
+  }
+
+  if (p.slug === 'eldegoss') {
+    if (moves.includes('pollen puff')) {
+      traits.add('Recovery');
+    } else if (moves.includes('leaf tornado')) {
+      traits.delete('Recovery');
+      traits.add('Mobility');
+      traits.add('Disengage');
+    }
+    if (moves.includes('cotton guard')) {
+      traits.add('Shield');
+    } else if (moves.includes('cotton spore')) {
+      traits.delete('Shield');
+    }
+  }
+
+  if (p.slug === 'comfey') {
+    if (moves.includes('floral healing')) {
+      traits.add('Recovery');
+    } else if (moves.includes('sweet kiss')) {
+      traits.delete('Recovery');
+      traits.add('Hindrance');
+    }
+  }
+
+  if (p.slug === 'alcremie') {
+    if (moves.includes('recover')) {
+      traits.add('Recovery');
+    } else if (moves.includes('decorate')) {
+      traits.delete('Recovery');
+      traits.add('Shield');
+    }
+  }
+
+  if (p.slug === 'hoopa') {
+    if (moves.includes('hyperspace hole')) {
+      traits.add('Recovery');
+      traits.delete('Shield');
+    } else if (moves.includes('trick')) {
+      traits.delete('Recovery');
+      traits.add('Shield');
+    }
+  }
+
+  if (p.slug === 'mr-mime' && moves.includes('power swap')) {
+    traits.add('Recovery');
+  }
+
+  if (p.slug === 'snorlax' && moves.includes('flail') && !moves.includes('block')) {
+    strong.delete('Teamfight initiation');
+    strong.delete('Hindrance');
+  }
+
+  if (p.slug === 'blastoise' && moves.includes('rapid spin')) {
+    traits.add('Sustained fighting');
+    if (!moves.includes('hydro pump')) {
+      strong.delete('Hindrance');
+    }
+  }
+
+  // Ensure strongTraits stays a strict subset of traits
+  for (const st of [...strong]) {
+    if (!traits.has(st)) strong.delete(st);
   }
 
   return {
@@ -347,19 +551,24 @@ export function evaluatePairSynergy(
   const aArch = new Set(getEffectiveArchetypes(a, overrides));
   const bArch = new Set(getEffectiveArchetypes(b, overrides));
 
-  const aMoves = `${aSetup?.move1 || ''} ${aSetup?.move2 || ''}`.toLowerCase();
-  const bMoves = `${bSetup?.move1 || ''} ${bSetup?.move2 || ''}`.toLowerCase();
+  const aMoves = getEffectiveMoves(a, aSetup, overrides).combined;
+  const bMoves = getEffectiveMoves(b, bSetup, overrides).combined;
 
   // Move-aware dynamic archetype boosts
   if (a.slug === 'urshifu' && aMoves.includes('surging')) aArch.add('auto-attacker');
   if (b.slug === 'urshifu' && bMoves.includes('surging')) bArch.add('auto-attacker');
 
-  // Helper to check a pair in either order
-  const checkBlissey = (blisseySetup: PickSetup | undefined, other: PokemonData, otherArch: Set<ArchetypeTag>, otherMoves: string) => {
-    const bm = `${blisseySetup?.move1 || ''} ${blisseySetup?.move2 || ''}`.toLowerCase();
-    const hasHH = bm.includes('helping hand');
-    const hasSoftBoiled = bm.includes('soft-boiled');
-    const hasSafeguard = bm.includes('safeguard');
+  // Evaluate ALL matching synergy rules and return the highest-scoring pair reason (never shadowed by order!)
+  const matches: { score: number; reason: string }[] = [];
+  const push = (m: { score: number; reason: string } | null) => {
+    if (m) matches.push(m);
+  };
+
+  // Helper to check Blissey in either order (uses effective moves including Setting Hero defaults)
+  const checkBlissey = (blisseyMoves: string, other: PokemonData, otherArch: Set<ArchetypeTag>, otherMoves: string) => {
+    const hasHH = blisseyMoves.includes('helping hand');
+    const hasSoftBoiled = blisseyMoves.includes('soft-boiled');
+    const hasSafeguard = blisseyMoves.includes('safeguard');
 
     const isAuto = otherArch.has('auto-attacker') || (other.slug === 'urshifu' && otherMoves.includes('surging'));
     const isBruiser = otherArch.has('bruiser');
@@ -388,36 +597,41 @@ export function evaluatePairSynergy(
     return null;
   };
 
-  if (a.slug === 'blissey') {
-    const res = checkBlissey(aSetup, b, bArch, bMoves);
-    if (res) return res;
-  }
-  if (b.slug === 'blissey') {
-    const res = checkBlissey(bSetup, a, aArch, aMoves);
-    if (res) return res;
-  }
+  if (a.slug === 'blissey') push(checkBlissey(aMoves, b, bArch, bMoves));
+  if (b.slug === 'blissey') push(checkBlissey(bMoves, a, aArch, aMoves));
 
   // Comfey + Dive / Bruiser
   if (a.slug === 'comfey' && (bArch.has('dive') || bArch.has('bruiser'))) {
-    return { score: 2.3, reason: `Sinergi Comfey + Dive/Bruiser (${b.displayName})` };
+    push({ score: 2.3, reason: `Sinergi Comfey + Dive/Bruiser (${b.displayName})` });
   }
   if (b.slug === 'comfey' && (aArch.has('dive') || aArch.has('bruiser'))) {
-    return { score: 2.3, reason: `Sinergi Comfey + Dive/Bruiser (${a.displayName})` };
+    push({ score: 2.3, reason: `Sinergi Comfey + Dive/Bruiser (${a.displayName})` });
   }
 
-  // Clefable / Ho-Oh + Melee Bruiser / Engage Brawl (Deathball)
-  if (a.slug === 'clefable' && (bArch.has('bruiser') || bArch.has('engage-tank'))) {
-    return { score: 2.1, reason: `Sinergi Brawl Deathball: Clefable (Moonlight AoE) + ${b.displayName}` };
-  }
-  if (b.slug === 'clefable' && (aArch.has('bruiser') || aArch.has('engage-tank'))) {
-    return { score: 2.1, reason: `Sinergi Brawl Deathball: Clefable (Moonlight AoE) + ${a.displayName}` };
-  }
+  // Clefable (move-aware Moonlight vs Draining Kiss / Follow Me) + Melee Bruiser / Engage Brawl
+  const checkClefable = (clefMoves: string, other: PokemonData, otherArch: Set<ArchetypeTag>) => {
+    if (!(otherArch.has('bruiser') || otherArch.has('engage-tank'))) return null;
+    const isFollowMe = clefMoves.includes('follow me');
+    const isMoonlight = clefMoves.includes('moonlight') || !clefMoves.includes('draining kiss');
+    if (isMoonlight) {
+      return {
+        score: isFollowMe ? 2.2 : 2.1,
+        reason: `Sinergi Brawl Deathball: Clefable (Moonlight${isFollowMe ? ' + Follow Me' : ' AoE'}) + ${other.displayName}`,
+      };
+    }
+    return {
+      score: isFollowMe ? 1.9 : 1.4,
+      reason: `Sinergi Clefable (${isFollowMe ? 'Follow Me Peel' : 'Draining Kiss'}) + ${other.displayName}`,
+    };
+  };
+  if (a.slug === 'clefable') push(checkClefable(aMoves, b, bArch));
+  if (b.slug === 'clefable') push(checkClefable(bMoves, a, aArch));
 
   if (a.slug === 'ho-oh' && bArch.has('bruiser')) {
-    return { score: 1.9, reason: `Sinergi Brawl Deathball: Ho-Oh (Revive Frontline) + ${b.displayName}` };
+    push({ score: 1.9, reason: `Sinergi Brawl Deathball: Ho-Oh (Revive Frontline) + ${b.displayName}` });
   }
   if (b.slug === 'ho-oh' && aArch.has('bruiser')) {
-    return { score: 1.9, reason: `Sinergi Brawl Deathball: Ho-Oh (Revive Frontline) + ${a.displayName}` };
+    push({ score: 1.9, reason: `Sinergi Brawl Deathball: Ho-Oh (Revive Frontline) + ${a.displayName}` });
   }
 
   // Non-Healer Support (Psyduck, Wigglytuff, Mr. Mime, Suicune) + Tank Healer (Umbreon Wish / Vaporeon Aqua Ring)
@@ -429,10 +643,8 @@ export function evaluatePairSynergy(
       reason: `Sinergi Anti-Poke: ${nonHealer.displayName} (Non-Healer) + ${tankHealer.displayName} (Tank Healer)`,
     };
   };
-  const tankHealAB = checkTankHealerPatch(a, b, bSetup);
-  if (tankHealAB) return tankHealAB;
-  const tankHealBA = checkTankHealerPatch(b, a, aSetup);
-  if (tankHealBA) return tankHealBA;
+  push(checkTankHealerPatch(a, b, bSetup));
+  push(checkTankHealerPatch(b, a, aSetup));
 
   // Combo Lock-CC + Burst Follow-up (e.g. Mamoswine / Machamp / Slowbro / Buzzwole / Suicune / Psyduck + Espeon / Inteleon / Latios)
   const checkLockBurst = (lock: PokemonData, burst: PokemonData) => {
@@ -445,10 +657,20 @@ export function evaluatePairSynergy(
       reason: `Kombo Lock-Burst: ${lock.displayName} (Lock CC) + ${burst.displayName}`,
     };
   };
-  const lockBurstAB = checkLockBurst(a, b);
-  if (lockBurstAB) return lockBurstAB;
-  const lockBurstBA = checkLockBurst(b, a);
-  if (lockBurstBA) return lockBurstBA;
+  push(checkLockBurst(a, b));
+  push(checkLockBurst(b, a));
+
+  // Classic Pro Lane Stun-Chain: Mamoswine / Snorlax / Slowbro + Pikachu (Volt Tackle / Electro Ball)
+  const checkLaneStunChain = (tank: PokemonData, pika: PokemonData) => {
+    if (pika.slug !== 'pikachu') return null;
+    if (!['mamoswine', 'snorlax', 'slowbro', 'wigglytuff'].includes(tank.slug)) return null;
+    return {
+      score: tank.slug === 'mamoswine' ? 2.2 : 1.9,
+      reason: `Kombo Stun-Chain Lane: ${tank.displayName} + Pikachu`,
+    };
+  };
+  push(checkLaneStunChain(a, b));
+  push(checkLaneStunChain(b, a));
 
   // Combo Pick-off / Catch Target (Machamp, Buzzwole, Mamoswine, Slowbro, Umbreon, Suicune, Psyduck + Morpeko burst culik)
   const checkPickoffMorpeko = (catchHero: PokemonData, finisher: PokemonData) => {
@@ -459,10 +681,8 @@ export function evaluatePairSynergy(
       reason: `Kombo Pick-off: ${catchHero.displayName} (Lock) + Morpeko (Culik Target)`,
     };
   };
-  const pickoffAB = checkPickoffMorpeko(a, b);
-  if (pickoffAB) return pickoffAB;
-  const pickoffBA = checkPickoffMorpeko(b, a);
-  if (pickoffBA) return pickoffBA;
+  push(checkPickoffMorpeko(a, b));
+  push(checkPickoffMorpeko(b, a));
 
   // Combo Upper Lane Pressure: Early Top Carry (Zacian / Moltres / etc.) + Ranged Support (Hoopa / Eldegoss / Psyduck / Suicune)
   const checkUpperPressure = (carry: PokemonData, supp: PokemonData) => {
@@ -477,31 +697,29 @@ export function evaluatePairSynergy(
       reason: `Kombo Upper Lane Pressure: ${carry.displayName} + ${supp.displayName}`,
     };
   };
-  const upperAB = checkUpperPressure(a, b);
-  if (upperAB) return upperAB;
-  const upperBA = checkUpperPressure(b, a);
-  if (upperBA) return upperBA;
+  push(checkUpperPressure(a, b));
+  push(checkUpperPressure(b, a));
 
   // Eldegoss / Alcremie + Auto-Attacker / Hypercarry / Bruiser
   if ((a.slug === 'eldegoss' || a.slug === 'alcremie') && (bArch.has('auto-attacker') || bArch.has('hypercarry') || bArch.has('bruiser'))) {
-    return { score: 1.9, reason: `Sinergi ${a.displayName} (Heal/Shield) + ${b.displayName}` };
+    push({ score: 1.9, reason: `Sinergi ${a.displayName} (Heal/Shield) + ${b.displayName}` });
   }
   if ((b.slug === 'eldegoss' || b.slug === 'alcremie') && (aArch.has('auto-attacker') || aArch.has('hypercarry') || aArch.has('bruiser'))) {
-    return { score: 1.9, reason: `Sinergi ${b.displayName} (Heal/Shield) + ${a.displayName}` };
+    push({ score: 1.9, reason: `Sinergi ${b.displayName} (Heal/Shield) + ${a.displayName}` });
   }
 
   // Hoopa + Dive / Bruiser / Poke (Dive Pick-off & Macro Reset)
   if (a.slug === 'hoopa' && bArch.has('dive')) {
-    return { score: 2.1, reason: `Sinergi Dive Comp: Hoopa (Portal Reset) + ${b.displayName}` };
+    push({ score: 2.1, reason: `Sinergi Dive Comp: Hoopa (Portal Reset) + ${b.displayName}` });
   }
   if (b.slug === 'hoopa' && aArch.has('dive')) {
-    return { score: 2.1, reason: `Sinergi Dive Comp: Hoopa (Portal Reset) + ${a.displayName}` };
+    push({ score: 2.1, reason: `Sinergi Dive Comp: Hoopa (Portal Reset) + ${a.displayName}` });
   }
   if (a.slug === 'hoopa' && (bArch.has('bruiser') || bArch.has('poke'))) {
-    return { score: 1.7, reason: `Sinergi Hoopa (Hyperspace Reset) + ${b.displayName}` };
+    push({ score: 1.7, reason: `Sinergi Hoopa (Hyperspace Reset) + ${b.displayName}` });
   }
   if (b.slug === 'hoopa' && (aArch.has('bruiser') || aArch.has('poke'))) {
-    return { score: 1.7, reason: `Sinergi Hoopa (Hyperspace Reset) + ${a.displayName}` };
+    push({ score: 1.7, reason: `Sinergi Hoopa (Hyperspace Reset) + ${a.displayName}` });
   }
 
   // Frontline Bruiser Bottom + Early Attacker (e.g. Tsareena + Pikachu / Espeon / Mew / Ninetales)
@@ -515,20 +733,18 @@ export function evaluatePairSynergy(
       reason: `Kombo Frontline Bot + Early Attacker: ${front.displayName} + ${att.displayName}`,
     };
   };
-  const frontBotAB = checkFrontlineBotEarly(a, b);
-  if (frontBotAB) return frontBotAB;
-  const frontBotBA = checkFrontlineBotEarly(b, a);
-  if (frontBotBA) return frontBotBA;
+  push(checkFrontlineBotEarly(a, b));
+  push(checkFrontlineBotEarly(b, a));
 
   // Engage Tank + Dive / Pick-off Comp
   if (aArch.has('engage-tank') && bArch.has('dive')) {
-    return { score: 1.8, reason: `Sinergi Dive Comp: Engage (${a.displayName}) + ${b.displayName}` };
+    push({ score: 1.8, reason: `Sinergi Dive Comp: Engage (${a.displayName}) + ${b.displayName}` });
   }
   if (bArch.has('engage-tank') && aArch.has('dive')) {
-    return { score: 1.8, reason: `Sinergi Dive Comp: Engage (${b.displayName}) + ${a.displayName}` };
+    push({ score: 1.8, reason: `Sinergi Dive Comp: Engage (${b.displayName}) + ${a.displayName}` });
   }
 
-  // Combo Poke & Kiting: Zoning/Disengage Frontline or Utility + Core Poke/Kite Carry (Inteleon, Miraidon, Glaceon, Latios, Mew, Skeledirge)
+  // Combo Poke & Kiting: Zoning/Disengage Frontline or Utility + Core Poke/Kite Carry
   const checkPokeKite = (zoning: PokemonData, poke: PokemonData) => {
     if (!ZONING_PEEL_FOR_POKE_SLUGS.has(zoning.slug) || !CORE_POKE_KITE_SLUGS.has(poke.slug)) return null;
     return {
@@ -536,10 +752,8 @@ export function evaluatePairSynergy(
       reason: `Kombo Poke & Kiting: ${zoning.displayName} (Zoning) + ${poke.displayName}`,
     };
   };
-  const pokeKiteAB = checkPokeKite(a, b);
-  if (pokeKiteAB) return pokeKiteAB;
-  const pokeKiteBA = checkPokeKite(b, a);
-  if (pokeKiteBA) return pokeKiteBA;
+  push(checkPokeKite(a, b));
+  push(checkPokeKite(b, a));
 
   // Lane 2v2: Late-game Carry + Peel Tank / Enchanter
   const aIsLateCarry = a.traits.includes('Late-game scaling') && (a.role === 'Attacker' || a.role === 'All-Rounder');
@@ -548,10 +762,10 @@ export function evaluatePairSynergy(
   const bIsPeelSupport = bArch.has('peel-tank') || bArch.has('enchanter-heal') || bArch.has('enchanter-shield');
 
   if (aIsPeelSupport && (bIsLateCarry || bArch.has('hypercarry') || bArch.has('auto-attacker'))) {
-    return { score: 1.7, reason: `Kombo Lane 2v2: Peel (${a.displayName}) + Carry (${b.displayName})` };
+    push({ score: 1.7, reason: `Kombo Lane 2v2: Peel (${a.displayName}) + Carry (${b.displayName})` });
   }
   if (bIsPeelSupport && (aIsLateCarry || aArch.has('hypercarry') || aArch.has('auto-attacker'))) {
-    return { score: 1.7, reason: `Kombo Lane 2v2: Peel (${b.displayName}) + Carry (${a.displayName})` };
+    push({ score: 1.7, reason: `Kombo Lane 2v2: Peel (${b.displayName}) + Carry (${a.displayName})` });
   }
 
   // Lane 2v2: Early Bully Carry + Exp. Share Lane Partner
@@ -561,15 +775,15 @@ export function evaluatePairSynergy(
   const bIsLaneUtility = LANE_EXP_SHARE_SLUGS.has(b.slug);
 
   if (aIsLaneUtility && bIsEarlyBully) {
-    return { score: 1.5, reason: `Kombo Lane 2v2 Early: ${a.displayName} + ${b.displayName}` };
+    push({ score: 1.5, reason: `Kombo Lane 2v2 Early: ${a.displayName} + ${b.displayName}` });
   }
   if (bIsLaneUtility && aIsEarlyBully) {
-    return { score: 1.5, reason: `Kombo Lane 2v2 Early: ${b.displayName} + ${a.displayName}` };
+    push({ score: 1.5, reason: `Kombo Lane 2v2 Early: ${b.displayName} + ${a.displayName}` });
   }
 
   // Brawl / Sustain Deathball: Double Bruiser Frontline Synergy
   if (aArch.has('bruiser') && bArch.has('bruiser') && a.role === 'All-Rounder' && b.role === 'All-Rounder') {
-    return { score: 1.2, reason: `Sinergi Brawl Frontline: ${a.displayName} + ${b.displayName}` };
+    push({ score: 1.2, reason: `Sinergi Brawl Frontline: ${a.displayName} + ${b.displayName}` });
   }
 
   // Big Unite 5v5 Rayquaza Combo: AoE Unite Setup + High-Impact AoE Unite Carry
@@ -580,12 +794,12 @@ export function evaluatePairSynergy(
       reason: `Kombo Big Unite 5v5: ${setup.displayName} + ${dmg.displayName}`,
     };
   };
-  const bigUniteAB = checkBigUniteCombo(a, b);
-  if (bigUniteAB) return bigUniteAB;
-  const bigUniteBA = checkBigUniteCombo(b, a);
-  if (bigUniteBA) return bigUniteBA;
+  push(checkBigUniteCombo(a, b));
+  push(checkBigUniteCombo(b, a));
 
-  return null;
+  if (matches.length === 0) return null;
+  matches.sort((x, y) => y.score - x.score);
+  return matches[0];
 }
 
 // All-Rounders played competitively as Utility Stun / Exp. Share Support (like Psyduck)
@@ -675,10 +889,11 @@ export const TARGET_LOCK_ANTI_ASSASSIN_SLUGS = new Set([
 export const DASH_RELIANT_SLUGS = new Set([
   'zoroark', 'dodrio', 'leafeon', 'talonflame', 'tsareena', 'lucario', 'mega-lucario',
   'zeraora', 'urshifu', 'ceruledge', 'blaziken', 'meowscarada', 'absol', 'rapidash',
+  'scizor', 'scyther', 'gyarados', 'mega-gyarados', 'pawmot', 'quaquaval', 'azumarill', 'greninja',
 ]);
 
 export const IMMOBILE_GLASS_CARRY_SLUGS = new Set([
-  'decidueye', 'gardevoir', 'chandelure', 'duraludon',
+  'decidueye', 'gardevoir', 'chandelure', 'duraludon', 'espeon', 'delphox', 'ninetales', 'toxtricity',
 ]);
 
 export const PEEL_PROTECTOR_SLUGS = new Set([
@@ -696,10 +911,7 @@ export function isTeamHealer(
   setup?: PickSetup,
   overrides?: PokemonOverridesMap | null
 ): boolean {
-  const ov = overrides?.[p.slug];
-  const m1 = (setup?.move1 || ov?.defaultMove1 || p.moves?.slot1?.[0] || '').toLowerCase();
-  const m2 = (setup?.move2 || ov?.defaultMove2 || p.moves?.slot2?.[0] || '').toLowerCase();
-  const moves = `${m1} ${m2}`;
+  const { combined: moves } = getEffectiveMoves(p, setup, overrides);
 
   if (p.slug === 'umbreon') return moves.includes('wish') || !moves.includes('snarl');
   if (p.slug === 'vaporeon') return moves.includes('aqua ring');
@@ -713,24 +925,27 @@ export function isTeamHealer(
   return false;
 }
 
-// High-Impact Big Unite Moves (penentu war 5v5 Rayquaza menit 2:00)
+// High-Impact Big Unite Moves (penentu war 5v5 Rayquaza menit 2:00 — 34 hero)
 export const BIG_UNITE_SLUGS = new Set([
   'blastoise', 'espeon', 'quaquaval', 'slowbro', 'suicune', 'ceruledge', 'trevenant',
   'umbreon', 'psyduck', 'hoopa', 'mr-mime', 'machamp', 'gyarados', 'mega-gyarados',
   'miraidon', 'garchomp', 'charizard', 'mega-charizard-x', 'mega-charizard-y',
   'crustle', 'snorlax', 'blissey', 'mega-lucario', 'mewtwox', 'mewtwoy',
   'skeledirge', 'alcremie', 'ho-oh', 'solgaleo',
+  'gardevoir', 'delphox', 'wigglytuff', 'clefable', 'duraludon',
 ]);
 
 export const BIG_UNITE_SETUP_SLUGS = new Set([
   'blastoise', 'slowbro', 'suicune', 'trevenant', 'umbreon', 'psyduck',
   'hoopa', 'mr-mime', 'snorlax', 'crustle', 'ho-oh', 'blissey', 'alcremie',
+  'wigglytuff', 'clefable',
 ]);
 
 export const BIG_UNITE_DAMAGE_SLUGS = new Set([
   'espeon', 'quaquaval', 'ceruledge', 'machamp', 'gyarados', 'mega-gyarados',
   'miraidon', 'garchomp', 'charizard', 'mega-charizard-x', 'mega-charizard-y',
   'mega-lucario', 'mewtwox', 'mewtwoy', 'skeledirge', 'solgaleo',
+  'gardevoir', 'delphox', 'duraludon',
 ]);
 
 export const SHIELD_HEAVY_SLUGS = new Set([
@@ -767,6 +982,7 @@ export interface HeroMatchupEvaluation {
   antiSynergyPenalty: number;
   blocked: boolean;
   hardCounterReasons: string[];
+  hardCounterDetails: { reason: string; weight: number }[];
   antiSynergyReasons: string[];
 }
 
@@ -778,18 +994,34 @@ export function evaluateHeroMatchup(
   enemyTeam: PokemonData[],
   allyTeam: PokemonData[],
   overrides?: PokemonOverridesMap | null,
-  enemySetupsBySlug?: Record<string, PickSetup | undefined>
+  enemySetupsBySlug?: Record<string, PickSetup | undefined>,
+  allySetupsBySlug?: Record<string, PickSetup | undefined>
 ): HeroMatchupEvaluation {
   let hardCounterBonus = 0;
   let antiSynergyPenalty = 0;
   let blocked = false;
   const hardCounterReasons: string[] = [];
+  const hardCounterDetails: { reason: string; weight: number }[] = [];
   const antiSynergyReasons: string[] = [];
 
-  const enemySlugs = new Set(enemyTeam.map((e) => e.slug));
-  const enemyClefableMoves = `${enemySetupsBySlug?.clefable?.move1 || ''} ${enemySetupsBySlug?.clefable?.move2 || ''}`.toLowerCase();
-  const enemyHasClefableGravity =
-    enemySlugs.has('clefable') && !enemyClefableMoves.includes('follow me');
+  const pushCounter = (reason: string, weight: number) => {
+    hardCounterBonus += weight;
+    hardCounterReasons.push(reason);
+    hardCounterDetails.push({ reason, weight });
+  };
+
+  const enemyClefable = enemyTeam.find((e) => e.slug === 'clefable');
+  const enemyHasClefableGravity = Boolean(
+    enemyClefable &&
+      !getEffectiveMoves(enemyClefable, enemySetupsBySlug?.clefable, overrides).combined.includes(
+        'follow me'
+      )
+  );
+  const candidateMoves = getEffectiveMoves(
+    candidate,
+    allySetupsBySlug?.[candidate.slug],
+    overrides
+  ).combined;
 
   const enemyDivers = enemyTeam.filter((e) => HARD_DIVE_SLUGS.has(e.slug));
   const enemyAssassins = enemyTeam.filter((e) => ASSASSIN_SLUGS.has(e.slug));
@@ -809,15 +1041,25 @@ export function evaluateHeroMatchup(
   );
 
   const allyHasStrongPeel = allyTeam.some((a) => PEEL_PROTECTOR_SLUGS.has(a.slug));
-  const allyLateScalers = allyTeam.filter((a) => a.traits.includes('Late-game scaling')).length;
+  const allyLateCarryScalers = allyTeam.filter(
+    (a) =>
+      a.traits.includes('Late-game scaling') &&
+      a.role !== 'Defender' &&
+      a.role !== 'Supporter' &&
+      !UTILITY_SUPPORT_FLEX_SLUGS.has(a.slug)
+  ).length;
 
   // === HARD COUNTERS (Aggressive Boost) ===
-  // 1. Clefable Gravity hard-counters Dash/Dive comps
-  if (candidate.slug === 'clefable' && enemyDashHeavy.length >= 1) {
+  // 1. Clefable Gravity (move-aware! Skips when configured/picked as Follow Me)
+  if (
+    candidate.slug === 'clefable' &&
+    !candidateMoves.includes('follow me') &&
+    enemyDashHeavy.length >= 1
+  ) {
     const pts = enemyDashHeavy.length >= 2 ? 3.4 : 2.7;
-    hardCounterBonus += pts;
-    hardCounterReasons.push(
-      `Hard Counter Gravity vs ${enemyDashHeavy.slice(0, 2).map((e) => e.displayName).join('/')}`
+    pushCounter(
+      `Hard Counter Gravity vs ${enemyDashHeavy.slice(0, 2).map((e) => e.displayName).join('/')}`,
+      pts
     );
   }
 
@@ -825,9 +1067,9 @@ export function evaluateHeroMatchup(
   let triggeredLockCounter = false;
   if (TARGET_LOCK_ANTI_ASSASSIN_SLUGS.has(candidate.slug) && enemyAssassins.length >= 1) {
     const pts = enemyAssassins.length >= 2 ? 3.2 : 2.6;
-    hardCounterBonus += pts;
-    hardCounterReasons.push(
-      `Hard Counter Lock-Target vs Assassin (${enemyAssassins.slice(0, 2).map((e) => e.displayName).join('/')})`
+    pushCounter(
+      `Hard Counter Lock-Target vs Assassin (${enemyAssassins.slice(0, 2).map((e) => e.displayName).join('/')})`,
+      pts
     );
     triggeredLockCounter = true;
   }
@@ -835,38 +1077,49 @@ export function evaluateHeroMatchup(
   // 2b. Lockdown tanks/utility supports hard-counter Dive & Hypercarries
   if (!triggeredLockCounter && ANTI_DIVE_LOCKDOWN_SLUGS.has(candidate.slug) && enemyDivers.length >= 1) {
     const pts = enemyDivers.length >= 2 ? 3.1 : 2.5;
-    hardCounterBonus += pts;
-    hardCounterReasons.push(
-      `Hard Counter Lockdown vs ${enemyDivers.slice(0, 2).map((e) => e.displayName).join('/')}`
+    pushCounter(
+      `Hard Counter Lockdown vs ${enemyDivers.slice(0, 2).map((e) => e.displayName).join('/')}`,
+      pts
     );
+    triggeredLockCounter = true;
   }
 
-  // 3. Blissey Safeguard hard-counters Heavy CC comps
-  if (candidate.slug === 'blissey' && enemyHeavyCC.length >= 2) {
-    hardCounterBonus += 3.0;
-    hardCounterReasons.push(
-      `Hard Counter Safeguard vs Heavy CC (${enemyHeavyCC.slice(0, 2).map((e) => e.displayName).join('/')})`
-    );
-  }
-
-  // 4. Dive Assassins hard-counter Immobile Poke/Backline carries (when enemy lacks Gravity Clefable & target-lock counters)
+  // 3. Blissey Safeguard (move-aware! Skips if Blissey is explicitly Soft-Boiled without Safeguard)
   if (
+    candidate.slug === 'blissey' &&
+    (candidateMoves.includes('safeguard') || !candidateMoves.includes('soft-boiled')) &&
+    enemyHeavyCC.length >= 2
+  ) {
+    pushCounter(
+      `Hard Counter Safeguard vs Heavy CC (${enemyHeavyCC.slice(0, 2).map((e) => e.displayName).join('/')})`,
+      3.0
+    );
+  }
+
+  // 4. Dive Assassins / Bruisers hard-counter Immobile Poke/Backline (no double-dip with Lock-Target!)
+  if (
+    !triggeredLockCounter &&
     HARD_DIVE_SLUGS.has(candidate.slug) &&
     enemyImmobileBackline.length >= 1 &&
     !enemyHasClefableGravity &&
     (!ASSASSIN_SLUGS.has(candidate.slug) || enemyTargetLockers.length === 0)
   ) {
     const pts = enemyImmobileBackline.length >= 2 ? 3.0 : 2.3;
-    hardCounterBonus += pts;
-    hardCounterReasons.push(
-      `Hard Counter Dive vs ${enemyImmobileBackline.slice(0, 2).map((e) => e.displayName).join('/')}`
+    pushCounter(
+      `Hard Counter Dive vs ${enemyImmobileBackline.slice(0, 2).map((e) => e.displayName).join('/')}`,
+      pts
     );
   }
 
-  // 5. True-damage / Shield-piercing carries counter heavy Shield comps
-  if (ANTI_SHIELD_SLUGS.has(candidate.slug) && enemyShieldHeavy.length >= 2) {
-    hardCounterBonus += 2.6;
-    hardCounterReasons.push(`Hard Counter Anti-Shield vs ${enemyShieldHeavy.slice(0, 2).map((e) => e.displayName).join('/')}`);
+  // 5. True-damage / Shield-piercing carries counter heavy Shield comps (Urshifu only Wicked Blow!)
+  const isEffectiveAntiShield =
+    ANTI_SHIELD_SLUGS.has(candidate.slug) &&
+    !(candidate.slug === 'urshifu' && candidateMoves.includes('surging'));
+  if (isEffectiveAntiShield && enemyShieldHeavy.length >= 2) {
+    pushCounter(
+      `Hard Counter Anti-Shield vs ${enemyShieldHeavy.slice(0, 2).map((e) => e.displayName).join('/')}`,
+      2.6
+    );
   }
 
   // 6. Disengage / Peel frontliners & Utility Stun (Suicune / Psyduck) counter heavy Melee Brawl
@@ -874,8 +1127,7 @@ export function evaluateHeroMatchup(
     ['wigglytuff', 'mr-mime', 'snorlax', 'blastoise', 'suicune', 'psyduck'].includes(candidate.slug) &&
     enemyBruisers.length >= 2
   ) {
-    hardCounterBonus += 2.4;
-    hardCounterReasons.push(`Hard Counter Disengage vs Melee Brawl`);
+    pushCounter('Hard Counter Disengage vs Melee Brawl', 2.4);
   }
 
   // === HARD-BLOCK ANTI-SYNERGIES ===
@@ -884,20 +1136,23 @@ export function evaluateHeroMatchup(
     if (!allyHasStrongPeel || enemyDivers.length >= 2) {
       blocked = true;
       antiSynergyPenalty += 6.0;
-      antiSynergyReasons.push(
-        `Anti-Synergy: rentan di-dive ${enemyDivers[0].displayName}`
-      );
+      antiSynergyReasons.push(`Anti-Synergy: rentan di-dive ${enemyDivers[0].displayName}`);
     } else {
       antiSynergyPenalty += 2.2;
       antiSynergyReasons.push(`Hati-hati dive ${enemyDivers[0].displayName}`);
     }
   }
 
-  // 2. Heavy dash-reliant diver into Enemy Clefable (Gravity only, not Follow Me)
+  // 2. Heavy dash-reliant diver into Enemy Clefable (Gravity only, move-aware for Urshifu Wicked Blow)
   if (enemyHasClefableGravity && DASH_RELIANT_SLUGS.has(candidate.slug)) {
-    blocked = true;
-    antiSynergyPenalty += 6.0;
-    antiSynergyReasons.push('Anti-Synergy: ter-counter Clefable Gravity');
+    if (candidate.slug === 'urshifu' && candidateMoves.includes('wicked blow')) {
+      antiSynergyPenalty += 2.5;
+      antiSynergyReasons.push('Hati-hati Gravity Clefable (Wicked Blow)');
+    } else {
+      blocked = true;
+      antiSynergyPenalty += 6.0;
+      antiSynergyReasons.push('Anti-Synergy: ter-counter Clefable Gravity');
+    }
   }
 
   // 3. Assassin into Enemy Target-Lock (Morpeko, Mimikyu, Rapidash, Mega Charizard X, Machamp, Pikachu, Slowbro, Umbreon)
@@ -916,11 +1171,16 @@ export function evaluateHeroMatchup(
     }
   }
 
-  // 4. 3rd Late-game EXP-hungry scaler anti-synergy
-  if (allyLateScalers >= 2 && candidate.traits.includes('Late-game scaling')) {
+  // 4. 3rd Late-game EXP-hungry CARRY scaler anti-synergy (Defenders/Supporters/Suicune excluded!)
+  const candidateIsCarryScaler =
+    candidate.traits.includes('Late-game scaling') &&
+    candidate.role !== 'Defender' &&
+    candidate.role !== 'Supporter' &&
+    !UTILITY_SUPPORT_FLEX_SLUGS.has(candidate.slug);
+  if (allyLateCarryScalers >= 2 && candidateIsCarryScaler) {
     blocked = true;
     antiSynergyPenalty += 5.5;
-    antiSynergyReasons.push('Anti-Synergy: terlalu banyak Late-Game scaler (rebutan EXP)');
+    antiSynergyReasons.push('Anti-Synergy: terlalu banyak Late-Game carry (rebutan EXP)');
   }
 
   return {
@@ -928,6 +1188,7 @@ export function evaluateHeroMatchup(
     antiSynergyPenalty,
     blocked,
     hardCounterReasons,
+    hardCounterDetails,
     antiSynergyReasons,
   };
 }

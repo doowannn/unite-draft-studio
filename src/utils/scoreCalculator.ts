@@ -133,14 +133,16 @@ export function applyScoreEvent(
 ): ScoreMatchState {
   const {
     scoringTeam,
-    aeosEnergy,
     source = 'dunk',
     note,
     overrideDouble,
     preserveId,
     preserveTimestamp,
   } = params;
-  if (aeosEnergy <= 0) return state;
+  const rawAeos = Number(params.aeosEnergy);
+  if (!Number.isFinite(rawAeos) || rawAeos <= 0) return state;
+  // Cap manual player dunks at official UNITE max carried Aeos Energy (50)
+  const aeosEnergy = source === 'dunk' ? Math.min(50, Math.round(rawAeos)) : Math.round(rawAeos);
 
   const next = cloneState(state);
   const defendingSide: 'left' | 'right' = scoringTeam === 'left' ? 'right' : 'left';
@@ -225,6 +227,9 @@ export function undoLastScoreEvent(state: ScoreMatchState): ScoreMatchState {
   rebuilt.right.bottomRegis = state.right.bottomRegis;
   rebuilt.left.rayquazaSecured = state.left.rayquazaSecured;
   rebuilt.right.rayquazaSecured = state.right.rayquazaSecured;
+  // Ensure regielekiPushes & broken/overcap goal stats are derived strictly from remaining logs
+  rebuilt.left.regielekiPushes = 0;
+  rebuilt.right.regielekiPushes = 0;
 
   for (const log of remainingLogs) {
     rebuilt = applyScoreEvent(rebuilt, {
@@ -290,11 +295,20 @@ export function getLeftTeamAdvice(state: ScoreMatchState): LeftTeamAdvice {
     const parts1x: string[] = [];
     if (full50Dunks > 0) parts1x.push(`${full50Dunks} dunk @50`);
     if (rem1x > 0 || full50Dunks === 0) parts1x.push(`1 dunk @${rem1x}`);
+    const singleDunk2xAeos = Math.ceil(pointsNeededToLead / 2);
+    const finalStretchHint =
+      singleDunk2xAeos <= 50
+        ? `1 dunk @${singleDunk2xAeos} (2x = ${singleDunk2xAeos * 2})`
+        : `${Math.floor(pointsNeededToLead / 100)} dunk @50 (2x)${
+            pointsNeededToLead % 100 > 0
+              ? ` + 1 dunk @${Math.ceil((pointsNeededToLead % 100) / 2)} (2x)`
+              : ''
+          }`;
     return {
       status: 'trailing',
       diff,
       headline: `${name} tertinggal ${deficit} poin.`,
-      detail: `Fase 1x (Pre-2:00): butuh ${parts1x.join(' + ')} (atau ${Math.ceil(pointsNeededToLead / 2)} Aeos saat 2x Final Stretch) untuk unggul.`,
+      detail: `Fase 1x (Pre-2:00): butuh ${parts1x.join(' + ')} (atau ${finalStretchHint} saat Final Stretch) untuk unggul.`,
     };
   }
 
@@ -308,10 +322,16 @@ export function getLeftTeamAdvice(state: ScoreMatchState): LeftTeamAdvice {
     parts.push(`1 dunk @${Math.min(50, remainderAeos2x)} (2x)`);
   }
 
+  const tieAeos2x = Math.ceil(deficit / 2);
+  const tieHint =
+    deficit <= 100 && tieAeos2x <= 50
+      ? ` (seri tepat butuh 1 dunk @${tieAeos2x} = ${tieAeos2x * 2})`
+      : '';
+
   return {
     status: 'trailing',
     diff,
     headline: `${name} tertinggal ${deficit} poin.`,
-    detail: `Di 2x Final Stretch butuh minimal ${parts.join(' + ')} untuk membalikkan skor.`,
+    detail: `Di 2x Final Stretch butuh minimal ${parts.join(' + ')} untuk membalikkan skor${tieHint}.`,
   };
 }

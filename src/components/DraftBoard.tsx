@@ -5,11 +5,16 @@ import {
   Ban,
   BookOpen,
   Check,
+  ChevronDown,
+  ChevronUp,
+  ClipboardCheck,
   Copy,
   Download,
+  Eye,
   FilePlus2,
   FolderOpen,
   Lightbulb,
+  Pin,
   Plus,
   RotateCcw,
   Save,
@@ -20,7 +25,10 @@ import {
 } from 'lucide-react';
 import { BATTLE_ITEMS, HELD_ITEMS } from '../data/items';
 import { POKEMON_BY_SLUG, POKEMON_LIST, ROLE_META } from '../data/pokemonCatalog';
-import { getConflictingSpeciesSlugs } from '../data/synergies';
+import {
+  getGlobalCharacterConflictSlugs,
+  getTeamPickConflicts,
+} from '../data/synergies';
 import type { BanCount, DraftMode, DraftSet, PickSetup, SavedDraft, TeamSide } from '../types/draft';
 import type {
   AttackRange,
@@ -38,6 +46,8 @@ import {
   getBanStrategyGuidance,
   getDraftHelperRecommendations,
   getDraftPickPhaseInfo,
+  predictEnemyRemainingPicks,
+  type TeamAnalysis,
 } from '../utils/analyzer';
 import {
   createEmptySet,
@@ -48,13 +58,16 @@ import {
 } from '../utils/draftOrder';
 import {
   formatDraftForDiscord,
+  formatSeriesForDiscord,
   loadActiveDraft,
   safeCopyText,
   saveActiveDraft,
+  type DraftSessionTag,
 } from '../utils/storage';
 import { RoleIcon } from './BrandAssets';
 import { DraftAnalysisPanel } from './DraftAnalysisPanel';
 import { PokemonAvatar } from './PokemonAvatar';
+import { RivalQuickDrawer, type RivalDrawerDraftContext } from './RivalQuickDrawer';
 
 interface DraftBoardProps {
   myTeam: RivalTeam;
@@ -64,7 +77,6 @@ interface DraftBoardProps {
   savedDrafts: SavedDraft[];
   onSaveDraft: (draft: SavedDraft) => void;
   onDeleteDraft: (id: string) => void;
-  onOpenRivalDrawer: (rivalId: string) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -83,6 +95,62 @@ const ROLES: (PokemonRole | 'All')[] = [
   'Supporter',
 ];
 
+const ROUTE_CYCLE: (RouteName | undefined)[] = [
+  undefined,
+  'Upper Route',
+  'Jungle',
+  'Lower Route',
+];
+
+const ROUTE_SHORT: Record<RouteName, { pill: string; mini: string }> = {
+  'Upper Route': { pill: 'Top', mini: 'T' },
+  Jungle: { pill: 'Jgl', mini: 'J' },
+  'Lower Route': { pill: 'Bot', mini: 'B' },
+};
+
+const BATTLE_ITEM_SHORT: Record<string, string> = {
+  'Eject Button': 'Eject',
+  'Full Heal': 'F.Heal',
+  'X Speed': 'X-Spd',
+  'Slow Smoke': 'Slow',
+  Potion: 'Potion',
+  'X Attack': 'X-Atk',
+  'Shedinja Doll': 'Doll',
+  'Goal-Getter': 'Goal',
+  'Fluffy Tail': 'Tail',
+};
+
+function buildAssignedRouteMap(analysis: TeamAnalysis): Record<string, RouteName> {
+  const map: Record<string, RouteName> = {};
+  for (const r of ['Upper Route', 'Jungle', 'Lower Route'] as const) {
+    for (const p of analysis.routes[r]) {
+      map[p.slug] = r;
+    }
+  }
+  return map;
+}
+
+function getKeyHeldBadges(heldItems?: [string, string, string]): { label: string; cls: string }[] {
+  if (!heldItems) return [];
+  const badges: { label: string; cls: string }[] = [];
+  const hasExp = heldItems.includes('Exp. Share');
+  const hasCurse =
+    heldItems.includes('Curse Bangle') || heldItems.includes('Curse Incense');
+  if (hasExp) {
+    badges.push({
+      label: 'Exp',
+      cls: 'bg-cyan-500/20 text-cyan-200 border-cyan-500/35',
+    });
+  }
+  if (hasCurse) {
+    badges.push({
+      label: 'Curse',
+      cls: 'bg-rose-500/20 text-rose-200 border-rose-500/35',
+    });
+  }
+  return badges;
+}
+
 export function DraftBoard({
   myTeam,
   rivalTeams,
@@ -91,7 +159,6 @@ export function DraftBoard({
   savedDrafts,
   onSaveDraft,
   onDeleteDraft,
-  onOpenRivalDrawer,
   onNotify,
 }: DraftBoardProps) {
   const initialActive = useMemo(() => loadActiveDraft(), []);
@@ -105,6 +172,9 @@ export function DraftBoard({
     () => initialActive?.draftName || 'Singkong Keju - LCQ Prep'
   );
   const [mode, setMode] = useState<DraftMode>(() => initialActive?.mode || 'fearless');
+  const [sessionTag, setSessionTag] = useState<DraftSessionTag>(
+    () => initialActive?.sessionTag || 'prep'
+  );
   const [banCount, setBanCount] = useState<BanCount>(() => initialActive?.banCount || 3);
   const [myTeamSide, setMyTeamSide] = useState<TeamSide>(() => initialActive?.myTeamSide || 'left');
   const [opponentRivalId, setOpponentRivalId] = useState<string>(
@@ -152,13 +222,18 @@ export function DraftBoard({
     side?: TeamSide;
   } | null>(null);
   const [helperRoute, setHelperRoute] = useState<RouteName | 'All'>('All');
+  const [previewSlug, setPreviewSlug] = useState<string | null>(null);
 
+  const [showFearlessDetail, setShowFearlessDetail] = useState(false);
+  const [showSetResultBar, setShowSetResultBar] = useState(false);
+  const [drawerRivalId, setDrawerRivalId] = useState<string | null>(null);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [mobileEditSlot, setMobileEditSlot] = useState<{
     phase: 'ban' | 'pick';
     side: TeamSide;
     index: number;
   } | null>(null);
+
   const boardRef = useRef<HTMLDivElement>(null);
   const exportCardRef = useRef<HTMLDivElement>(null);
   const analysisSectionRef = useRef<HTMLDivElement>(null);
@@ -175,8 +250,20 @@ export function DraftBoard({
       sets,
       activeSetIdx,
       createdAt: draftCreatedAt,
+      sessionTag,
     });
-  }, [draftId, draftName, mode, banCount, myTeamSide, opponentRivalId, sets, activeSetIdx, draftCreatedAt]);
+  }, [
+    draftId,
+    draftName,
+    mode,
+    banCount,
+    myTeamSide,
+    opponentRivalId,
+    sets,
+    activeSetIdx,
+    draftCreatedAt,
+    sessionTag,
+  ]);
 
   // Escape key closes History Modal or Mobile Edit Sheet
   useEffect(() => {
@@ -199,7 +286,7 @@ export function DraftBoard({
   );
   const isDraftComplete = nextTurn === null;
 
-  // Automatically derive Live Draft Helper tab (Ban/Pick) & active side from current turn (zero useEffect ping-pong!)
+  // Automatically derive Live Draft Helper tab (Ban/Pick) & active side from current turn
   const activeTurnPhase = manualSlot?.phase ?? nextTurn?.phase ?? 'pick';
   const activeTurnSide = manualSlot?.side ?? nextTurn?.side ?? myTeamSide;
   const currentTurnKey = `${activeSetIdx}-${activeTurnPhase}-${activeTurnSide}-${manualSlot?.index ?? nextTurn?.index ?? 'done'}`;
@@ -226,10 +313,38 @@ export function DraftBoard({
     }));
 
   const takenInSet = useMemo(() => getTakenInSet(activeSet), [activeSet]);
-  const fearlessLocked = useMemo(
-    () => (mode === 'fearless' ? getFearlessLockedSlugs(sets, activeSetIdx) : new Set<string>()),
-    [mode, sets, activeSetIdx]
-  );
+
+  // Fearless lockout across earlier sets (including global same-character Scyther <-> Scizor)
+  const fearlessLocked = useMemo(() => {
+    if (mode !== 'fearless') return new Set<string>();
+    const base = getFearlessLockedSlugs(sets, activeSetIdx);
+    const expanded = new Set<string>(base);
+    for (const s of base) {
+      for (const c of getGlobalCharacterConflictSlugs(s)) {
+        expanded.add(c);
+      }
+    }
+    return expanded;
+  }, [mode, sets, activeSetIdx]);
+
+  // Active slot pick conflicts (Global Scyther/Scizor across both teams; Mega/X/Y same-team only)
+  const activeTargetSlot = manualSlot || nextTurn;
+  const activePickConflicts = useMemo(() => {
+    const blocked = new Set<string>();
+    if (!activeTargetSlot || activeTargetSlot.phase !== 'pick') return blocked;
+    const sameTeamPicks = (
+      activeTargetSlot.side === 'left' ? activeSet.leftPicks : activeSet.rightPicks
+    ).filter((_, idx) => idx !== activeTargetSlot.index);
+    const enemyTeamPicks =
+      activeTargetSlot.side === 'left' ? activeSet.rightPicks : activeSet.leftPicks;
+
+    for (const p of POKEMON_LIST) {
+      if (getTeamPickConflicts(p.slug, sameTeamPicks, enemyTeamPicks).length > 0) {
+        blocked.add(p.slug);
+      }
+    }
+    return blocked;
+  }, [activeTargetSlot, activeSet.leftPicks, activeSet.rightPicks]);
 
   const leftSetupsBySlug = useMemo(() => {
     const map: Record<string, PickSetup | undefined> = {};
@@ -266,6 +381,29 @@ export function DraftBoard({
     [activeSet.rightPicks, pokemonOverrides, rightSetupsBySlug, tierList]
   );
 
+  const leftAssignedRoutes = useMemo(() => buildAssignedRouteMap(leftAnalysis), [leftAnalysis]);
+  const rightAssignedRoutes = useMemo(() => buildAssignedRouteMap(rightAnalysis), [rightAnalysis]);
+
+  const leftTopWinCon = useMemo(
+    () => computeWinConditions(leftAnalysis, rightAnalysis, pokemonOverrides)[0] || null,
+    [leftAnalysis, rightAnalysis, pokemonOverrides]
+  );
+  const rightTopWinCon = useMemo(
+    () => computeWinConditions(rightAnalysis, leftAnalysis, pokemonOverrides)[0] || null,
+    [rightAnalysis, leftAnalysis, pokemonOverrides]
+  );
+
+  // Singkong Keju comfort pool slugs for subtle SKJ grid landmark (P0.4)
+  const myTeamPoolSlugs = useMemo(() => {
+    const pool = new Set<string>();
+    for (const pl of myTeam.players) {
+      for (const s of pl.priorityPicks.mustBan) pool.add(s);
+      for (const s of pl.priorityPicks.primary) pool.add(s);
+      for (const s of pl.priorityPicks.comfort) pool.add(s);
+    }
+    return pool;
+  }, [myTeam.players]);
+
   const rivalHighlights = useMemo(() => {
     const mustBan = new Set<string>();
     const priority = new Set<string>();
@@ -281,13 +419,43 @@ export function DraftBoard({
       }
     };
 
-    // If rival is on Right (Oren), we are First Pick (Ungu) -> highlight firstPickBans
     if (rightRivalId) applyTeam(rightRivalId, 'first');
-    // If rival is on Left (Ungu), we are Second Pick (Oren) -> highlight secondPickBans
     if (leftRivalId) applyTeam(leftRivalId, 'second');
 
     return { mustBan, priority };
   }, [leftRivalId, rightRivalId, rivalTeams]);
+
+  // Detect unsaved draft changes against savedDrafts (P0.4)
+  const isDraftDirty = useMemo(() => {
+    const saved = savedDrafts.find((d) => d.id === draftId);
+    const hasAnyPickOrBan = sets.some((s) =>
+      [...s.leftBans, ...s.rightBans, ...s.leftPicks, ...s.rightPicks].some(Boolean)
+    );
+    if (!saved) return hasAnyPickOrBan;
+    const savedOpp =
+      (saved.myTeamSide ?? (saved.leftRivalId ? 'right' : 'left')) === 'left'
+        ? saved.rightRivalId || ''
+        : saved.leftRivalId || '';
+    return (
+      saved.draftName !== (draftName.trim() || 'Simulasi Draft') ||
+      saved.mode !== mode ||
+      (saved.sessionTag || 'prep') !== sessionTag ||
+      saved.banCount !== banCount ||
+      (saved.myTeamSide || 'left') !== myTeamSide ||
+      savedOpp !== opponentRivalId ||
+      JSON.stringify(saved.sets) !== JSON.stringify(sets)
+    );
+  }, [
+    savedDrafts,
+    draftId,
+    sets,
+    draftName,
+    mode,
+    sessionTag,
+    banCount,
+    myTeamSide,
+    opponentRivalId,
+  ]);
 
   const filteredPokemon = useMemo(() => {
     return POKEMON_LIST.filter((p) => {
@@ -302,10 +470,15 @@ export function DraftBoard({
   const helperActiveTeamNotes = isHelperOnMySide ? myTeam : opponentTeam;
   const helperEnemyTeamNotes = isHelperOnMySide ? opponentTeam : myTeam;
 
-  const unavailableInSetAndFearless = useMemo(
-    () => new Set([...takenInSet, ...fearlessLocked]),
-    [takenInSet, fearlessLocked]
-  );
+  const unavailableInSetAndFearless = useMemo(() => {
+    const set = new Set([...takenInSet, ...fearlessLocked]);
+    for (const s of [...activeSet.leftPicks, ...activeSet.rightPicks]) {
+      if (s) {
+        for (const c of getGlobalCharacterConflictSlugs(s)) set.add(c);
+      }
+    }
+    return set;
+  }, [takenInSet, fearlessLocked, activeSet.leftPicks, activeSet.rightPicks]);
 
   const helperRecs = useMemo(() => {
     const ally = helperSide === 'left' ? activeSet.leftPicks : activeSet.rightPicks;
@@ -396,7 +569,8 @@ export function DraftBoard({
       remainingOurBans,
       helperRoute,
       pokemonOverrides,
-      helperTeamLabel
+      helperTeamLabel,
+      helperActiveTeamNotes
     );
   }, [
     helperEnemyTeamNotes,
@@ -407,14 +581,171 @@ export function DraftBoard({
     helperRoute,
     pokemonOverrides,
     helperTeamLabel,
+    helperActiveTeamNotes,
   ]);
+
+  // P1.4: Predict remaining unpicked opponent roles & available pool from Notes Tim LCQ
+  const enemyPredictions = useMemo(() => {
+    if (!opponentTeam) return [];
+    const oppAnalysis = myTeamSide === 'left' ? rightAnalysis : leftAnalysis;
+    if (oppAnalysis.pokemon.length >= 5) return [];
+    return predictEnemyRemainingPicks(
+      opponentTeam,
+      oppAnalysis,
+      unavailableInSetAndFearless,
+      pokemonOverrides
+    ).filter((ep) => ep.candidates.length > 0);
+  }, [opponentTeam, myTeamSide, rightAnalysis, leftAnalysis, unavailableInSetAndFearless, pokemonOverrides]);
+
+  // P1.5: Non-destructive What-If Pick Preview
+  const activePreviewSlug =
+    previewSlug && !unavailableInSetAndFearless.has(previewSlug) ? previewSlug : null;
+
+  const previewComparison = useMemo(() => {
+    if (!activePreviewSlug || !POKEMON_BY_SLUG[activePreviewSlug]) return null;
+    const basePicks = helperSide === 'left' ? activeSet.leftPicks : activeSet.rightPicks;
+    const baseAnalysis = helperSide === 'left' ? leftAnalysis : rightAnalysis;
+    const baseSetups = helperSide === 'left' ? leftSetupsBySlug : rightSetupsBySlug;
+
+    const simPicks = [...basePicks];
+    let targetIdx =
+      manualSlot && manualSlot.phase === 'pick' && manualSlot.side === helperSide
+        ? manualSlot.index
+        : simPicks.findIndex((s) => !s);
+    if (targetIdx < 0) targetIdx = simPicks.length - 1;
+    if (targetIdx < 0) return null;
+    simPicks[targetIdx] = activePreviewSlug;
+
+    const p = POKEMON_BY_SLUG[activePreviewSlug];
+    const ov = pokemonOverrides[activePreviewSlug];
+    const simSetups: Record<string, PickSetup | undefined> = {
+      ...baseSetups,
+      [activePreviewSlug]: {
+        move1: ov?.defaultMove1 || p.moves.slot1[0] || '',
+        move2: ov?.defaultMove2 || p.moves.slot2[0] || '',
+        heldItems: ov?.defaultHeldItems
+          ? [...ov.defaultHeldItems]
+          : [
+              p.defaultBuild?.heldItems[0] || '',
+              p.defaultBuild?.heldItems[1] || '',
+              p.defaultBuild?.heldItems[2] || '',
+            ],
+        battleItem: ov?.defaultBattleItem || p.defaultBuild?.battleItem || 'Eject Button',
+      },
+    };
+
+    const simAnalysis = analyzeTeam(simPicks, {
+      overrides: pokemonOverrides,
+      setupsBySlug: simSetups,
+      tierList,
+    });
+
+    const baseSynergyKeys = new Set(
+      baseAnalysis.activeSynergies.map((s) => `${s.fromSlug}+${s.toSlug}`)
+    );
+    const newSynergies = simAnalysis.activeSynergies.filter(
+      (s) => !baseSynergyKeys.has(`${s.fromSlug}+${s.toSlug}`)
+    );
+    const recMatch = helperRecs.find((r) => r.pokemon.slug === activePreviewSlug);
+
+    return {
+      pokemon: p,
+      baseScore: baseAnalysis.overallScore,
+      simScore: simAnalysis.overallScore,
+      delta: simAnalysis.overallScore - baseAnalysis.overallScore,
+      routes: simAnalysis.routes,
+      newSynergies,
+      reasons: recMatch?.reasons || [],
+    };
+  }, [
+    activePreviewSlug,
+    helperSide,
+    activeSet.leftPicks,
+    activeSet.rightPicks,
+    leftAnalysis,
+    rightAnalysis,
+    leftSetupsBySlug,
+    rightSetupsBySlug,
+    manualSlot,
+    pokemonOverrides,
+    tierList,
+    helperRecs,
+  ]);
+
+  // P2.1: Fearless Series Pool Audit (per-set burn + Singkong Keju player comfort depletion)
+  const fearlessAudit = useMemo(() => {
+    const priorSets = sets.slice(0, activeSetIdx).map((s) => ({
+      id: s.id,
+      name: s.name,
+      myPicks: (myTeamSide === 'left' ? s.leftPicks : s.rightPicks).filter(
+        (slug): slug is string => Boolean(slug)
+      ),
+      oppPicks: (myTeamSide === 'left' ? s.rightPicks : s.leftPicks).filter(
+        (slug): slug is string => Boolean(slug)
+      ),
+    }));
+
+    const playerDepletion = myTeam.players
+      .map((pl) => {
+        const totalPool = Array.from(
+          new Set([
+            ...pl.priorityPicks.mustBan,
+            ...pl.priorityPicks.primary,
+            ...pl.priorityPicks.comfort,
+          ])
+        );
+        const available = totalPool.filter((slug) => !unavailableInSetAndFearless.has(slug));
+        return {
+          id: pl.id,
+          slotNumber: pl.slotNumber,
+          ign: pl.ign,
+          role: pl.role,
+          totalCount: totalPool.length,
+          availableSlugs: available,
+          isCritical: totalPool.length > 0 && available.length <= 1,
+        };
+      })
+      .filter((p) => p.totalCount > 0);
+
+    return {
+      priorSets,
+      playerDepletion,
+      criticalCount: playerDepletion.filter((p) => p.isCritical).length,
+    };
+  }, [sets, activeSetIdx, myTeamSide, myTeam.players, unavailableInSetAndFearless]);
+
+  // P0.3: Live Draft Context for RivalQuickDrawer
+  const drawerTeam =
+    drawerRivalId === myTeam.id
+      ? myTeam
+      : drawerRivalId
+      ? rivalTeams.find((t) => t.id === drawerRivalId) || null
+      : null;
+
+  const drawerDraftContext: RivalDrawerDraftContext = {
+    bannedSlugs: new Set<string>(
+      [...activeSet.leftBans, ...activeSet.rightBans].filter((s): s is string => Boolean(s))
+    ),
+    pickedSlugs: new Set<string>(
+      [...activeSet.leftPicks, ...activeSet.rightPicks].filter((s): s is string => Boolean(s))
+    ),
+    fearlessSlugs: fearlessLocked,
+    conflictSlugs: activePickConflicts,
+    activeSlotLabel: activeTargetSlot
+      ? `${activeTargetSlot.side === 'left' ? leftTeamName : rightTeamName} ${
+          activeTargetSlot.phase === 'ban' ? 'Ban' : 'Pick'
+        } ${activeTargetSlot.index + 1}`
+      : null,
+    activePhase: activeTargetSlot?.phase ?? null,
+    onSelectPokemon: (slug: string) => handleSelectPokemon(slug),
+  };
 
   const pushSets = (updater: (prev: DraftSet[]) => DraftSet[]) => {
     setHistory((h) => [...h.slice(-25), { sets, myTeamSide, activeSetIdx }]);
     setSets(updater);
   };
 
-  const handleSelectPokemon = (slug: string) => {
+  function handleSelectPokemon(slug: string) {
     const target = manualSlot || nextTurn;
     if (!target) {
       onNotify('Semua slot di set ini sudah terisi. Klik slot tertentu untuk mengganti.');
@@ -427,23 +758,35 @@ export function DraftBoard({
       return;
     }
 
-    // Species / Mega mutual-exclusion guard within the same set
-    const conflicts = getConflictingSpeciesSlugs(slug);
-    const activePickSlugs = [...activeSet.leftPicks, ...activeSet.rightPicks].filter(
-      (s): s is string => Boolean(s)
-    );
     if (target.phase === 'pick') {
-      const hit = conflicts.find((c) => activePickSlugs.includes(c));
-      if (hit) {
+      const sameTeamPicks = (
+        target.side === 'left' ? activeSet.leftPicks : activeSet.rightPicks
+      ).filter((_, idx) => idx !== target.index);
+      const enemyTeamPicks =
+        target.side === 'left' ? activeSet.rightPicks : activeSet.leftPicks;
+      const conflicts = getTeamPickConflicts(slug, sameTeamPicks, enemyTeamPicks);
+      if (conflicts.length > 0) {
+        const hit = conflicts[0];
+        const isGlobal = getGlobalCharacterConflictSlugs(slug).includes(hit);
+        const slugName = POKEMON_BY_SLUG[slug]?.displayName || slug;
+        const hitName = POKEMON_BY_SLUG[hit]?.displayName || hit;
         onNotify(
-          `${POKEMON_BY_SLUG[slug]?.displayName || slug} tidak bisa dipakai bersamaan dengan ${POKEMON_BY_SLUG[hit]?.displayName || hit} dalam 1 set.`
+          isGlobal
+            ? `${slugName} dan ${hitName} adalah karakter yang sama dan tidak bisa dipakai bersamaan dalam 1 set.`
+            : `${slugName} tidak bisa dipakai dalam satu tim yang sama dengan ${hitName} (masih bisa diambil lawan).`
         );
         return;
       }
+
       if (mode === 'fearless' && activeSetIdx < sets.length - 1) {
-        const usedInLaterSet = sets.slice(activeSetIdx + 1).some((later) =>
-          [...later.leftPicks, ...later.rightPicks].includes(slug)
-        );
+        const checkGroup = [slug, ...getGlobalCharacterConflictSlugs(slug)];
+        const usedInLaterSet = sets
+          .slice(activeSetIdx + 1)
+          .some((later) =>
+            [...later.leftPicks, ...later.rightPicks].some(
+              (laterSlug) => Boolean(laterSlug) && checkGroup.includes(laterSlug as string)
+            )
+          );
         if (usedInLaterSet) {
           onNotify(
             `Perhatian: ${POKEMON_BY_SLUG[slug]?.displayName || slug} sudah dipakai di set berikutnya (Fearless).`
@@ -491,7 +834,8 @@ export function DraftBoard({
       })
     );
     setManualSlot(null);
-  };
+    setPreviewSlug(null);
+  }
 
   const handleClearSlot = (phase: 'ban' | 'pick', side: TeamSide, index: number) => {
     pushSets((prev) =>
@@ -537,6 +881,23 @@ export function DraftBoard({
     );
   };
 
+  const handleCycleHeroRoute = (side: TeamSide, slug: string) => {
+    const picks = side === 'left' ? activeSet.leftPicks : activeSet.rightPicks;
+    const idx = picks.indexOf(slug);
+    if (idx < 0) return;
+    const setupKey = `${side}-${idx}`;
+    const currOverride = activeSet.setups[setupKey]?.routeOverride;
+    const currPos = ROUTE_CYCLE.indexOf(currOverride);
+    const nextOverride = ROUTE_CYCLE[(currPos + 1) % ROUTE_CYCLE.length];
+    handleUpdateSetup(setupKey, { routeOverride: nextOverride });
+  };
+
+  const handleUpdateActiveSetMeta = (patch: Partial<Pick<DraftSet, 'result' | 'finalScore' | 'setNote'>>) => {
+    setSets((prev) =>
+      prev.map((s, idx) => (idx === activeSetIdx ? { ...s, ...patch } : s))
+    );
+  };
+
   const handleUndo = () => {
     if (history.length === 0) return;
     const last = history[history.length - 1];
@@ -555,18 +916,21 @@ export function DraftBoard({
     setManualSlot(null);
     setOpenSetupKey(null);
     setMobileEditSlot(null);
+    setPreviewSlug(null);
   };
 
   const handleNewDraft = () => {
     setDraftId(`draft-${Date.now()}`);
     setDraftCreatedAt(new Date().toISOString());
     setDraftName('Singkong Keju - LCQ Prep');
+    setSessionTag('prep');
     setSets([createEmptySet(0, banCount)]);
     setActiveSetIdx(0);
     setHistory([]);
     setManualSlot(null);
     setOpenSetupKey(null);
     setMobileEditSlot(null);
+    setPreviewSlug(null);
     onNotify('Draft baru dimulai.');
   };
 
@@ -587,6 +951,9 @@ export function DraftBoard({
           leftPicks: [...s.rightPicks],
           rightPicks: [...s.leftPicks],
           setups: newSetups,
+          finalScore: s.finalScore
+            ? { left: s.finalScore.right, right: s.finalScore.left }
+            : undefined,
         };
       })
     );
@@ -600,6 +967,7 @@ export function DraftBoard({
     setActiveSetIdx(nextIdx);
     setManualSlot(null);
     setOpenSetupKey(null);
+    setPreviewSlug(null);
   };
 
   const handleDeleteSet = () => {
@@ -622,6 +990,7 @@ export function DraftBoard({
     setDraftCreatedAt(d.createdAt || new Date().toISOString());
     setDraftName(d.draftName);
     setMode(d.mode);
+    setSessionTag(d.sessionTag || 'prep');
     setBanCount(d.banCount);
     setMyTeamSide(resolvedSide);
     setOpponentRivalId(resolvedOpponentId);
@@ -631,6 +1000,7 @@ export function DraftBoard({
     setManualSlot(null);
     setOpenSetupKey(null);
     setMobileEditSlot(null);
+    setPreviewSlug(null);
     setShowHistoryModal(false);
     onNotify(`Draft "${d.draftName}" dimuat.`);
   };
@@ -641,6 +1011,7 @@ export function DraftBoard({
       id: draftId,
       draftName: draftName.trim() || 'Simulasi Draft',
       mode,
+      sessionTag,
       banCount,
       myTeamSide,
       leftTeamName,
@@ -668,9 +1039,57 @@ export function DraftBoard({
       rightPicks: activeSet.rightPicks,
       leftAnalysis,
       rightAnalysis,
+      setups: activeSet.setups,
+      mode,
+      sessionTag,
+      setResult: activeSet.result,
+      finalScore: activeSet.finalScore,
+      setNote: activeSet.setNote,
     });
     const ok = await safeCopyText(text);
     onNotify(ok ? 'Ringkasan draft disalin ke clipboard.' : 'Gagal menyalin ke clipboard.');
+  };
+
+  const handleCopySeriesDiscord = async () => {
+    const analyzedSets = sets.map((s) => {
+      const lMap: Record<string, PickSetup | undefined> = {};
+      const rMap: Record<string, PickSetup | undefined> = {};
+      s.leftPicks.forEach((slug, i) => {
+        if (slug) lMap[slug] = s.setups[`left-${i}`];
+      });
+      s.rightPicks.forEach((slug, i) => {
+        if (slug) rMap[slug] = s.setups[`right-${i}`];
+      });
+      return {
+        set: s,
+        leftAnalysis: analyzeTeam(s.leftPicks, {
+          overrides: pokemonOverrides,
+          setupsBySlug: lMap,
+          tierList,
+        }),
+        rightAnalysis: analyzeTeam(s.rightPicks, {
+          overrides: pokemonOverrides,
+          setupsBySlug: rMap,
+          tierList,
+        }),
+      };
+    });
+
+    const text = formatSeriesForDiscord({
+      draftName,
+      mode,
+      sessionTag,
+      leftTeamName,
+      rightTeamName,
+      myTeamSide,
+      sets: analyzedSets,
+    });
+    const ok = await safeCopyText(text);
+    onNotify(
+      ok
+        ? `Ringkasan Series (${sets.length} Set) disalin ke clipboard.`
+        : 'Gagal menyalin series.'
+    );
   };
 
   const handleDownloadPng = async () => {
@@ -701,6 +1120,8 @@ export function DraftBoard({
     const bans = isLeft ? activeSet.leftBans : activeSet.rightBans;
     const picks = isLeft ? activeSet.leftPicks : activeSet.rightPicks;
     const analysis = isLeft ? leftAnalysis : rightAnalysis;
+    const assignedRouteMap = isLeft ? leftAssignedRoutes : rightAssignedRoutes;
+    const topWinCon = isLeft ? leftTopWinCon : rightTopWinCon;
 
     const topBar = isLeft ? 'bg-purple-500' : 'bg-orange-500';
     const labelColor = isLeft ? 'text-purple-400' : 'text-orange-400';
@@ -712,7 +1133,7 @@ export function DraftBoard({
       <div className="hidden lg:flex rounded-xl border border-[#232836] bg-[#13161d] overflow-hidden flex-col">
         <div className={`h-1 w-full ${topBar}`} />
         <div className="p-2.5 flex flex-col gap-2">
-          {/* Header: Fixed Singkong Keju vs Dropdown Tim LCQ (no manual text input) */}
+          {/* Header: Fixed Singkong Keju vs Dropdown Tim LCQ */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className={`text-[10px] font-bold uppercase tracking-wider ${labelColor}`}>
@@ -721,7 +1142,7 @@ export function DraftBoard({
               {isMySide ? (
                 <button
                   type="button"
-                  onClick={() => onOpenRivalDrawer(myTeam.id)}
+                  onClick={() => setDrawerRivalId(myTeam.id)}
                   className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded bg-purple-600/25 text-purple-200 hover:bg-purple-600/35 border border-purple-500/40 cursor-pointer"
                 >
                   <BookOpen className="w-3 h-3" /> Notes Tim
@@ -730,7 +1151,7 @@ export function DraftBoard({
                 rivalId && (
                   <button
                     type="button"
-                    onClick={() => onOpenRivalDrawer(rivalId)}
+                    onClick={() => setDrawerRivalId(rivalId)}
                     className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded bg-[#1a1f2b] text-slate-200 hover:bg-[#232938] border border-[#2a3142] cursor-pointer"
                   >
                     <BookOpen className="w-3 h-3" /> Notes
@@ -763,7 +1184,27 @@ export function DraftBoard({
               </select>
             )}
 
-            <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+            {/* Above-the-Fold Live Score, Damage/Range Split, Frontline Alert, & Top Win Con (P0.2) */}
+            <div className="flex flex-wrap items-center gap-1 text-[10px]">
+              {analysis.pokemon.length > 0 && (
+                <span
+                  title={
+                    analysis.scoreBreakdown.penalty > 0
+                      ? `Skor ${analysis.overallScore}/100 (Penalti -${analysis.scoreBreakdown.penalty})`
+                      : `Skor ${analysis.overallScore}/100 (${analysis.ratingLabel})`
+                  }
+                  className={`px-1.5 py-0.5 rounded border font-bold ${
+                    isLeft
+                      ? 'bg-purple-950/35 border-purple-500/40 text-purple-200'
+                      : 'bg-orange-950/35 border-orange-500/40 text-orange-200'
+                  }`}
+                >
+                  Skor {analysis.overallScore}
+                  {analysis.scoreBreakdown.penalty > 0
+                    ? ` (-${analysis.scoreBreakdown.penalty})`
+                    : ''}
+                </span>
+              )}
               <span className="px-1.5 py-0.5 rounded bg-[#0c0e12] border border-[#232836] text-slate-300">
                 M:{analysis.meleeCount} R:{analysis.rangedCount}
               </span>
@@ -772,8 +1213,16 @@ export function DraftBoard({
               </span>
               {analysis.pokemon.length >= 2 &&
                 (analysis.traits.find((t) => t.key === 'Frontline durability')?.count || 0) === 0 && (
-                <span className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
-                  <AlertCircle className="w-3 h-3" /> No Frontline
+                  <span className="flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
+                    <AlertCircle className="w-2.5 h-2.5" /> No Tank
+                  </span>
+                )}
+              {topWinCon && (
+                <span
+                  title={topWinCon.plan}
+                  className="px-1.5 py-0.5 rounded bg-emerald-950/35 border border-emerald-500/35 text-emerald-300 font-semibold truncate max-w-full"
+                >
+                  {topWinCon.title}
                 </span>
               )}
             </div>
@@ -832,7 +1281,7 @@ export function DraftBoard({
             </div>
           </div>
 
-          {/* Picks */}
+          {/* Picks — Compact h-[78px] footprint preserved with Route Pill & Key Item Tags */}
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               <Check className="w-3 h-3 text-slate-400" /> Picks ({picks.filter(Boolean).length}/5)
@@ -850,41 +1299,100 @@ export function DraftBoard({
               const setupKey = `${side}-${idx}`;
               const setup = activeSet.setups[setupKey];
               const isSetupOpen = openSetupKey === setupKey;
+              const resolvedRoute = slug
+                ? setup?.routeOverride || assignedRouteMap[slug]
+                : undefined;
+              const isRoutePinned = Boolean(setup?.routeOverride);
+              const keyHeldBadges = getKeyHeldBadges(setup?.heldItems);
+              const battleShort = setup?.battleItem
+                ? BATTLE_ITEM_SHORT[setup.battleItem] || setup.battleItem
+                : '';
 
               return (
                 <div key={idx} className="space-y-1.5">
                   <div
                     onClick={() => setManualSlot({ phase: 'pick', side, index: idx })}
-                    className={`relative h-[78px] flex items-center gap-2.5 px-2.5 rounded-lg border cursor-pointer transition ${
+                    className={`relative h-[78px] flex items-center gap-2 px-2.5 rounded-lg border cursor-pointer transition ${
                       isTargeted
                         ? activeBorder
                         : 'border-[#232836] bg-[#0c0e12] hover:border-slate-600'
                     }`}
                   >
-                    {p ? (
-                      <div className="w-full flex items-center gap-2.5">
+                    {p && slug ? (
+                      <div className="w-full flex items-center gap-2">
                         <PokemonAvatar slug={p.slug} size="lg" />
                         <div className="min-w-0 flex-1 space-y-1.5">
-                          <div className="flex items-center justify-between gap-1.5">
-                            <div className="flex items-center gap-1.5 min-w-0">
+                          <div className="flex items-center justify-between gap-1">
+                            <div className="flex items-center gap-1 min-w-0">
                               <span className="text-xs font-bold text-white truncate">
                                 {p.displayName}
                               </span>
-                              <RoleIcon role={p.role} className="w-3.5 h-3.5 shrink-0" />
+                              <RoleIcon role={p.role} className="w-3 h-3 shrink-0" />
                             </div>
-                            <div className="flex items-center gap-1 shrink-0">
+                            <div className="flex items-center gap-0.5 shrink-0">
+                              {resolvedRoute && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleCycleHeroRoute(side, slug);
+                                  }}
+                                  title={
+                                    isRoutePinned
+                                      ? `Route di-pin ke ${resolvedRoute} — Klik untuk ubah/reset`
+                                      : `Route otomatis (${resolvedRoute}) — Klik untuk pin/ubah`
+                                  }
+                                  className={`flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] font-bold border cursor-pointer ${
+                                    isRoutePinned
+                                      ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200'
+                                      : 'bg-[#13161d] border-[#262c3a] text-slate-300 hover:border-slate-400'
+                                  }`}
+                                >
+                                  {ROUTE_SHORT[resolvedRoute].pill}
+                                  {isRoutePinned && <Pin className="w-2 h-2 text-cyan-300" />}
+                                </button>
+                              )}
+                              {keyHeldBadges.length > 0 ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenSetupKey(isSetupOpen ? null : setupKey);
+                                  }}
+                                  title={`Held: ${setup?.heldItems.filter(Boolean).join(', ') || '-'} | Battle: ${setup?.battleItem || '-'}`}
+                                  className={`px-1 py-0.5 rounded text-[8px] font-bold border cursor-pointer ${
+                                    keyHeldBadges[0].cls
+                                  }`}
+                                >
+                                  {keyHeldBadges.map((b) => b.label).join('+')}
+                                </button>
+                              ) : (
+                                battleShort && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setOpenSetupKey(isSetupOpen ? null : setupKey);
+                                    }}
+                                    title={`Battle Item: ${setup?.battleItem} | Held: ${setup?.heldItems.filter(Boolean).join(', ') || '-'}`}
+                                    className="px-1 py-0.5 rounded text-[8px] font-semibold bg-[#13161d] border border-[#262c3a] text-slate-300 hover:text-white cursor-pointer"
+                                  >
+                                    {battleShort}
+                                  </button>
+                                )
+                              )}
                               <button
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setOpenSetupKey(isSetupOpen ? null : setupKey);
                                 }}
-                                className={`p-1 rounded-md border cursor-pointer ${
+                                className={`p-0.5 rounded border cursor-pointer ${
                                   isSetupOpen
                                     ? 'bg-[#232938] border-slate-500 text-white'
                                     : 'bg-[#13161d] border-[#262c3a] text-slate-400 hover:text-white'
                                 }`}
-                                title="Atur Held & Battle Items"
+                                title={`Atur Route & Items (${[...(setup?.heldItems || []).filter(Boolean), setup?.battleItem].filter(Boolean).join(' · ')})`}
                               >
                                 <Settings className="w-3 h-3" />
                               </button>
@@ -894,7 +1402,7 @@ export function DraftBoard({
                                   e.stopPropagation();
                                   handleClearSlot('pick', side, idx);
                                 }}
-                                className="p-1 rounded-md bg-[#13161d] border border-[#262c3a] text-slate-400 hover:text-red-400 cursor-pointer"
+                                className="p-0.5 rounded bg-[#13161d] border border-[#262c3a] text-slate-400 hover:text-red-400 cursor-pointer"
                                 title="Hapus pick"
                               >
                                 <X className="w-3 h-3" />
@@ -902,7 +1410,7 @@ export function DraftBoard({
                             </div>
                           </div>
 
-                          {/* Inline Skill (Move 1 & Move 2) Dropdowns BESIDE the Hero Avatar */}
+                          {/* Inline Skill (Move 1 & Move 2) Dropdowns */}
                           <div
                             className="grid grid-cols-2 gap-1"
                             onClick={(e) => e.stopPropagation()}
@@ -950,36 +1458,37 @@ export function DraftBoard({
 
                   {p && isSetupOpen && (
                     <div className="p-2.5 rounded-lg bg-[#0c0e12] border border-[#2d3548] space-y-2 text-xs">
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="text-[10px] text-slate-400 block mb-0.5">Move 1</label>
-                          <select
-                            value={setup?.move1 || ''}
-                            onChange={(e) => handleUpdateSetup(setupKey, { move1: e.target.value })}
-                            className="w-full px-2 py-1 rounded bg-[#13161d] border border-[#262c3a] text-slate-200 text-[11px]"
-                          >
-                            <option value="">Move 1</option>
-                            {p.moves.slot1.map((m) => (
-                              <option key={m} value={m}>
-                                {m}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="text-[10px] text-slate-400 block mb-0.5">Move 2</label>
-                          <select
-                            value={setup?.move2 || ''}
-                            onChange={(e) => handleUpdateSetup(setupKey, { move2: e.target.value })}
-                            className="w-full px-2 py-1 rounded bg-[#13161d] border border-[#262c3a] text-slate-200 text-[11px]"
-                          >
-                            <option value="">Move 2</option>
-                            {p.moves.slot2.map((m) => (
-                              <option key={m} value={m}>
-                                {m}
-                              </option>
-                            ))}
-                          </select>
+                      <div>
+                        <label className="text-[10px] text-slate-400 block mb-1">
+                          Pin Route (Override Solver)
+                        </label>
+                        <div className="grid grid-cols-4 gap-1">
+                          {(
+                            [
+                              { val: undefined, label: 'Auto' },
+                              { val: 'Upper Route' as RouteName, label: 'Upper' },
+                              { val: 'Jungle' as RouteName, label: 'Jungle' },
+                              { val: 'Lower Route' as RouteName, label: 'Lower' },
+                            ] as const
+                          ).map((opt) => {
+                            const active = setup?.routeOverride === opt.val;
+                            return (
+                              <button
+                                key={opt.label}
+                                type="button"
+                                onClick={() =>
+                                  handleUpdateSetup(setupKey, { routeOverride: opt.val })
+                                }
+                                className={`py-1 rounded text-[10px] font-semibold border cursor-pointer ${
+                                  active
+                                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                                    : 'bg-[#13161d] border-[#262c3a] text-slate-400 hover:text-white'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
 
@@ -1046,6 +1555,7 @@ export function DraftBoard({
       const rivalId = isLeft ? leftRivalId : rightRivalId;
       const bans = isLeft ? activeSet.leftBans : activeSet.rightBans;
       const picks = isLeft ? activeSet.leftPicks : activeSet.rightPicks;
+      const assignedRouteMap = isLeft ? leftAssignedRoutes : rightAssignedRoutes;
       const activeRing = isLeft
         ? 'border-purple-400 bg-purple-500/20 ring-1 ring-purple-400/60'
         : 'border-orange-400 bg-orange-500/20 ring-1 ring-orange-400/60';
@@ -1064,7 +1574,7 @@ export function DraftBoard({
                 </span>
                 <button
                   type="button"
-                  onClick={() => onOpenRivalDrawer(myTeam.id)}
+                  onClick={() => setDrawerRivalId(myTeam.id)}
                   className="p-1 rounded bg-purple-600/25 text-purple-200 border border-purple-500/40 shrink-0 cursor-pointer"
                   title="Lihat Notes Singkong Keju"
                 >
@@ -1088,7 +1598,7 @@ export function DraftBoard({
                 {rivalId && (
                   <button
                     type="button"
-                    onClick={() => onOpenRivalDrawer(rivalId)}
+                    onClick={() => setDrawerRivalId(rivalId)}
                     className="p-1 rounded bg-[#1a1f2b] text-slate-200 border border-[#2a3142] shrink-0 cursor-pointer"
                     title="Lihat Notes Tim Lawan"
                   >
@@ -1099,7 +1609,7 @@ export function DraftBoard({
             )}
           </div>
 
-          {/* Mini Bans (dynamic 2/3 cols, tap opens confirm sheet) */}
+          {/* Mini Bans */}
           <div className={`grid gap-1 ${banCount === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
             {bans.map((slug, idx) => {
               const isTargeted =
@@ -1137,7 +1647,7 @@ export function DraftBoard({
             })}
           </div>
 
-          {/* 5 Mini Picks */}
+          {/* 5 Mini Picks with Route Initial (T/J/B) */}
           <div className="grid grid-cols-5 gap-1">
             {picks.map((slug, idx) => {
               const isTargeted =
@@ -1149,6 +1659,12 @@ export function DraftBoard({
                 activeTurnBatch.some(
                   (t) => t.phase === 'pick' && t.side === side && t.index === idx
                 );
+              const setup = activeSet.setups[`${side}-${idx}`];
+              const resolvedRoute = slug
+                ? setup?.routeOverride || assignedRouteMap[slug]
+                : undefined;
+              const isPinned = Boolean(setup?.routeOverride);
+
               return (
                 <button
                   key={`m-pick-${side}-${idx}`}
@@ -1166,7 +1682,20 @@ export function DraftBoard({
                   }`}
                 >
                   {slug ? (
-                    <PokemonAvatar slug={slug} size="xs" className="w-full h-full object-cover" />
+                    <>
+                      <PokemonAvatar slug={slug} size="xs" className="w-full h-full object-cover" />
+                      {resolvedRoute && (
+                        <span
+                          className={`absolute bottom-0 right-0 px-0.5 rounded-tl text-[7px] font-bold leading-tight ${
+                            isPinned
+                              ? 'bg-cyan-500 text-slate-950'
+                              : 'bg-[#0c0e12]/90 text-slate-200'
+                          }`}
+                        >
+                          {ROUTE_SHORT[resolvedRoute].mini}
+                        </span>
+                      )}
+                    </>
                   ) : (
                     <span className="text-[9px] text-slate-600 font-semibold">{idx + 1}</span>
                   )}
@@ -1202,15 +1731,23 @@ export function DraftBoard({
               <strong className="text-emerald-400">Draft Selesai (10/10)</strong>
             )}
           </span>
-          <button
-            type="button"
-            onClick={() =>
-              analysisSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            }
-            className="px-2 py-0.5 rounded bg-[#1a1f2b] border border-[#2d3548] text-slate-200 font-semibold shrink-0 cursor-pointer"
-          >
-            Lihat Analisis ↓
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {(leftAnalysis.pokemon.length > 0 || rightAnalysis.pokemon.length > 0) && (
+              <span className="text-[10px] text-slate-400">
+                <strong className="text-purple-300">{leftAnalysis.overallScore}</strong>:
+                <strong className="text-orange-300">{rightAnalysis.overallScore}</strong>
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                analysisSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+              className="px-2 py-0.5 rounded bg-[#1a1f2b] border border-[#2d3548] text-slate-200 font-semibold shrink-0 cursor-pointer"
+            >
+              Analisis ↓
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -1219,7 +1756,7 @@ export function DraftBoard({
   return (
     <div className="max-w-[1520px] mx-auto px-3 sm:px-4 py-2">
       {/* Single-Row Clean Toolbar (Desktop) / Compact Wrap Toolbar (Mobile) */}
-      <div className="rounded-xl border border-[#232836] bg-[#13161d] px-2.5 sm:px-3 py-2 mb-2.5">
+      <div className="rounded-xl border border-[#232836] bg-[#13161d] px-2.5 sm:px-3 py-2 mb-2.5 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <input
@@ -1227,16 +1764,27 @@ export function DraftBoard({
               value={draftName}
               onChange={(e) => setDraftName(e.target.value)}
               placeholder="Nama draft..."
-              className="px-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs font-medium text-white w-36 sm:w-48 focus:outline-none focus:border-slate-500"
+              className="px-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs font-medium text-white w-36 sm:w-44 focus:outline-none focus:border-slate-500"
             />
 
             <select
               value={mode}
               onChange={(e) => setMode(e.target.value as DraftMode)}
-              className="px-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-200"
+              className="px-2 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-200"
             >
               <option value="fearless">All-Star (Fearless)</option>
               <option value="normal">Normal Draft</option>
+            </select>
+
+            <select
+              value={sessionTag}
+              onChange={(e) => setSessionTag(e.target.value as DraftSessionTag)}
+              title="Kategori Sesi Draft"
+              className="px-2 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-200"
+            >
+              <option value="prep">Prep</option>
+              <option value="scrim">Scrim</option>
+              <option value="lcq">LCQ Match</option>
             </select>
 
             <div className="h-4 w-px bg-[#232836] hidden sm:block" />
@@ -1249,14 +1797,26 @@ export function DraftBoard({
                   onClick={() => {
                     setActiveSetIdx(idx);
                     setManualSlot(null);
+                    setPreviewSlug(null);
                   }}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                     idx === activeSetIdx
                       ? 'bg-[#232938] text-white border border-slate-500'
                       : 'bg-[#0c0e12] text-slate-400 border border-[#232836] hover:text-white'
                   }`}
                 >
-                  {s.name}
+                  <span>{s.name}</span>
+                  {s.result && (
+                    <span
+                      className={`text-[9px] font-bold px-1 rounded ${
+                        s.result === 'win'
+                          ? 'bg-emerald-500/25 text-emerald-300'
+                          : 'bg-rose-500/25 text-rose-300'
+                      }`}
+                    >
+                      {s.result === 'win' ? 'W' : 'L'}
+                    </span>
+                  )}
                 </button>
               ))}
               <button
@@ -1276,6 +1836,18 @@ export function DraftBoard({
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setShowSetResultBar((v) => !v)}
+                title="Catat hasil pertandingan (W/L, Skor Akhir, & Catatan Set)"
+                className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs border cursor-pointer ${
+                  showSetResultBar || activeSet.result || activeSet.setNote
+                    ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
+                    : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-white'
+                }`}
+              >
+                <ClipboardCheck className="w-3.5 h-3.5" /> Hasil
+              </button>
             </div>
           </div>
 
@@ -1313,9 +1885,20 @@ export function DraftBoard({
             <button
               type="button"
               onClick={handleSaveCurrentDraft}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-purple-600 hover:bg-purple-500 text-xs font-medium text-white cursor-pointer shrink-0 transition"
+              title={
+                isDraftDirty
+                  ? 'Ada perubahan draft yang belum disimpan ke Riwayat / Cloud'
+                  : 'Simpan draft'
+              }
+              className="relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-purple-600 hover:bg-purple-500 text-xs font-medium text-white cursor-pointer shrink-0 transition"
             >
               <Save className="w-3.5 h-3.5" /> Simpan
+              {isDraftDirty && (
+                <span
+                  aria-label="Belum disimpan"
+                  className="w-2 h-2 rounded-full bg-amber-300 shrink-0"
+                />
+              )}
             </button>
             <button
               type="button"
@@ -1331,6 +1914,16 @@ export function DraftBoard({
             >
               <Copy className="w-3.5 h-3.5" /> Salin
             </button>
+            {sets.length > 1 && (
+              <button
+                type="button"
+                onClick={handleCopySeriesDiscord}
+                title="Salin ringkasan seluruh Set (Bo3/Bo5 Series) ke Discord"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-purple-200 border border-purple-500/35 cursor-pointer shrink-0 transition"
+              >
+                <Copy className="w-3.5 h-3.5" /> Series
+              </button>
+            )}
             <button
               type="button"
               onClick={handleDownloadPng}
@@ -1340,6 +1933,96 @@ export function DraftBoard({
             </button>
           </div>
         </div>
+
+        {/* Collapsible Post-Match Set Log Bar (P2.2 — zero permanent scroll bloat) */}
+        {showSetResultBar && (
+          <div className="pt-2 border-t border-[#232836] flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-[11px] font-semibold text-slate-300">
+              Log {activeSet.name} ({myTeam.name}):
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() =>
+                  handleUpdateActiveSetMeta({
+                    result: activeSet.result === 'win' ? undefined : 'win',
+                  })
+                }
+                className={`px-2.5 py-1 rounded font-bold text-[11px] border cursor-pointer ${
+                  activeSet.result === 'win'
+                    ? 'bg-emerald-600 border-emerald-400 text-white'
+                    : 'bg-[#0c0e12] border-[#262c3a] text-slate-300 hover:text-white'
+                }`}
+              >
+                WIN
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleUpdateActiveSetMeta({
+                    result: activeSet.result === 'loss' ? undefined : 'loss',
+                  })
+                }
+                className={`px-2.5 py-1 rounded font-bold text-[11px] border cursor-pointer ${
+                  activeSet.result === 'loss'
+                    ? 'bg-rose-600 border-rose-400 text-white'
+                    : 'bg-[#0c0e12] border-[#262c3a] text-slate-300 hover:text-white'
+                }`}
+              >
+                LOSS
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] text-slate-400">Skor Akhir:</span>
+              <input
+                type="number"
+                min={0}
+                placeholder="Ungu"
+                value={activeSet.finalScore?.left ?? ''}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  const rightVal = activeSet.finalScore?.right ?? 0;
+                  if (!raw && !activeSet.finalScore?.right) {
+                    handleUpdateActiveSetMeta({ finalScore: undefined });
+                  } else {
+                    handleUpdateActiveSetMeta({
+                      finalScore: { left: parseInt(raw || '0', 10) || 0, right: rightVal },
+                    });
+                  }
+                }}
+                className="w-16 px-2 py-1 rounded bg-[#0c0e12] border border-purple-500/35 text-xs text-white"
+              />
+              <span className="text-slate-500">-</span>
+              <input
+                type="number"
+                min={0}
+                placeholder="Oren"
+                value={activeSet.finalScore?.right ?? ''}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  const leftVal = activeSet.finalScore?.left ?? 0;
+                  if (!raw && !activeSet.finalScore?.left) {
+                    handleUpdateActiveSetMeta({ finalScore: undefined });
+                  } else {
+                    handleUpdateActiveSetMeta({
+                      finalScore: { left: leftVal, right: parseInt(raw || '0', 10) || 0 },
+                    });
+                  }
+                }}
+                className="w-16 px-2 py-1 rounded bg-[#0c0e12] border border-orange-500/35 text-xs text-white"
+              />
+            </div>
+
+            <input
+              type="text"
+              value={activeSet.setNote || ''}
+              onChange={(e) => handleUpdateActiveSetMeta({ setNote: e.target.value })}
+              placeholder="Catatan evaluasi set (misal: menang Rayquaza / kalah laning bot)..."
+              className="flex-1 min-w-[200px] px-2.5 py-1 rounded bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-200 focus:outline-none focus:border-slate-500"
+            />
+          </div>
+        )}
       </div>
 
       {/* Mobile Sticky Dual-Team Draft Strip (Hidden on Desktop lg+) */}
@@ -1352,9 +2035,9 @@ export function DraftBoard({
       >
         {renderTeamColumn('left')}
 
-        {/* Center Column: Live Draft Helper ON TOP + 5-Column Pokédex Roster stretched to match side columns */}
+        {/* Center Column: Live Draft Helper ON TOP + 5-Column Pokédex Roster */}
         <div className="flex flex-col gap-3 min-h-0">
-          {/* Smart Live Draft Helper (Notes Singkong Keju + Notes Tim LCQ + Tier List) */}
+          {/* Smart Live Draft Helper */}
           <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
@@ -1453,103 +2136,233 @@ export function DraftBoard({
                     </div>
                     {helperPhaseInfo.openSlots.length > 0 && (
                       <span className="text-[9px] text-slate-300">
-                        Slot: <strong className="text-slate-100">{helperPhaseInfo.openSlots.slice(0, 3).join(', ')}</strong>
+                        Slot:{' '}
+                        <strong className="text-slate-100">
+                          {helperPhaseInfo.openSlots.slice(0, 3).join(', ')}
+                        </strong>
                       </span>
                     )}
                   </div>
                   <div className="text-[10px] text-slate-300 mt-0.5">{pickAdviceText}</div>
                 </div>
 
+                {/* Pick Recommendation Cards with Direct 1-Line Reason (P0.1) & What-If Cek Button (P1.5) */}
                 <div className="grid grid-cols-2 xl:grid-cols-3 gap-1.5">
-                  {helperRecs.map((rec) => (
-                    <button
-                      key={rec.pokemon.slug}
-                      type="button"
-                      title={rec.reasons.join(' · ')}
-                      onClick={() => handleSelectPokemon(rec.pokemon.slug)}
-                      className="flex items-center gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-[#232836] hover:border-slate-500 text-left cursor-pointer"
-                    >
-                      <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-[11px] font-semibold text-white truncate">
-                            {rec.pokemon.displayName}
-                          </span>
-                          <span className="text-[10px] font-semibold text-emerald-400">
-                            +{rec.score}
-                          </span>
-                        </div>
-                        {(rec.tags.length > 0 || rec.customTier) && (
-                          <div className="flex flex-wrap gap-1 mt-0.5">
-                            {rec.customTier && (
-                              <span
-                                className={`text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
+                  {helperRecs.map((rec) => {
+                    const isPreviewed = activePreviewSlug === rec.pokemon.slug;
+                    return (
+                      <div
+                        key={rec.pokemon.slug}
+                        title={rec.reasons.join(' · ')}
+                        onClick={() => handleSelectPokemon(rec.pokemon.slug)}
+                        className={`flex items-start gap-2 p-1.5 rounded-lg bg-[#0c0e12] border text-left cursor-pointer transition ${
+                          isPreviewed
+                            ? 'border-cyan-400 ring-1 ring-cyan-400/40'
+                            : 'border-[#232836] hover:border-slate-500'
+                        }`}
+                      >
+                        <PokemonAvatar slug={rec.pokemon.slug} size="sm" className="mt-0.5" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[11px] font-semibold text-white truncate">
+                              {rec.pokemon.displayName}
+                            </span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span className="text-[10px] font-semibold text-emerald-400">
+                                +{rec.score}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPreviewSlug((prev) =>
+                                    prev === rec.pokemon.slug ? null : rec.pokemon.slug
+                                  );
+                                }}
+                                title="Simulasi What-If (Cek dampak skor, route, & sinergi sebelum pilih)"
+                                className={`px-1 py-0.5 rounded text-[9px] font-semibold border cursor-pointer ${
+                                  isPreviewed
+                                    ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200'
+                                    : 'bg-[#13161d] border-[#262c3a] text-slate-400 hover:text-white'
+                                }`}
                               >
-                                {rec.customTier}
-                              </span>
-                            )}
-                            {rec.tags.includes('hard-counter') && (
-                              <span className="text-[9px] px-1 rounded bg-rose-500/25 text-rose-200 font-bold">
-                                Hard Counter
-                              </span>
-                            )}
-                            {rec.tags.includes('slot-fill') && rec.slotHint && (
-                              <span className="text-[9px] px-1 rounded bg-cyan-500/20 text-cyan-300 font-semibold">
-                                Slot {rec.slotHint}
-                              </span>
-                            )}
-                            {rec.tags.includes('flex-3lane') && (
-                              <span className="text-[9px] px-1 rounded bg-indigo-500/25 text-indigo-200 font-semibold">
-                                Flex 3 Lane
-                              </span>
-                            )}
-                            {rec.tags.includes('blind-safe') && !rec.tags.includes('flex-3lane') && (
-                              <span className="text-[9px] px-1 rounded bg-sky-500/20 text-sky-300 font-semibold">
-                                Blind Safe
-                              </span>
-                            )}
-                            {rec.tags.includes('synergy') && (
-                              <span className="text-[9px] px-1 rounded bg-teal-500/20 text-teal-300 font-semibold">
-                                Sinergi
-                              </span>
-                            )}
-                            {rec.tags.includes('my-pool') && (
-                              <span className="text-[9px] px-1 rounded bg-purple-500/20 text-purple-300 font-semibold">
-                                Pool {helperActiveTeamNotes?.tag || myTeam.tag}
-                              </span>
-                            )}
-                            {rec.tags.includes('deny') && (
-                              <span className="text-[9px] px-1 rounded bg-orange-500/20 text-orange-300 font-semibold">
-                                Deny
-                              </span>
-                            )}
-                            {rec.tags.includes('counter') && !rec.tags.includes('hard-counter') && (
-                              <span className="text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300 font-semibold">
-                                Counter
-                              </span>
-                            )}
+                                <Eye className="w-2.5 h-2.5 inline mr-0.5" />
+                                Cek
+                              </button>
+                            </div>
                           </div>
-                        )}
+                          {(rec.tags.length > 0 || rec.customTier) && (
+                            <div className="flex flex-wrap gap-1 mt-0.5">
+                              {rec.customTier && (
+                                <span
+                                  className={`text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
+                                >
+                                  {rec.customTier}
+                                </span>
+                              )}
+                              {rec.tags.includes('hard-counter') && (
+                                <span className="text-[9px] px-1 rounded bg-rose-500/25 text-rose-200 font-bold">
+                                  Hard Counter
+                                </span>
+                              )}
+                              {rec.tags.includes('slot-fill') && rec.slotHint && (
+                                <span className="text-[9px] px-1 rounded bg-cyan-500/20 text-cyan-300 font-semibold">
+                                  Slot {rec.slotHint}
+                                </span>
+                              )}
+                              {rec.tags.includes('flex-3lane') && (
+                                <span className="text-[9px] px-1 rounded bg-indigo-500/25 text-indigo-200 font-semibold">
+                                  Flex 3 Lane
+                                </span>
+                              )}
+                              {rec.tags.includes('blind-safe') && !rec.tags.includes('flex-3lane') && (
+                                <span className="text-[9px] px-1 rounded bg-sky-500/20 text-sky-300 font-semibold">
+                                  Blind Safe
+                                </span>
+                              )}
+                              {rec.tags.includes('synergy') && (
+                                <span className="text-[9px] px-1 rounded bg-teal-500/20 text-teal-300 font-semibold">
+                                  Sinergi
+                                </span>
+                              )}
+                              {rec.tags.includes('my-pool') && (
+                                <span className="text-[9px] px-1 rounded bg-purple-500/20 text-purple-300 font-semibold">
+                                  Pool {helperActiveTeamNotes?.tag || myTeam.tag}
+                                </span>
+                              )}
+                              {rec.tags.includes('deny') && (
+                                <span className="text-[9px] px-1 rounded bg-orange-500/20 text-orange-300 font-semibold">
+                                  Deny
+                                </span>
+                              )}
+                              {rec.tags.includes('counter') && !rec.tags.includes('hard-counter') && (
+                                <span className="text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300 font-semibold">
+                                  Counter
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          {rec.reasons[0] && (
+                            <div className="text-[10px] text-slate-400 truncate mt-0.5">
+                              {rec.reasons[0]}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </button>
-                  ))}
+                    );
+                  })}
                 </div>
+
+                {/* P1.5: Non-Destructive What-If Pick Preview Comparison Bar */}
+                {previewComparison && (
+                  <div className="p-2.5 rounded-lg bg-[#0c0e12] border border-cyan-500/45 space-y-1.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <PokemonAvatar slug={previewComparison.pokemon.slug} size="xs" />
+                        <span className="font-bold text-white">
+                          Simulasi Pick: {previewComparison.pokemon.displayName}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                            previewComparison.delta >= 0
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : 'bg-amber-500/20 text-amber-300'
+                          }`}
+                        >
+                          Skor {previewComparison.baseScore} → {previewComparison.simScore} (
+                          {previewComparison.delta >= 0 ? `+${previewComparison.delta}` : previewComparison.delta})
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleSelectPokemon(previewComparison.pokemon.slug)}
+                          className="px-2.5 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-[11px] font-bold text-white cursor-pointer"
+                        >
+                          Pilih Hero
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewSlug(null)}
+                          className="p-1 rounded bg-[#13161d] text-slate-400 hover:text-white cursor-pointer"
+                          title="Tutup preview"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-300">
+                      <span>
+                        <strong className="text-slate-400">Top:</strong>{' '}
+                        {previewComparison.routes['Upper Route']
+                          .map((p) => p.displayName)
+                          .join(', ') || '-'}
+                      </span>
+                      <span className="text-slate-600">|</span>
+                      <span>
+                        <strong className="text-slate-400">Jungle:</strong>{' '}
+                        {previewComparison.routes.Jungle.map((p) => p.displayName).join(', ') || '-'}
+                      </span>
+                      <span className="text-slate-600">|</span>
+                      <span>
+                        <strong className="text-slate-400">Bot:</strong>{' '}
+                        {previewComparison.routes['Lower Route']
+                          .map((p) => p.displayName)
+                          .join(', ') || '-'}
+                      </span>
+                    </div>
+
+                    {previewComparison.newSynergies.length > 0 && (
+                      <div className="text-[10px] text-teal-300">
+                        <strong>Kombo Baru:</strong>{' '}
+                        {previewComparison.newSynergies.map((s) => s.reason).join(' · ')}
+                      </div>
+                    )}
+                    {previewComparison.reasons.length > 0 && (
+                      <div className="text-[10px] text-slate-400">
+                        {previewComparison.reasons.join(' · ')}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
             {showHelper && helperMode === 'ban' && (
               <div className="mt-2.5 space-y-2">
+                {/* P0.1: Distinct Ban Strategy Banner including leave-two-open Trap Alert & Open S+ Chips */}
                 <div
-                  className={`px-2.5 py-1.5 rounded-lg border text-xs space-y-0.5 ${
+                  className={`px-2.5 py-1.5 rounded-lg border text-xs space-y-1 ${
                     banStrategy.mode === 'full-deny'
                       ? 'bg-rose-950/25 border-rose-500/40'
+                      : banStrategy.mode === 'leave-two-open'
+                      ? 'bg-amber-950/40 border-amber-500/55'
                       : banStrategy.mode === 'trade-splus'
                       ? 'bg-orange-950/25 border-orange-500/40'
+                      : banStrategy.mode === 'first-pick-secure'
+                      ? 'bg-purple-950/25 border-purple-500/40'
                       : 'bg-[#0c0e12] border-[#232836]'
                   }`}
                 >
                   <div className="font-bold text-white text-[11px]">{banStrategy.headline}</div>
                   <div className="text-[10px] text-slate-300">{banStrategy.detail}</div>
+                  {banStrategy.openSPlusSlugs.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-rose-300">
+                        S+ Terbuka ({banStrategy.openSPlusSlugs.length}):
+                      </span>
+                      {banStrategy.openSPlusSlugs.map((sSlug) => (
+                        <span
+                          key={sSlug}
+                          className="inline-flex items-center gap-1 pr-1.5 rounded bg-[#0c0e12]/90 border border-rose-500/35 text-[10px] text-slate-200"
+                        >
+                          <PokemonAvatar slug={sSlug} size="xs" />
+                          {POKEMON_BY_SLUG[sSlug]?.displayName || sSlug}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {banHelperRecs.length === 0 ? (
@@ -1564,27 +2377,44 @@ export function DraftBoard({
                         type="button"
                         title={rec.reasons.join(' · ')}
                         onClick={() => handleSelectPokemon(rec.pokemon.slug)}
-                        className="flex items-center gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-red-500/30 hover:border-red-400 text-left cursor-pointer"
+                        className="flex items-start gap-2 p-1.5 rounded-lg bg-[#0c0e12] border border-red-500/30 hover:border-red-400 text-left cursor-pointer"
                       >
-                        <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
+                        <PokemonAvatar slug={rec.pokemon.slug} size="sm" className="mt-0.5" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-[11px] font-semibold text-white truncate">
                               {rec.pokemon.displayName}
                             </span>
                             <div className="flex items-center gap-1 shrink-0">
-                              {rec.customTier && (
-                                <span
-                                  className={`text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
-                                >
-                                  {rec.customTier}
-                                </span>
-                              )}
-                              <span className="text-[10px] font-bold text-red-400">BAN</span>
+                              <span className="text-[10px] font-semibold text-red-300">
+                                +{rec.score}
+                              </span>
+                              <span className="text-[9px] font-bold px-1 rounded bg-red-600/80 text-white">
+                                BAN
+                              </span>
                             </div>
                           </div>
-                          <div className="text-[9px] text-slate-500 mt-0.5 truncate">
-                            {rec.pokemon.routes.join(' / ')}
+                          <div className="flex flex-wrap gap-1 mt-0.5">
+                            {rec.customTier && (
+                              <span
+                                className={`text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
+                              >
+                                {rec.customTier}
+                              </span>
+                            )}
+                            {rec.tags.includes('target-ban') && (
+                              <span className="text-[9px] px-1 rounded bg-orange-500/20 text-orange-300 font-semibold">
+                                Target Lawan
+                              </span>
+                            )}
+                            {rec.tags.includes('tier-meta') && (
+                              <span className="text-[9px] px-1 rounded bg-rose-500/20 text-rose-200 font-semibold">
+                                Prioritas Meta
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] text-slate-400 mt-0.5 truncate">
+                            {rec.reasons[0] || rec.pokemon.routes.join(' / ')}
                           </div>
                         </div>
                       </button>
@@ -1593,9 +2423,46 @@ export function DraftBoard({
                 )}
               </div>
             )}
+
+            {/* P1.4: Opponent Remaining Role & Pool Predictor Strip (Powered by Notes Tim LCQ) */}
+            {showHelper && opponentTeam && enemyPredictions.length > 0 && (
+              <div className="mt-2 pt-2 border-t border-[#232836] space-y-1">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-orange-300">
+                  Prediksi Pool Lawan Tersisa ({opponentTeam.name})
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {enemyPredictions.map((ep) => (
+                    <div
+                      key={`${ep.playerSlot}-${ep.ign}`}
+                      className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#0c0e12] border border-[#232836] text-[10px]"
+                    >
+                      <span className="font-semibold text-slate-300">
+                        {ep.ign} <span className="text-slate-500">({ep.role}):</span>
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {ep.candidates.slice(0, 3).map((c) => (
+                          <button
+                            key={c.slug}
+                            type="button"
+                            onClick={() => handleSelectPokemon(c.slug)}
+                            title={`${POKEMON_BY_SLUG[c.slug]?.displayName || c.slug} (${c.tier}) — Klik untuk pilih ke slot aktif`}
+                            className="inline-flex items-center gap-1 pr-1.5 rounded bg-[#13161d] hover:bg-[#1e2433] border border-[#2a3142] text-slate-200 cursor-pointer"
+                          >
+                            <PokemonAvatar slug={c.slug} size="xs" />
+                            <span className="text-[10px]">
+                              {POKEMON_BY_SLUG[c.slug]?.displayName || c.slug}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* 5-Column Pokédex Roster — stretches to match Left & Right Pick columns */}
+          {/* 5-Column Pokédex Roster */}
           <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3 flex-1 flex flex-col min-h-0">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <div className="flex flex-wrap items-center gap-1">
@@ -1639,17 +2506,123 @@ export function DraftBoard({
               </div>
             </div>
 
-            {/* Compact All-Star Fearless Lockout Strip (Set 2+) */}
+            {/* Expandable All-Star Fearless Lockout & Series Pool Audit (P2.1) */}
             {fearlessLocked.size > 0 && (
-              <div className="mb-2 px-2.5 py-1.5 rounded-lg bg-amber-950/25 border border-amber-500/30 flex items-center gap-2 overflow-x-auto no-scrollbar">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 shrink-0">
-                  Terkunci Fearless ({fearlessLocked.size}):
-                </span>
-                <div className="flex items-center gap-1">
-                  {Array.from(fearlessLocked).map((slug) => (
-                    <PokemonAvatar key={`fl-${slug}`} slug={slug} size="xs" className="opacity-75" />
-                  ))}
+              <div className="mb-2 rounded-lg bg-amber-950/25 border border-amber-500/35 p-2 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar min-w-0">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 shrink-0">
+                      Terkunci Fearless ({fearlessLocked.size}):
+                    </span>
+                    {fearlessAudit.criticalCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded bg-rose-500/25 border border-rose-500/40 text-[9px] font-bold text-rose-200 shrink-0">
+                        {fearlessAudit.criticalCount} Pool Player Kritis
+                      </span>
+                    )}
+                    <div className="flex items-center gap-1">
+                      {Array.from(fearlessLocked).map((slug) => (
+                        <PokemonAvatar
+                          key={`fl-${slug}`}
+                          slug={slug}
+                          size="xs"
+                          className="opacity-75"
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleCopySeriesDiscord}
+                      className="px-2 py-0.5 rounded bg-[#0c0e12] hover:bg-[#1a1f2b] border border-amber-500/35 text-[10px] font-semibold text-amber-200 cursor-pointer"
+                    >
+                      Salin Series
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowFearlessDetail((v) => !v)}
+                      className="flex items-center gap-0.5 px-2 py-0.5 rounded bg-[#0c0e12] hover:bg-[#1a1f2b] border border-[#2d3548] text-[10px] font-semibold text-slate-200 cursor-pointer"
+                    >
+                      Detail Pool
+                      {showFearlessDetail ? (
+                        <ChevronUp className="w-3 h-3" />
+                      ) : (
+                        <ChevronDown className="w-3 h-3" />
+                      )}
+                    </button>
+                  </div>
                 </div>
+
+                {showFearlessDetail && (
+                  <div className="pt-2 border-t border-amber-500/25 space-y-2 text-[11px]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {fearlessAudit.priorSets.map((ps) => (
+                        <div
+                          key={ps.id}
+                          className="p-2 rounded bg-[#0c0e12] border border-[#232836] space-y-1"
+                        >
+                          <div className="text-[10px] font-bold uppercase text-slate-300">
+                            Burned {ps.name}
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[10px]">
+                            <span className="text-purple-300 font-semibold w-16 truncate shrink-0">
+                              {myTeam.tag}:
+                            </span>
+                            <div className="flex flex-wrap gap-1">
+                              {ps.myPicks.map((s) => (
+                                <PokemonAvatar key={`my-${ps.id}-${s}`} slug={s} size="xs" />
+                              ))}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[10px]">
+                            <span className="text-orange-300 font-semibold w-16 truncate shrink-0">
+                              {opponentTeam?.tag || 'Lawan'}:
+                            </span>
+                            <div className="flex flex-wrap gap-1">
+                              {ps.oppPicks.map((s) => (
+                                <PokemonAvatar key={`op-${ps.id}-${s}`} slug={s} size="xs" />
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {fearlessAudit.playerDepletion.length > 0 && (
+                      <div className="p-2 rounded bg-[#0c0e12] border border-[#232836] space-y-1">
+                        <div className="text-[10px] font-bold uppercase text-purple-300">
+                          Sisa Comfort Pool {myTeam.name}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {fearlessAudit.playerDepletion.map((pd) => (
+                            <div
+                              key={pd.id}
+                              className={`flex items-center gap-1.5 px-2 py-1 rounded border text-[10px] ${
+                                pd.isCritical
+                                  ? 'bg-rose-950/35 border-rose-500/45 text-rose-200'
+                                  : 'bg-[#13161d] border-[#262c3a] text-slate-200'
+                              }`}
+                            >
+                              <span className="font-semibold">
+                                {pd.ign} ({pd.availableSlugs.length}/{pd.totalCount}):
+                              </span>
+                              {pd.availableSlugs.length > 0 ? (
+                                <div className="flex items-center gap-0.5">
+                                  {pd.availableSlugs.slice(0, 4).map((s) => (
+                                    <PokemonAvatar key={s} slug={s} size="xs" />
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="font-bold text-rose-300">HABIS</span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1659,9 +2632,11 @@ export function DraftBoard({
                 {filteredPokemon.map((p) => {
                   const isTaken = takenInSet.has(p.slug);
                   const isFearless = fearlessLocked.has(p.slug);
+                  const isConflict = activePickConflicts.has(p.slug);
                   const isMustBan = rivalHighlights.mustBan.has(p.slug);
                   const isPriority = rivalHighlights.priority.has(p.slug);
-                  const disabled = isTaken || isFearless;
+                  const isMyPool = myTeamPoolSlugs.has(p.slug);
+                  const disabled = isTaken || isFearless || isConflict;
 
                   return (
                     <button
@@ -1686,6 +2661,11 @@ export function DraftBoard({
                       {!isMustBan && isPriority && !disabled && (
                         <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold bg-orange-500 text-slate-950">
                           PRIO
+                        </span>
+                      )}
+                      {!isMustBan && !isPriority && isMyPool && !disabled && (
+                        <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold bg-purple-600 text-white">
+                          {myTeam.tag || 'SKJ'}
                         </span>
                       )}
                       <div className="mt-2.5">
@@ -1715,13 +2695,16 @@ export function DraftBoard({
           rightTeamName={rightTeamName}
           leftAnalysis={leftAnalysis}
           rightAnalysis={rightAnalysis}
+          leftSetupsBySlug={leftSetupsBySlug}
+          rightSetupsBySlug={rightSetupsBySlug}
           pokemonOverrides={pokemonOverrides}
           isComplete={isDraftComplete}
           onCopySummary={handleCopyDiscord}
+          onCycleHeroRoute={handleCycleHeroRoute}
         />
       </div>
 
-      {/* Dedicated Off-Screen Esports Match Card for Reliable Same-Origin PNG Export (Desktop & Mobile) */}
+      {/* Dedicated Off-Screen Esports Match Card for Reliable Same-Origin PNG Export (P0.4) */}
       <div
         aria-hidden="true"
         className="fixed -left-[9999px] top-0 pointer-events-none select-none"
@@ -1733,10 +2716,17 @@ export function DraftBoard({
           <div className="flex items-center justify-between border-b border-[#232836] pb-3">
             <div>
               <div className="text-[11px] font-bold uppercase tracking-widest text-purple-400">
-                Singkong Keju · LCQ Draft Studio
+                Singkong Keju · LCQ Draft Studio · {sessionTag.toUpperCase()}
               </div>
               <div className="text-xl font-display font-bold text-white">
                 {draftName} — {activeSet.name} ({mode === 'fearless' ? 'All-Star Fearless' : 'Normal'})
+                {activeSet.result
+                  ? ` · ${myTeam.name} ${activeSet.result === 'win' ? 'WIN' : 'LOSS'}${
+                      activeSet.finalScore
+                        ? ` (${activeSet.finalScore.left}-${activeSet.finalScore.right})`
+                        : ''
+                    }`
+                  : ''}
               </div>
             </div>
             <div className="text-right text-xs text-slate-400">
@@ -1752,6 +2742,7 @@ export function DraftBoard({
               const tPicks = isLeft ? activeSet.leftPicks : activeSet.rightPicks;
               const tAnalysis = isLeft ? leftAnalysis : rightAnalysis;
               const eAnalysis = isLeft ? rightAnalysis : leftAnalysis;
+              const routeMap = isLeft ? leftAssignedRoutes : rightAssignedRoutes;
               const winCons = computeWinConditions(tAnalysis, eAnalysis, pokemonOverrides);
               return (
                 <div
@@ -1809,6 +2800,13 @@ export function DraftBoard({
                       {tPicks.map((slug, idx) => {
                         const setup = activeSet.setups[`${side}-${idx}`];
                         const p = slug ? POKEMON_BY_SLUG[slug] : null;
+                        const assignedRoute = slug
+                          ? setup?.routeOverride || routeMap[slug]
+                          : undefined;
+                        const heldText = (setup?.heldItems || []).filter(Boolean).join(', ');
+                        const itemSummary = [heldText, setup?.battleItem]
+                          .filter(Boolean)
+                          .join(' · ');
                         return (
                           <div
                             key={`exp-pick-${side}-${idx}`}
@@ -1818,12 +2816,26 @@ export function DraftBoard({
                               <>
                                 <PokemonAvatar slug={slug} size="md" eager />
                                 <div className="min-w-0 flex-1">
-                                  <div className="text-sm font-bold text-white">{p.displayName}</div>
-                                  <div className="text-[11px] text-slate-400">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-sm font-bold text-white">
+                                      {p.displayName}
+                                    </span>
+                                    {assignedRoute && (
+                                      <span className="px-1.5 py-0.5 rounded bg-[#1a1f2b] text-[10px] font-bold text-cyan-300">
+                                        {assignedRoute}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[11px] text-slate-300">
                                     {[setup?.move1 || p.moves.slot1[0], setup?.move2 || p.moves.slot2[0]]
                                       .filter(Boolean)
                                       .join(' · ')}
                                   </div>
+                                  {itemSummary && (
+                                    <div className="text-[10px] text-slate-400 truncate">
+                                      {itemSummary}
+                                    </div>
+                                  )}
                                 </div>
                                 <span className="text-[10px] font-semibold text-slate-400">
                                   {p.role}
@@ -1857,7 +2869,7 @@ export function DraftBoard({
         </div>
       </div>
 
-      {/* Mobile Pick / Ban Action Sheet (Edit Skill/Items or Clear/Replace Slot) */}
+      {/* Mobile Pick / Ban Action Sheet (Edit Route, Skill, Items or Clear/Replace Slot) */}
       {mobileEditSlot && (() => {
         const { phase, side, index } = mobileEditSlot;
         const slug =
@@ -1912,6 +2924,40 @@ export function DraftBoard({
 
               {phase === 'pick' && (
                 <>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-semibold uppercase text-slate-400">
+                      Pin Route (Override Solver)
+                    </label>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {(
+                        [
+                          { val: undefined, label: 'Auto' },
+                          { val: 'Upper Route' as RouteName, label: 'Upper' },
+                          { val: 'Jungle' as RouteName, label: 'Jungle' },
+                          { val: 'Lower Route' as RouteName, label: 'Lower' },
+                        ] as const
+                      ).map((opt) => {
+                        const active = setup.routeOverride === opt.val;
+                        return (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            onClick={() =>
+                              handleUpdateSetup(setupKey, { routeOverride: opt.val })
+                            }
+                            className={`h-9 rounded-lg text-xs font-semibold border cursor-pointer ${
+                              active
+                                ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                                : 'bg-[#0c0e12] border-[#2a3142] text-slate-300'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <label className="text-[10px] font-semibold uppercase text-slate-400">
@@ -2055,41 +3101,71 @@ export function DraftBoard({
                   Belum ada draft tersimpan.
                 </p>
               ) : (
-                savedDrafts.map((d) => (
-                  <div
-                    key={d.id}
-                    className="flex items-center justify-between gap-3 p-3 rounded-lg bg-[#0c0e12] border border-[#232836]"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-white truncate">{d.draftName}</div>
-                      <div className="text-xs text-slate-400">
-                        {d.leftTeamName} vs {d.rightTeamName} · {d.sets.length} Set ·{' '}
-                        {d.mode === 'fearless' ? 'All-Star Fearless' : 'Normal'}
+                savedDrafts.map((d) => {
+                  const tag = d.sessionTag || 'prep';
+                  const wins = d.sets.filter((s) => s.result === 'win').length;
+                  const losses = d.sets.filter((s) => s.result === 'loss').length;
+                  return (
+                    <div
+                      key={d.id}
+                      className="flex items-center justify-between gap-3 p-3 rounded-lg bg-[#0c0e12] border border-[#232836]"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#1a1f2b] border border-[#2d3548] text-slate-300 uppercase">
+                            {tag === 'lcq' ? 'LCQ MATCH' : tag}
+                          </span>
+                          {(wins > 0 || losses > 0) && (
+                            <span
+                              className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                                wins >= losses
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : 'bg-rose-500/20 text-rose-300'
+                              }`}
+                            >
+                              {wins}W-{losses}L
+                            </span>
+                          )}
+                          <span className="text-sm font-bold text-white truncate">
+                            {d.draftName}
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-400 mt-0.5">
+                          {d.leftTeamName} vs {d.rightTeamName} · {d.sets.length} Set ·{' '}
+                          {d.mode === 'fearless' ? 'All-Star Fearless' : 'Normal'}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleLoadSavedDraft(d)}
+                          className="px-3 py-1 rounded-md bg-purple-600 hover:bg-purple-500 text-xs font-medium text-white cursor-pointer"
+                        >
+                          Muat
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteDraft(d.id)}
+                          className="p-1.5 rounded-md bg-[#1a1f2b] hover:bg-red-950/60 text-slate-400 hover:text-red-400 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleLoadSavedDraft(d)}
-                        className="px-3 py-1 rounded-md bg-purple-600 hover:bg-purple-500 text-xs font-medium text-white cursor-pointer"
-                      >
-                        Muat
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDeleteDraft(d.id)}
-                        className="p-1.5 rounded-md bg-[#1a1f2b] hover:bg-red-950/60 text-slate-400 hover:text-red-400 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>
         </div>
       )}
+
+      {/* Actionable Rival Scouting Drawer with Live Draft Status & 1-Click Pick/Ban (P0.3) */}
+      <RivalQuickDrawer
+        team={drawerTeam}
+        draftContext={drawerDraftContext}
+        onClose={() => setDrawerRivalId(null)}
+      />
     </div>
   );
 }

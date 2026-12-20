@@ -1,3 +1,5 @@
+import type { RouteName } from './pokemon';
+
 export type DraftMode = 'normal' | 'fearless';
 export type BanCount = 2 | 3;
 export type TeamSide = 'left' | 'right';
@@ -7,6 +9,7 @@ export interface PickSetup {
   move2?: string;
   heldItems: [string, string, string];
   battleItem?: string;
+  routeOverride?: RouteName;
 }
 
 export interface DraftSet {
@@ -17,6 +20,9 @@ export interface DraftSet {
   leftPicks: (string | null)[];
   rightPicks: (string | null)[];
   setups: Record<string, PickSetup>; // key: `${side}-${pickIndex}`
+  result?: 'win' | 'loss';
+  finalScore?: { left: number; right: number };
+  setNote?: string;
 }
 
 export interface SavedDraft {
@@ -30,6 +36,7 @@ export interface SavedDraft {
   leftRivalId?: string;
   rightRivalId?: string;
   linkedRivalId?: string;
+  sessionTag?: 'prep' | 'scrim' | 'lcq';
   sets: DraftSet[];
   createdAt: string;
   updatedAt: string;

@@ -1,7 +1,7 @@
 import seedMyTeam from '../data/myTeam.json';
 import seedRivals from '../data/rivalTeams.json';
 import { POKEMON_BY_SLUG, POKEMON_LIST } from '../data/pokemonCatalog';
-import type { ActiveDraftState, SavedDraft } from '../types/draft';
+import type { ActiveDraftState, DraftMode, DraftSet, PickSetup, SavedDraft, TeamSide } from '../types/draft';
 import type { PokemonOverridesMap } from '../types/pokemon';
 import type { PlayerRole, RivalPlayer, RivalTeam } from '../types/rival';
 import type { GoalZoneId, ScoreMatchState, TeamScoreState } from '../types/score';
@@ -26,6 +26,21 @@ const DEFAULT_ROLE_SLOTS: PlayerRole[] = [
   'Bottom Lane',
   'Defender',
 ];
+
+const VALID_PLAYER_ROLES = new Set<PlayerRole>([
+  'Supporter',
+  'Top Lane',
+  'Jungle',
+  'Bottom Lane',
+  'Defender',
+  'Flex',
+]);
+
+export type DraftSessionTag = 'prep' | 'scrim' | 'lcq';
+
+export type StoredActiveDraft = ActiveDraftState & {
+  sessionTag?: DraftSessionTag;
+};
 
 function safeSetItem(key: string, value: string): void {
   try {
@@ -60,14 +75,17 @@ export async function safeCopyText(text: string): Promise<boolean> {
   }
 }
 
-export function loadActiveDraft(): ActiveDraftState | null {
+export function loadActiveDraft(): StoredActiveDraft | null {
   try {
     const raw = localStorage.getItem(KEYS.ACTIVE_DRAFT);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<ActiveDraftState> | null;
+    const parsed = JSON.parse(raw) as Partial<StoredActiveDraft> | null;
     if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.sets) || parsed.sets.length === 0) {
       return null;
     }
+    const rawTag = parsed.sessionTag;
+    const sessionTag: DraftSessionTag =
+      rawTag === 'scrim' || rawTag === 'lcq' ? rawTag : 'prep';
     return {
       draftId: typeof parsed.draftId === 'string' && parsed.draftId ? parsed.draftId : `draft-${Date.now()}`,
       draftName: typeof parsed.draftName === 'string' ? parsed.draftName : 'Singkong Keju - LCQ Prep',
@@ -81,13 +99,14 @@ export function loadActiveDraft(): ActiveDraftState | null {
           ? parsed.activeSetIdx
           : 0,
       createdAt: typeof parsed.createdAt === 'string' ? parsed.createdAt : undefined,
+      sessionTag,
     };
   } catch {
     return null;
   }
 }
 
-export function saveActiveDraft(state: ActiveDraftState): void {
+export function saveActiveDraft(state: StoredActiveDraft): void {
   safeSetItem(KEYS.ACTIVE_DRAFT, JSON.stringify(state));
 }
 
@@ -201,19 +220,23 @@ export function normalizeRivalTeam(raw: Partial<RivalTeam> | null | undefined): 
   const rawPlayers = Array.isArray(t.players) ? t.players : [];
 
   const players: RivalPlayer[] = DEFAULT_ROLE_SLOTS.map((defaultRole, idx) => {
+    const slotNum = (idx + 1) as 1 | 2 | 3 | 4 | 5;
     const matched =
-      rawPlayers.find((pl) => pl && pl.role === defaultRole) ||
+      rawPlayers.find((pl) => pl && pl.slotNumber === slotNum) ||
       rawPlayers[idx] ||
+      rawPlayers.find((pl) => pl && pl.role === defaultRole) ||
       ({} as Partial<RivalPlayer>);
+    const resolvedRole: PlayerRole =
+      matched.role && VALID_PLAYER_ROLES.has(matched.role) ? matched.role : defaultRole;
     const pp =
       matched && typeof matched.priorityPicks === 'object' && matched.priorityPicks
         ? matched.priorityPicks
         : { mustBan: [], primary: [], comfort: [] };
     return {
       id: typeof matched.id === 'string' && matched.id ? matched.id : `pl-${idx + 1}`,
-      slotNumber: (idx + 1) as 1 | 2 | 3 | 4 | 5,
+      slotNumber: slotNum,
       ign: typeof matched.ign === 'string' ? matched.ign : `Player ${idx + 1}`,
-      role: defaultRole,
+      role: resolvedRole,
       priorityPicks: {
         mustBan: sanitizeSlugArray(pp.mustBan),
         primary: sanitizeSlugArray(pp.primary),
@@ -348,6 +371,40 @@ export function downloadJsonFile(filename: string, data: unknown): void {
 
 const pName = (slug: string | null) => (slug ? POKEMON_BY_SLUG[slug]?.displayName || slug : '-');
 
+const SESSION_TAG_LABELS: Record<DraftSessionTag, string> = {
+  prep: 'PREP',
+  scrim: 'SCRIM',
+  lcq: 'LCQ MATCH',
+};
+
+function formatRouteLine(analysis: TeamAnalysis): string {
+  const top = analysis.routes['Upper Route'].map((p) => p.displayName).join(', ') || '-';
+  const jgl = analysis.routes.Jungle.map((p) => p.displayName).join(', ') || '-';
+  const bot = analysis.routes['Lower Route'].map((p) => p.displayName).join(', ') || '-';
+  return `Upper: ${top} | Jungle: ${jgl} | Lower: ${bot}`;
+}
+
+function formatPickWithBuild(
+  slug: string | null,
+  side: TeamSide,
+  idx: number,
+  setups?: Record<string, PickSetup>
+): string {
+  if (!slug) return '-';
+  const p = POKEMON_BY_SLUG[slug];
+  const name = p?.displayName || slug;
+  const setup = setups?.[`${side}-${idx}`];
+  if (!setup) return name;
+
+  const moves = [setup.move1, setup.move2].filter(Boolean).join('/');
+  const keyItems = (setup.heldItems || []).filter((it) =>
+    ['Exp. Share', 'Curse Bangle', 'Curse Incense', 'Slick Spoon', 'Rocky Helmet', 'Assault Vest', 'Shedinja Doll'].includes(it)
+  );
+  const itemParts = [...keyItems, setup.battleItem].filter(Boolean).join(', ');
+  const details = [moves, itemParts].filter(Boolean).join(' · ');
+  return details ? `${name} (${details})` : name;
+}
+
 export function formatDraftForDiscord(params: {
   draftName: string;
   setName: string;
@@ -359,6 +416,12 @@ export function formatDraftForDiscord(params: {
   rightPicks: (string | null)[];
   leftAnalysis: TeamAnalysis;
   rightAnalysis: TeamAnalysis;
+  setups?: Record<string, PickSetup>;
+  mode?: DraftMode;
+  sessionTag?: DraftSessionTag;
+  setResult?: 'win' | 'loss';
+  finalScore?: { left: number; right: number };
+  setNote?: string;
 }): string {
   const {
     draftName,
@@ -371,21 +434,110 @@ export function formatDraftForDiscord(params: {
     rightPicks,
     leftAnalysis,
     rightAnalysis,
+    setups,
+    mode,
+    sessionTag,
+    setResult,
+    finalScore,
+    setNote,
   } = params;
 
-  return [
-    `**[DRAFT] ${draftName || 'Simulasi Draft Pokemon UNITE'} (${setName})**`,
+  const tagPrefix = sessionTag ? `[${SESSION_TAG_LABELS[sessionTag]}] ` : '';
+  const modeSuffix = mode ? ` · ${mode === 'fearless' ? 'All-Star Fearless' : 'Normal'}` : '';
+  const resultSuffix = setResult
+    ? ` | Hasil Singkong Keju: ${setResult === 'win' ? 'WIN' : 'LOSS'}${
+        finalScore ? ` (${finalScore.left}-${finalScore.right})` : ''
+      }`
+    : '';
+
+  const lines = [
+    `**[DRAFT] ${tagPrefix}${draftName || 'Simulasi Draft Pokemon UNITE'} (${setName}${modeSuffix})${resultSuffix}**`,
+  ];
+
+  if (setNote && setNote.trim()) {
+    lines.push(`*Catatan Set:* ${setNote.trim()}`);
+  }
+
+  lines.push(
     '',
     `**${leftTeamName} (Ungu / First Pick)** — Skor ${leftAnalysis.overallScore}/100 (${leftAnalysis.ratingLabel})`,
     `- Bans: ${leftBans.map(pName).join(', ')}`,
-    `- Picks: ${leftPicks.map(pName).join(', ')}`,
+    `- Picks: ${leftPicks.map((s, i) => formatPickWithBuild(s, 'left', i, setups)).join(' | ')}`,
+    `- Routes: ${formatRouteLine(leftAnalysis)}`,
     `- Style: ${leftAnalysis.meleeCount} Melee / ${leftAnalysis.rangedCount} Ranged | ${leftAnalysis.physicalCount} Physical / ${leftAnalysis.specialCount} Special`,
     '',
     `**${rightTeamName} (Oren / Second Pick)** — Skor ${rightAnalysis.overallScore}/100 (${rightAnalysis.ratingLabel})`,
     `- Bans: ${rightBans.map(pName).join(', ')}`,
-    `- Picks: ${rightPicks.map(pName).join(', ')}`,
-    `- Style: ${rightAnalysis.meleeCount} Melee / ${rightAnalysis.rangedCount} Ranged | ${rightAnalysis.physicalCount} Physical / ${rightAnalysis.specialCount} Special`,
-  ].join('\n');
+    `- Picks: ${rightPicks.map((s, i) => formatPickWithBuild(s, 'right', i, setups)).join(' | ')}`,
+    `- Routes: ${formatRouteLine(rightAnalysis)}`,
+    `- Style: ${rightAnalysis.meleeCount} Melee / ${rightAnalysis.rangedCount} Ranged | ${rightAnalysis.physicalCount} Physical / ${rightAnalysis.specialCount} Special`
+  );
+
+  return lines.join('\n');
+}
+
+export function formatSeriesForDiscord(params: {
+  draftName: string;
+  mode: DraftMode;
+  sessionTag?: DraftSessionTag;
+  leftTeamName: string;
+  rightTeamName: string;
+  myTeamSide: TeamSide;
+  sets: {
+    set: DraftSet;
+    leftAnalysis: TeamAnalysis;
+    rightAnalysis: TeamAnalysis;
+  }[];
+}): string {
+  const { draftName, mode, sessionTag, leftTeamName, rightTeamName, myTeamSide, sets } = params;
+  const wins = sets.filter((s) => s.set.result === 'win').length;
+  const losses = sets.filter((s) => s.set.result === 'loss').length;
+  const tagPrefix = sessionTag ? `[${SESSION_TAG_LABELS[sessionTag]}] ` : '';
+  const recordText = wins > 0 || losses > 0 ? ` | Rekor Singkong Keju: ${wins}W-${losses}L` : '';
+
+  const header = [
+    `**[SERIES DRAFT] ${tagPrefix}${draftName || 'Simulasi Series'} (${sets.length} Set · ${
+      mode === 'fearless' ? 'All-Star Fearless' : 'Normal'
+    })${recordText}**`,
+  ];
+
+  if (mode === 'fearless' && sets.length > 1) {
+    const myBurned: string[] = [];
+    const oppBurned: string[] = [];
+    for (const { set } of sets) {
+      const myArr = myTeamSide === 'left' ? set.leftPicks : set.rightPicks;
+      const oppArr = myTeamSide === 'left' ? set.rightPicks : set.leftPicks;
+      for (const s of myArr) if (s && !myBurned.includes(s)) myBurned.push(s);
+      for (const s of oppArr) if (s && !oppBurned.includes(s)) oppBurned.push(s);
+    }
+    const myName = myTeamSide === 'left' ? leftTeamName : rightTeamName;
+    const oppName = myTeamSide === 'left' ? rightTeamName : leftTeamName;
+    header.push(
+      `- Burned ${myName} (${myBurned.length}): ${myBurned.map(pName).join(', ') || '-'}`,
+      `- Burned ${oppName} (${oppBurned.length}): ${oppBurned.map(pName).join(', ') || '-'}`
+    );
+  }
+
+  const blocks = sets.map(({ set, leftAnalysis, rightAnalysis }) =>
+    formatDraftForDiscord({
+      draftName,
+      setName: set.name,
+      leftTeamName,
+      rightTeamName,
+      leftBans: set.leftBans,
+      rightBans: set.rightBans,
+      leftPicks: set.leftPicks,
+      rightPicks: set.rightPicks,
+      leftAnalysis,
+      rightAnalysis,
+      setups: set.setups,
+      setResult: set.result,
+      finalScore: set.finalScore,
+      setNote: set.setNote,
+    })
+  );
+
+  return [...header, '', blocks.join('\n\n---\n\n')].join('\n');
 }
 
 export function formatRivalForDiscord(team: RivalTeam): string {
