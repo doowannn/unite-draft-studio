@@ -252,9 +252,9 @@ export function RivalNotesPage({
   };
 
   return (
-    <div className="max-w-[1520px] mx-auto px-3 sm:px-4 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[270px_1fr] gap-4 sm:gap-5 items-start">
+    <div className="max-w-[1520px] mx-auto px-3 sm:px-4 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)] gap-4 sm:gap-5 items-start">
       {/* Mobile Horizontal Team Selector Strip (lg:hidden) */}
-      <div className="lg:hidden rounded-xl border border-[#252b3b] bg-[#13161d] p-2.5 space-y-2">
+      <div className="lg:hidden min-w-0 rounded-xl border border-[#252b3b] bg-[#13161d] p-2.5 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-sm font-display font-bold text-slate-100 uppercase tracking-wider">
             Notes Tim LCQ ({teams.length + 1})
@@ -330,7 +330,7 @@ export function RivalNotesPage({
       </div>
 
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block rounded-xl border border-[#232836] bg-[#13161d] p-3.5 space-y-3">
+      <aside className="hidden lg:block min-w-0 rounded-xl border border-[#232836] bg-[#13161d] p-3.5 space-y-3">
         {/* Pinned My Team: Singkong Keju */}
         <div className="space-y-1.5 pb-3 border-b border-[#232836]">
           <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-purple-400">
@@ -483,7 +483,7 @@ export function RivalNotesPage({
 
       {/* Main Editor */}
       {selectedTeam ? (
-        <div className="space-y-4">
+        <div className="space-y-4 min-w-0">
           <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4 space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 flex-1">

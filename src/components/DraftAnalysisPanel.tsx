@@ -714,7 +714,7 @@ export function DraftAnalysisPanel({
                 </div>
 
                 {/* Desktop horizontal tug-of-war */}
-                <div className="hidden sm:grid sm:grid-cols-[1fr_150px_1fr] items-center gap-3">
+                <div className="hidden sm:grid sm:grid-cols-[minmax(0,1fr)_150px_minmax(0,1fr)] items-center gap-3">
                   <div className="flex items-center gap-2 justify-end">
                     <span
                       className={`text-xs font-semibold tabular-nums ${
@@ -795,7 +795,7 @@ export function DraftAnalysisPanel({
               return (
                 <div
                   key={lm.route}
-                  className="grid grid-cols-1 lg:grid-cols-[1fr_280px_1fr] gap-2.5 items-center p-2.5 rounded-lg bg-[#13161d] border border-[#232836]"
+                  className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px_minmax(0,1fr)] gap-2.5 items-center p-2.5 rounded-lg bg-[#13161d] border border-[#232836]"
                 >
                   {/* Left Side Heroes */}
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -918,7 +918,7 @@ export function DraftAnalysisPanel({
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <div className={mobileDetailSide === 'left' ? 'block' : 'hidden xl:block'}>
+        <div className={`min-w-0 ${mobileDetailSide === 'left' ? 'block' : 'hidden xl:block'}`}>
           <TeamDetailColumn
             teamName={leftTeamName}
             side="left"
@@ -930,7 +930,7 @@ export function DraftAnalysisPanel({
             onCycleHeroRoute={onCycleHeroRoute}
           />
         </div>
-        <div className={mobileDetailSide === 'right' ? 'block' : 'hidden xl:block'}>
+        <div className={`min-w-0 ${mobileDetailSide === 'right' ? 'block' : 'hidden xl:block'}`}>
           <TeamDetailColumn
             teamName={rightTeamName}
             side="right"

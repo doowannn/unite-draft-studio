@@ -516,8 +516,8 @@ export function ScoreCalculatorPage({
         {/* Desktop Full 3-Column Theia Sky Ruins Map (hidden lg:block) */}
         <div className="hidden lg:block space-y-3.5">
           {/* Top Lane + Regieleki */}
-          <div className="grid grid-cols-[1fr_180px_1fr] gap-3 items-center">
-            <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-[minmax(0,1fr)_180px_minmax(0,1fr)] gap-3 items-center">
+            <div className="grid grid-cols-2 gap-2.5 min-w-0">
               {renderGoalButton('left', 'top-t2')}
               {renderGoalButton('left', 'top-t1')}
             </div>
@@ -545,14 +545,14 @@ export function ScoreCalculatorPage({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 min-w-0">
               {renderGoalButton('right', 'top-t1')}
               {renderGoalButton('right', 'top-t2')}
             </div>
           </div>
 
-          {/* Center: Wide Home Bases (1fr) + Compact Rayquaza Pit (180px) */}
-          <div className="grid grid-cols-[1fr_180px_1fr] gap-3 items-center">
+          {/* Center: Wide Home Bases (minmax(0,1fr)) + Compact Rayquaza Pit (180px) */}
+          <div className="grid grid-cols-[minmax(0,1fr)_180px_minmax(0,1fr)] gap-3 items-center">
             {renderGoalButton('left', 'base')}
 
             <div className="py-3 px-2 rounded-xl bg-[#0c0e12] border border-[#232836] flex flex-col items-center justify-center gap-1 text-center">
@@ -567,8 +567,8 @@ export function ScoreCalculatorPage({
           </div>
 
           {/* Bottom Lane */}
-          <div className="grid grid-cols-[1fr_180px_1fr] gap-3 items-center">
-            <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-[minmax(0,1fr)_180px_minmax(0,1fr)] gap-3 items-center">
+            <div className="grid grid-cols-2 gap-2.5 min-w-0">
               {renderGoalButton('left', 'bot-t2')}
               {renderGoalButton('left', 'bot-t1')}
             </div>
@@ -577,7 +577,7 @@ export function ScoreCalculatorPage({
               Bottom Lane
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 min-w-0">
               {renderGoalButton('right', 'bot-t1')}
               {renderGoalButton('right', 'bot-t2')}
             </div>

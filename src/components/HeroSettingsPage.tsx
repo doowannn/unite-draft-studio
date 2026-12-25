@@ -144,9 +144,9 @@ export function HeroSettingsPage({
   };
 
   return (
-    <div className="max-w-[1520px] mx-auto px-3 sm:px-4 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[310px_1fr] gap-4 sm:gap-5 items-start">
+    <div className="max-w-[1520px] mx-auto px-3 sm:px-4 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[310px_minmax(0,1fr)] gap-4 sm:gap-5 items-start">
       {/* Left Sidebar (Desktop) / Compact Top Selector (Mobile) */}
-      <aside className="rounded-xl border border-[#232836] bg-[#13161d] p-3 sm:p-3.5 space-y-2.5 sm:space-y-3">
+      <aside className="min-w-0 rounded-xl border border-[#232836] bg-[#13161d] p-3 sm:p-3.5 space-y-2.5 sm:space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h1 className="flex items-center gap-2 font-display font-bold text-base text-white">
             <SlidersHorizontal className="w-4 h-4 text-purple-400" aria-hidden="true" /> Setting Hero
@@ -272,7 +272,7 @@ export function HeroSettingsPage({
       </aside>
 
       {/* Right Panel: Selected Hero Configuration */}
-      <div className="space-y-4">
+      <div className="space-y-4 min-w-0">
         {/* Hero Header */}
         <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">

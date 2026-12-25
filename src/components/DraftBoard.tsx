@@ -1031,7 +1031,7 @@ export function DraftBoard({
       : 'border-orange-400 bg-orange-500/20';
 
     return (
-      <div className="hidden lg:flex rounded-xl border border-[#232836] bg-[#13161d] overflow-hidden flex-col">
+      <div className="hidden lg:flex min-w-0 rounded-xl border border-[#232836] bg-[#13161d] overflow-hidden flex-col">
         <div className={`h-1 w-full ${topBar}`} />
         <div className="p-2.5 flex flex-col gap-2">
           {/* Header: Fixed Singkong Keju vs Dropdown Tim LCQ */}
@@ -1146,7 +1146,7 @@ export function DraftBoard({
                 return (
                   <div
                     key={idx}
-                    className={`relative h-14 rounded-lg border flex flex-col items-center justify-center transition ${
+                    className={`relative h-[60px] min-w-0 overflow-hidden rounded-lg border flex flex-col items-center justify-center transition ${
                       isTargeted
                         ? activeBorder
                         : 'border-[#252b3b] bg-[#0c0e12] hover:border-slate-500'
@@ -1160,12 +1160,12 @@ export function DraftBoard({
                           ? `${teamName} Ban ${idx + 1}: ${p.displayName}. Klik untuk ganti.`
                           : `Pilih target ${teamName} Ban ${idx + 1}`
                       }
-                      className="w-full h-full flex flex-col items-center justify-center p-1"
+                      className="w-full h-full min-w-0 flex flex-col items-center justify-center px-1 py-1 overflow-hidden"
                     >
                       {p ? (
                         <>
-                          <PokemonAvatar slug={p.slug} size="sm" className="grayscale opacity-75" />
-                          <span className="text-[10px] text-slate-300 truncate max-w-full mt-0.5">
+                          <PokemonAvatar slug={p.slug} size="sm" className="grayscale opacity-75 shrink-0" />
+                          <span className="text-[10px] leading-tight text-slate-300 truncate max-w-full mt-0.5">
                             {p.displayName}
                           </span>
                         </>
@@ -1927,14 +1927,14 @@ export function DraftBoard({
       {/* Main 3-Column Draft Board */}
       <div
         ref={boardRef}
-        className="grid grid-cols-1 lg:grid-cols-[290px_1fr_290px] xl:grid-cols-[310px_1fr_310px] gap-4 items-stretch"
+        className="grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)_290px] xl:grid-cols-[310px_minmax(0,1fr)_310px] gap-4 items-stretch"
       >
         {renderTeamColumn('left')}
 
         {/* Center Column: Live Draft Helper ON TOP + 5-Column Pokédex Roster */}
-        <div className="flex flex-col gap-3 min-h-0">
+        <div className="flex flex-col gap-3 min-h-0 min-w-0">
           {/* Smart Live Draft Helper */}
-          <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3">
+          <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
@@ -2424,7 +2424,7 @@ export function DraftBoard({
           </div>
 
           {/* 5-Column Pokédex Roster */}
-          <div className="rounded-xl border border-[#252b3b] bg-[#13161d] p-2.5 sm:p-3 flex-1 flex flex-col min-h-0">
+          <div className="rounded-xl border border-[#252b3b] bg-[#13161d] p-2.5 sm:p-3 flex-1 flex flex-col min-h-0 min-w-0">
             <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 mb-2.5">
               <div className="flex items-center gap-1 overflow-x-auto no-scrollbar sm:flex-wrap">
                 {ROLES.map((r) => (
