@@ -152,10 +152,10 @@ export function ScoreCalculatorPage({
               ? 'Terkunci: Hancurkan salah satu T2 terlebih dahulu'
               : 'Terkunci: Hancurkan T1 di lane ini terlebih dahulu'
             : isPrimeOvercap
-            ? `Overcap Ideal: Sisa ${goal.remainingHp} HP — Dunk bola besar (40-50 Aeos) untuk overcap maksimal!`
+            ? `Overcap Ideal: Sisa ${goal.remainingHp} HP, dunk bola besar (40-50 Aeos) untuk overcap maksimal.`
             : undefined
         }
-        className={`flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3.5 rounded-xl border text-left transition w-full ${
+        className={`flex items-center justify-between gap-2 min-h-[56px] px-3 sm:px-4 py-2.5 sm:py-3.5 rounded-xl border text-left transition w-full ${
           goal.broken
             ? 'bg-[#0c0e12] border-[#1d2230] opacity-40 cursor-not-allowed'
             : !unlocked
@@ -179,8 +179,8 @@ export function ScoreCalculatorPage({
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-sm font-bold text-white truncate">{goal.label}</span>
               {isPrimeOvercap && (
-                <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-[9px] font-bold text-amber-300">
-                  Overcap Ideal (Sisa {goal.remainingHp} HP)
+                <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-[9px] font-bold text-amber-200">
+                  Overcap · {goal.remainingHp} HP
                 </span>
               )}
             </div>
@@ -215,8 +215,8 @@ export function ScoreCalculatorPage({
     const barColor = isLeft ? 'bg-purple-500' : 'bg-orange-500';
     const textAccent = isLeft ? 'text-purple-400' : 'text-orange-400';
     const btnAccent = isLeft
-      ? 'bg-purple-600 hover:bg-purple-500'
-      : 'bg-orange-600 hover:bg-orange-500';
+      ? 'bg-purple-600 hover:bg-purple-500 text-white'
+      : 'bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold';
 
     return (
       <div className="rounded-xl border border-[#232836] bg-[#13161d] overflow-hidden">
@@ -230,6 +230,7 @@ export function ScoreCalculatorPage({
               </div>
               <input
                 type="text"
+                aria-label={`Nama ${isLeft ? 'Tim Ungu' : 'Tim Oren'}`}
                 value={team.name}
                 onChange={(e) =>
                   onChangeMatch({
@@ -237,7 +238,7 @@ export function ScoreCalculatorPage({
                     [side]: { ...team, name: e.target.value },
                   })
                 }
-                className="bg-transparent font-display font-bold text-lg text-white focus:outline-none border-b border-transparent focus:border-slate-600 w-full"
+                className="bg-transparent font-display font-bold text-xl text-white focus:outline-none border-b border-transparent focus:border-slate-500 w-full"
               />
               <div className="text-[11px] text-slate-400 mt-0.5">
                 Goal lawan pecah: {brokenOppGoals}/4 · Target: {activeTargetLabel}
@@ -270,6 +271,8 @@ export function ScoreCalculatorPage({
             <div className="flex items-center gap-2">
               <input
                 type="number"
+                inputMode="numeric"
+                aria-label={`Input Aeos manual untuk ${team.name}`}
                 min={1}
                 max={50}
                 value={manualVal}
@@ -278,12 +281,12 @@ export function ScoreCalculatorPage({
                   if (e.key === 'Enter') handleManualSubmit(side);
                 }}
                 placeholder="Input Aeos manual (1-50)..."
-                className="flex-1 h-11 px-3.5 rounded-lg bg-[#0c0e12] border border-[#2d3548] text-base font-semibold text-white focus:outline-none focus:border-slate-400"
+                className="flex-1 h-11 px-3.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-base font-semibold text-white"
               />
               <button
                 type="button"
                 onClick={() => handleManualSubmit(side)}
-                className={`h-11 px-6 rounded-lg text-sm font-bold text-white cursor-pointer transition ${btnAccent}`}
+                className={`h-11 px-6 rounded-lg text-sm font-bold transition ${btnAccent}`}
               >
                 Input
               </button>
@@ -297,23 +300,23 @@ export function ScoreCalculatorPage({
   return (
     <div className="max-w-[1280px] mx-auto px-3 sm:px-4 py-3 sm:py-5 space-y-3.5 sm:space-y-4">
       {/* Mobile Sticky Live Scoreboard Bar */}
-      <div className="md:hidden sticky top-12 z-30 -mx-3 px-3 py-2 bg-[#0c0e12]/96 backdrop-blur-md border-b border-[#232836] flex items-center justify-between gap-2">
+      <div className="md:hidden sticky top-12 z-30 -mx-3 px-3 py-2 bg-[#0c0e12] border-b border-[#252b3b] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-purple-500 shrink-0" />
-            <span className="font-display font-bold text-lg text-white tabular-nums">
+            <span className="w-2 h-2 rounded-full bg-purple-500 shrink-0" aria-hidden="true" />
+            <span className="font-display font-bold text-xl text-white tabular-nums">
               {match.left.totalScore}
             </span>
           </div>
-          <span className="text-[10px] text-slate-500 font-semibold">VS</span>
+          <span className="text-[10px] text-slate-400 font-semibold">VS</span>
           <div className="flex items-center gap-1.5">
-            <span className="font-display font-bold text-lg text-white tabular-nums">
+            <span className="font-display font-bold text-xl text-white tabular-nums">
               {match.right.totalScore}
             </span>
-            <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
+            <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" aria-hidden="true" />
           </div>
           <span
-            className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+            className={`text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums ${
               leftAdvice.diff > 0
                 ? 'bg-emerald-500/20 text-emerald-300'
                 : leftAdvice.diff < 0
@@ -329,22 +332,23 @@ export function ScoreCalculatorPage({
           <button
             type="button"
             onClick={handleToggleFinalStretch}
-            className={`px-2 py-1 rounded text-[10px] font-bold border cursor-pointer ${
+            className={`min-h-[38px] px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
               match.isFinalStretch
                 ? 'bg-amber-500 text-slate-950 border-amber-400'
-                : 'bg-[#13161d] text-slate-300 border-[#262c3a]'
+                : 'bg-[#13161d] text-slate-200 border-[#3a4459]'
             }`}
           >
             2x {match.isFinalStretch ? 'ON' : 'OFF'}
           </button>
           <button
             type="button"
+            aria-label="Undo skor terakhir"
             onClick={handleUndo}
             disabled={match.logs.length === 0}
-            className="p-1.5 rounded bg-[#13161d] disabled:opacity-40 text-slate-200 border border-[#262c3a] cursor-pointer"
+            className="min-w-[40px] min-h-[38px] flex items-center justify-center rounded-lg bg-[#13161d] disabled:opacity-40 text-slate-200 border border-[#3a4459]"
             title="Undo"
           >
-            <Undo2 className="w-3.5 h-3.5" />
+            <Undo2 className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -352,8 +356,8 @@ export function ScoreCalculatorPage({
       {/* Compact Header & Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display font-bold text-lg text-white">
-            Kalkulator Score — Theia Sky Ruins
+          <h1 className="font-display font-bold text-xl text-white">
+            Kalkulator Score: Theia Sky Ruins
           </h1>
           <p className="text-xs text-slate-400">
             Input skor langsung di bawah total tim, atau pilih goal target pada peta Rayquaza.
@@ -414,7 +418,7 @@ export function ScoreCalculatorPage({
         {renderTeamScoreCard('right')}
       </div>
 
-      {/* Single Focused Tactical Advice Strip — ONLY for Left Team (Tim Ungu) */}
+      {/* Single Focused Tactical Advice Strip: ONLY for Left Team (Tim Ungu) */}
       <div className="rounded-xl border border-purple-500/35 bg-[#13161d] px-4 py-3 flex flex-wrap items-start justify-between gap-2.5">
         <div className="flex items-start gap-2.5 min-w-0 flex-1">
           <ShieldCheck className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
@@ -448,7 +452,7 @@ export function ScoreCalculatorPage({
           <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">
             Peta Theia Sky Ruins (Klik Goal Target)
           </span>
-          <span className="text-[11px] text-slate-500">T1: 80 · T2: 100 · Base: ∞</span>
+          <span className="text-[11px] text-slate-400">T1: 80 · T2: 100 · Base: ∞</span>
         </div>
 
         {/* Mobile Compact 2-Side Goal Map (lg:hidden) */}
@@ -462,14 +466,16 @@ export function ScoreCalculatorPage({
                 <button
                   type="button"
                   onClick={() => handleRegieleki('left')}
-                  className="px-2 py-1 rounded bg-purple-600 text-[10px] font-bold text-white cursor-pointer"
+                  aria-label={`Regieleki +20 untuk ${match.left.name}`}
+                  className="min-h-[38px] px-3 rounded-md bg-purple-600 text-xs font-bold text-white"
                 >
                   +20
                 </button>
                 <button
                   type="button"
                   onClick={() => handleRegieleki('right')}
-                  className="px-2 py-1 rounded bg-orange-600 text-[10px] font-bold text-white cursor-pointer"
+                  aria-label={`Regieleki +20 untuk ${match.right.name}`}
+                  className="min-h-[38px] px-3 rounded-md bg-orange-500 text-xs font-bold text-slate-950"
                 >
                   +20
                 </button>
@@ -531,7 +537,8 @@ export function ScoreCalculatorPage({
                 <button
                   type="button"
                   onClick={() => handleRegieleki('right')}
-                  className="py-1.5 rounded-md bg-orange-600/85 hover:bg-orange-500 text-[10px] font-bold text-white cursor-pointer"
+                  aria-label={`Regieleki +20 untuk ${match.right.name}`}
+                  className="py-1.5 rounded-md bg-orange-500 hover:bg-orange-400 text-[10px] font-bold text-slate-950"
                 >
                   +20
                 </button>
@@ -586,16 +593,16 @@ export function ScoreCalculatorPage({
           </h3>
         </div>
         {match.logs.length === 0 ? (
-          <p className="text-xs text-slate-500 py-3">Belum ada skor dicatat.</p>
+          <p className="text-xs text-slate-400 py-3">Belum ada skor dicatat.</p>
         ) : (
           <div className="space-y-1.5 max-h-[200px] overflow-y-auto pr-1">
             {match.logs.map((log) => (
               <div
                 key={log.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-md bg-[#0c0e12] border border-[#232836] text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-md bg-[#0c0e12] border border-[#252b3b] text-xs"
               >
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono text-slate-500">{log.timestamp}</span>
+                  <span className="text-[10px] font-mono text-slate-400">{log.timestamp}</span>
                   <span
                     className={`font-semibold ${
                       log.scoringTeam === 'left' ? 'text-purple-400' : 'text-orange-400'

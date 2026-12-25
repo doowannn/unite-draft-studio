@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GripVertical, Plus, Search, X } from 'lucide-react';
 import { POKEMON_BY_SLUG, POKEMON_LIST, ROLE_META } from '../data/pokemonCatalog';
 import type { PokemonRole } from '../types/pokemon';
@@ -31,6 +31,15 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
   // Drag-and-drop state
   const [draggingSlug, setDraggingSlug] = useState<string | null>(null);
   const [dragOverTier, setDragOverTier] = useState<TierRank | 'UNRANKED' | null>(null);
+
+  useEffect(() => {
+    if (!activeSlug) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveSlug(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeSlug]);
 
   const matchesFilter = useCallback(
     (slug: string) => {
@@ -131,38 +140,39 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
   return (
     <div className="max-w-[1440px] mx-auto px-4 py-5 space-y-4">
       {/* Header & Filters */}
-      <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="rounded-xl border border-[#252b3b] bg-[#13161d] p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
-          <h1 className="font-display font-bold text-lg text-white">
-            Tier List Meta — Acuan Umum Saran Ban &amp; Pick
+          <h1 className="font-display font-bold text-xl text-white">
+            Tier List Meta: Acuan Umum Saran Ban &amp; Pick
           </h1>
           <p className="text-xs text-slate-400">
-            Drag &amp; drop Pokémon antar baris tier (S+, S, A+, A, B, C) untuk mengubah tier atau urutan, atau klik Pokémon untuk pindah cepat.
+            Drag &amp; drop Pokémon antar baris tier (S+, S, A+, A, B, C) untuk mengubah tier atau urutan, atau ketuk Pokémon untuk pindah cepat.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-48">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full lg:w-auto">
+          <div className="relative w-full sm:w-48">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
               type="text"
+              aria-label="Cari Pokémon di Tier List"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari Pokémon..."
-              className="w-full pl-8 pr-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-white focus:outline-none focus:border-slate-500"
+              className="w-full h-10 sm:h-auto pl-8 pr-2.5 py-1.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar sm:flex-wrap">
             {ROLES.map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => setRoleFilter(r)}
-                className={`flex items-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-medium border cursor-pointer ${
+                className={`flex items-center gap-1 min-h-[36px] sm:min-h-0 px-2.5 sm:px-2 py-1.5 rounded-lg text-[11px] font-medium border shrink-0 ${
                   roleFilter === r
-                    ? 'bg-[#232938] border-slate-500 text-white'
-                    : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#232938] border-slate-400 text-white'
+                    : 'bg-[#0c0e12] border-[#252b3b] text-slate-300 hover:text-white'
                 }`}
               >
                 {r !== 'All' && <RoleIcon role={r} className="w-3 h-3" />}
@@ -173,7 +183,7 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
         </div>
       </div>
 
-      {/* 6 Tier Rows: S+, S, A+, A, B, C (Drop Targets — no overflow-hidden so desktop popover is never clipped) */}
+      {/* 6 Tier Rows: S+, S, A+, A, B, C (Drop Targets, no overflow-hidden so desktop popover is never clipped) */}
       <div className="space-y-3">
         {TIER_ORDER.map((rank) => {
           const meta = TIER_META[rank];
@@ -209,16 +219,16 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
                 </span>
                 <div>
                   <div className="text-[11px] font-medium text-slate-300">{meta.subtitle}</div>
-                  <div className="text-[10px] text-slate-500 mt-0.5">
+                  <div className="text-[10px] text-slate-400 mt-0.5 tabular-nums">
                     {(tierList[rank] || []).length} Pokémon
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPickerTier(rank)}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-[11px] font-semibold text-white border border-[#2a3142] cursor-pointer"
+                  className="flex items-center gap-1 min-h-[38px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#1a1f2b] hover:bg-[#232938] text-[11px] font-semibold text-white border border-[#3a4459]"
                 >
-                  <Plus className="w-3 h-3" /> Tambah
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Tambah
                 </button>
               </div>
 
@@ -250,6 +260,8 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
                         <button
                           type="button"
                           draggable
+                          aria-expanded={isOpen}
+                          aria-label={`${p.displayName} di Tier ${rank}. Klik atau seret untuk memindahkan.`}
                           onDragStart={(e) => handleDragStart(e, slug)}
                           onDragEnd={handleDragEnd}
                           onClick={() => setActiveSlug(isOpen ? null : slug)}
@@ -322,8 +334,8 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
               : 'border-[#232836] bg-[#13161d]'
           }`}
         >
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Belum Masuk Tier ({unranked.length}) — Seret ke sini untuk keluarkan dari tier
+          <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Belum Masuk Tier ({unranked.length}): seret ke sini untuk keluarkan dari tier
           </div>
           {unranked.length > 0 && (
             <div className="flex flex-wrap gap-2">
@@ -374,14 +386,14 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
           onClick={() => setActiveSlug(null)}
         >
           <div
-            className="w-full rounded-t-2xl bg-[#13161d] border-t border-[#2d3548] p-4 pb-20 space-y-3"
+            className="w-full rounded-t-2xl bg-[#13161d] border-t border-[#3a4459] p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <PokemonAvatar slug={activeSlug} size="md" />
                 <div className="min-w-0">
-                  <div className="text-sm font-display font-bold text-white truncate">
+                  <div className="text-base font-display font-bold text-white truncate">
                     {POKEMON_BY_SLUG[activeSlug].displayName}
                   </div>
                   <div className="text-[11px] text-slate-400">
@@ -391,10 +403,11 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
               </div>
               <button
                 type="button"
+                aria-label="Tutup pilihan tier"
                 onClick={() => setActiveSlug(null)}
-                className="p-1.5 rounded-lg bg-[#1a1f2b] text-slate-300 cursor-pointer"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg bg-[#1a1f2b] text-slate-200 border border-[#3a4459]"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 

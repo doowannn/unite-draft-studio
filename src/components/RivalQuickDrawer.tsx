@@ -134,10 +134,11 @@ export function RivalQuickDrawer({ team, onClose, draftContext }: RivalQuickDraw
           </div>
           <button
             type="button"
+            aria-label="Tutup panel scouting"
             onClick={onClose}
-            className="p-1.5 rounded-md bg-[#1a1f2b] text-slate-400 hover:text-white cursor-pointer"
+            className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg bg-[#1a1f2b] text-slate-200 hover:text-white border border-[#3a4459]"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -156,7 +157,7 @@ export function RivalQuickDrawer({ team, onClose, draftContext }: RivalQuickDraw
                 <>
                   <Swords className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">
-                    Slot Aktif: <strong className="text-white">{draftContext.activeSlotLabel}</strong> — Klik hero tersedia untuk langsung {draftContext.activePhase === 'ban' ? 'Ban' : 'Pick'}
+                    Slot Aktif: <strong className="text-white">{draftContext.activeSlotLabel}</strong>. Klik hero tersedia untuk langsung {draftContext.activePhase === 'ban' ? 'Ban' : 'Pick'}
                   </span>
                 </>
               ) : (
@@ -172,26 +173,26 @@ export function RivalQuickDrawer({ team, onClose, draftContext }: RivalQuickDraw
         <div className="grid grid-cols-1 gap-2.5">
           <div className="p-3 rounded-lg bg-[#0c0e12] border border-purple-500/35">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-purple-400 mb-2">
-              <ShieldAlert className="w-3.5 h-3.5" /> Target Bans — First Pick (Ungu)
+              <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" /> Target Bans: First Pick (Ungu)
             </div>
             <div className="flex flex-wrap gap-1.5">
               {(team.firstPickBans || []).length > 0 ? (
                 team.firstPickBans.map((slug) => renderHeroChip(slug))
               ) : (
-                <span className="text-xs text-slate-500">Belum diatur.</span>
+                <span className="text-xs text-slate-400">Belum diatur.</span>
               )}
             </div>
           </div>
 
           <div className="p-3 rounded-lg bg-[#0c0e12] border border-orange-500/35">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-orange-400 mb-2">
-              <ShieldAlert className="w-3.5 h-3.5" /> Target Bans — Second Pick (Oren)
+              <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" /> Target Bans: Second Pick (Oren)
             </div>
             <div className="flex flex-wrap gap-1.5">
               {(team.secondPickBans || []).length > 0 ? (
                 team.secondPickBans.map((slug) => renderHeroChip(slug))
               ) : (
-                <span className="text-xs text-slate-500">Belum diatur.</span>
+                <span className="text-xs text-slate-400">Belum diatur.</span>
               )}
             </div>
           </div>

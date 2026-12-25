@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -92,8 +93,8 @@ function ScoreGauge({
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-lg font-display font-bold text-white tabular-nums">{score}</span>
-          <span className="text-[9px] text-slate-500">/100</span>
+          <span className="text-xl font-display font-bold text-white tabular-nums">{score}</span>
+          <span className="text-[10px] text-slate-400">/100</span>
         </div>
       </div>
 
@@ -157,6 +158,7 @@ function TeamDetailColumn({
   pokemonOverrides?: PokemonOverridesMap | null;
   onCycleHeroRoute?: (side: TeamSide, slug: string) => void;
 }) {
+  const [activeTraitKey, setActiveTraitKey] = useState<string | null>(null);
   const matchupInsights = analyzeMatchupAgainst(enemyAnalysis, {
     setupsBySlug: enemySetupsBySlug,
     overrides: pokemonOverrides,
@@ -168,37 +170,40 @@ function TeamDetailColumn({
     overrides: pokemonOverrides,
   });
   const headerColor = side === 'left' ? 'text-purple-400' : 'text-orange-400';
+  const activeTrait = activeTraitKey
+    ? analysis.traits.find((t) => t.key === activeTraitKey) || null
+    : null;
 
   if (analysis.pokemon.length === 0) {
     return (
-      <div className="p-6 rounded-xl border border-[#232836] bg-[#0c0e12] text-center text-xs text-slate-500">
-        Belum ada pick untuk <strong className="text-slate-300">{teamName}</strong>.
+      <div className="p-6 rounded-xl border border-[#252b3b] bg-[#0c0e12] text-center text-xs text-slate-400">
+        Belum ada pick untuk <strong className="text-slate-200">{teamName}</strong>.
       </div>
     );
   }
 
   return (
-    <div className="space-y-4 p-3 sm:p-4 rounded-xl border border-[#232836] bg-[#0c0e12]">
-      <div className="flex items-center justify-between border-b border-[#232836] pb-2.5">
-        <h3 className={`font-display font-bold text-sm ${headerColor}`}>{teamName}</h3>
-        <span className="text-xs text-slate-400 font-medium">Skor {analysis.overallScore}/100</span>
+    <div className="space-y-4 p-3.5 sm:p-4 rounded-xl border border-[#252b3b] bg-[#0c0e12]">
+      <div className="flex items-center justify-between border-b border-[#252b3b] pb-2.5">
+        <h3 className={`font-display font-bold text-base tracking-wide ${headerColor}`}>{teamName}</h3>
+        <span className="text-xs text-slate-300 font-medium tabular-nums">Skor {analysis.overallScore}/100</span>
       </div>
 
-      {/* Routes (Interactive P1.1 Route Override) */}
+      {/* Routes (Interactive Route Override) */}
       <div>
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
             Rekomendasi Route
           </span>
           {onCycleHeroRoute && (
-            <span className="text-[10px] text-slate-500">
-              Klik hero untuk pin/ubah route
+            <span className="text-[10px] text-slate-400">
+              Ketuk hero untuk pin/ubah route
             </span>
           )}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {(['Upper Route', 'Jungle', 'Lower Route'] as const).map((route) => (
-            <div key={route} className="p-2 rounded-lg bg-[#13161d] border border-[#232836]">
+            <div key={route} className="p-2.5 rounded-lg bg-[#13161d] border border-[#252b3b]">
               <div className="text-[10px] font-semibold text-slate-400 mb-1.5">{route}</div>
               <div className="flex flex-wrap gap-1.5">
                 {analysis.routes[route].length > 0 ? (
@@ -212,32 +217,32 @@ function TeamDetailColumn({
                           onClick={() => onCycleHeroRoute(side, p.slug)}
                           title={
                             isPinned
-                              ? `Route di-pin ke ${route} — Klik untuk ganti atau reset ke Auto`
-                              : `Route otomatis (${route}) — Klik untuk pin/ubah route`
+                              ? `Route di-pin ke ${route}: klik untuk ganti atau reset ke Auto`
+                              : `Route otomatis (${route}): klik untuk pin atau ubah route`
                           }
-                          className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-left transition cursor-pointer ${
+                          className={`flex items-center gap-1 min-h-[32px] px-1.5 py-0.5 rounded-md border text-left transition ${
                             isPinned
                               ? 'bg-cyan-950/35 border-cyan-500/50 text-cyan-200'
-                              : 'bg-[#0c0e12] border-[#232836] hover:border-slate-500 text-slate-200'
+                              : 'bg-[#0c0e12] border-[#3a4459] hover:border-slate-300 text-slate-100'
                           }`}
                         >
                           <PokemonAvatar slug={p.slug} size="xs" />
-                          <span className="text-[11px] truncate max-w-[68px]">{p.displayName}</span>
-                          {isPinned && <Pin className="w-2.5 h-2.5 text-cyan-400 shrink-0" />}
+                          <span className="text-[11px] truncate max-w-[78px]">{p.displayName}</span>
+                          {isPinned && <Pin className="w-2.5 h-2.5 text-cyan-400 shrink-0" aria-hidden="true" />}
                         </button>
                       );
                     }
                     return (
                       <div key={p.slug} className="flex items-center gap-1.5">
                         <PokemonAvatar slug={p.slug} size="xs" />
-                        <span className="text-[11px] text-slate-200 truncate max-w-[72px]">
+                        <span className="text-[11px] text-slate-200 truncate max-w-[78px]">
                           {p.displayName}
                         </span>
                       </div>
                     );
                   })
                 ) : (
-                  <span className="text-[11px] text-slate-600">-</span>
+                  <span className="text-[11px] text-slate-400">-</span>
                 )}
               </div>
             </div>
@@ -245,20 +250,20 @@ function TeamDetailColumn({
         </div>
       </div>
 
-      {/* Roles + Style */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div className="p-2.5 rounded-lg bg-[#13161d] border border-[#232836]">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+      {/* Roles + Style (flattened with dividers, no redundant outer cards) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-[#1e2433]">
+        <div className="space-y-1.5">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             Role
           </div>
           <div className="flex flex-wrap gap-1.5">
             {ROLES.map((role) => (
               <span
                 key={role}
-                className={`flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded border ${
+                className={`flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded border tabular-nums ${
                   analysis.roleCounts[role] > 0
-                    ? 'bg-[#1a1f2b] border-[#2d3548] text-slate-100'
-                    : 'bg-[#0c0e12] border-[#1e2330] text-slate-600'
+                    ? 'bg-[#1a1f2b] border-[#3a4459] text-slate-100'
+                    : 'bg-[#13161d] border-[#1e2330] text-slate-400 opacity-60'
                 }`}
               >
                 <RoleIcon role={role} className="w-3 h-3" />
@@ -267,24 +272,24 @@ function TeamDetailColumn({
             ))}
           </div>
           {analysis.pokemon.some((p) => UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug)) && (
-            <div className="mt-1.5 text-[10px] text-cyan-300/90">
+            <div className="text-[10px] text-cyan-300">
               Suicune dihitung sebagai Utility Supp/Def (bukan Carry)
             </div>
           )}
         </div>
 
-        <div className="p-2.5 rounded-lg bg-[#13161d] border border-[#232836]">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+        <div className="space-y-1.5">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             Attack Style &amp; Damage
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300 tabular-nums">
             <span>
               Melee <strong className="text-white">{analysis.meleeCount}</strong>
             </span>
             <span>
               Ranged <strong className="text-white">{analysis.rangedCount}</strong>
             </span>
-            <span className="text-slate-600">|</span>
+            <span className="text-slate-500">|</span>
             <span>
               Phys <strong className="text-white">{analysis.physicalCount}</strong>
             </span>
@@ -298,12 +303,12 @@ function TeamDetailColumn({
             const isStrong = bigUnites.length >= 3;
             return (
               <div
-                className={`mt-1.5 text-[10px] flex items-center gap-1.5 ${
+                className={`text-[10px] flex items-center gap-1.5 ${
                   isStrong
                     ? 'text-purple-300'
                     : isLow
                     ? 'text-amber-300'
-                    : 'text-slate-400'
+                    : 'text-slate-300'
                 }`}
                 title={
                   bigUnites.length > 0
@@ -311,7 +316,7 @@ function TeamDetailColumn({
                     : 'Belum ada hero Big Unite'
                 }
               >
-                <span>
+                <span className="tabular-nums">
                   Big Unite: <strong className="text-white">{bigUnites.length}</strong>/5
                 </span>
                 {bigUnites.length > 0 && (
@@ -325,19 +330,19 @@ function TeamDetailColumn({
         </div>
       </div>
 
-      {/* Win Condition & Concise Strengths vs Weaknesses */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div className="p-3 rounded-lg bg-[#13161d] border border-[#232836] space-y-2.5">
+      {/* Win Condition & Concise Strengths vs Weaknesses (flattened sections) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#1e2433]">
+        <div className="space-y-2.5">
           <div>
             <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400 mb-1.5">
-              <Crosshair className="w-3.5 h-3.5" /> Win Condition
+              <Crosshair className="w-3.5 h-3.5" aria-hidden="true" /> Win Condition
             </div>
             {winConditions.length > 0 ? (
               <div className="space-y-1.5">
                 {winConditions.map((wc) => (
                   <div
                     key={wc.key}
-                    className="p-2 rounded-md bg-[#0c0e12] border border-emerald-500/25 space-y-0.5"
+                    className="p-2.5 rounded-lg bg-[#13161d] border border-emerald-500/30 space-y-0.5"
                   >
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[11px] font-bold text-emerald-300">{wc.title}</span>
@@ -352,40 +357,40 @@ function TeamDetailColumn({
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-slate-500">Tambahkan pick untuk melihat Win Condition.</p>
+              <p className="text-xs text-slate-400">Tambahkan pick untuk melihat Win Condition.</p>
             )}
           </div>
 
-          <div className="pt-2 border-t border-[#232836]">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-300 mb-1">
-              <CheckCircle2 className="w-3 h-3 text-emerald-400" /> Kelebihan Ringkas
+          <div className="pt-2 border-t border-[#1e2433]">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200 mb-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" /> Kelebihan Ringkas
             </div>
             {analysis.strengths.length > 0 ? (
-              <ul className="space-y-0.5 text-[11px] text-slate-300">
+              <ul className="space-y-0.5 text-[11px] text-slate-300 list-disc list-inside">
                 {analysis.strengths.map((s, idx) => (
-                  <li key={idx}>• {s}</li>
+                  <li key={idx}>{s}</li>
                 ))}
               </ul>
             ) : (
-              <p className="text-[11px] text-slate-500">-</p>
+              <p className="text-[11px] text-slate-400">-</p>
             )}
           </div>
         </div>
 
-        <div className="p-3 rounded-lg bg-[#13161d] border border-[#232836]">
+        <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 mb-2">
-            <AlertTriangle className="w-3.5 h-3.5" /> Area Perbaikan &amp; Penjelasan
+            <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" /> Area Perbaikan &amp; Penjelasan
           </div>
           {analysis.weaknesses.length > 0 ? (
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {analysis.weaknesses.map((w, idx) => (
                 <div
                   key={idx}
-                  className="p-2.5 rounded-md bg-[#0c0e12] border border-amber-500/25 space-y-1"
+                  className="p-2.5 rounded-lg bg-[#13161d] border border-amber-500/30 space-y-1"
                 >
                   <div className="text-xs font-bold text-amber-300">{w.title}</div>
                   <p className="text-[11px] text-slate-300 leading-relaxed">{w.explanation}</p>
-                  <p className="text-[11px] text-emerald-300/90 leading-relaxed">
+                  <p className="text-[11px] text-emerald-300 leading-relaxed">
                     <span className="font-semibold text-emerald-400">Saran: </span>
                     {w.suggestion}
                   </p>
@@ -400,38 +405,54 @@ function TeamDetailColumn({
         </div>
       </div>
 
-      {/* Traits */}
-      <div>
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-          {analysis.traits.length} Trait Tim
+      {/* Traits (tappable on touchscreens to reveal description) */}
+      <div className="pt-3 border-t border-[#1e2433] space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+            {analysis.traits.length} Trait Tim
+          </span>
+          <span className="text-[10px] text-slate-400">Ketuk trait untuk detail</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {analysis.traits.map((t) => (
-            <div
-              key={t.key}
-              title={t.desc}
-              className={`text-[11px] px-2 py-0.5 rounded border flex items-center gap-1.5 ${
-                t.count > 0
-                  ? 'bg-[#1a1f2b] border-[#2d3548] text-slate-200'
-                  : 'bg-[#13161d] border-[#1e2330] text-slate-600'
-              }`}
-            >
-              <span>{t.label}</span>
-              <span className="font-bold">{t.count}</span>
-              {t.strongCount > 0 && (
-                <span className="text-[9px] text-emerald-400 font-semibold">
-                  Strong {t.strongCount}
-                </span>
-              )}
-            </div>
-          ))}
+          {analysis.traits.map((t) => {
+            const isSelected = activeTraitKey === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => setActiveTraitKey(isSelected ? null : t.key)}
+                title={t.desc}
+                className={`min-h-[30px] text-[11px] px-2 py-0.5 rounded border flex items-center gap-1.5 transition ${
+                  isSelected
+                    ? 'bg-purple-600/25 border-purple-400 text-white'
+                    : t.count > 0
+                    ? 'bg-[#1a1f2b] border-[#3a4459] text-slate-200 hover:border-slate-300'
+                    : 'bg-[#13161d] border-[#1e2330] text-slate-400 opacity-70 hover:opacity-100'
+                }`}
+              >
+                <span>{t.label}</span>
+                <span className="font-bold tabular-nums">{t.count}</span>
+                {t.strongCount > 0 && (
+                  <span className="text-[9px] text-emerald-400 font-semibold tabular-nums">
+                    Strong {t.strongCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
+        {activeTrait && (
+          <div className="px-2.5 py-2 rounded-lg bg-[#13161d] border border-purple-500/35 text-[11px] text-slate-200">
+            <strong className="text-purple-300">{activeTrait.label}:</strong> {activeTrait.desc}
+          </div>
+        )}
       </div>
 
       {/* Active Synergies & Combos */}
       {analysis.activeSynergies.length > 0 && (
-        <div className="p-3 rounded-lg bg-[#13161d] border border-teal-500/30">
-          <div className="text-xs font-semibold text-teal-300 mb-1.5">
+        <div className="pt-3 border-t border-[#1e2433] space-y-1.5">
+          <div className="text-xs font-semibold text-teal-300">
             Sinergi &amp; Kombo Aktif ({analysis.activeSynergies.length})
           </div>
           <div className="space-y-1.5">
@@ -439,7 +460,7 @@ function TeamDetailColumn({
               <div key={idx} className="flex items-center gap-2 text-xs text-slate-200">
                 <div className="flex items-center gap-1 shrink-0">
                   <PokemonAvatar slug={syn.fromSlug} size="xs" />
-                  <span className="text-slate-500">+</span>
+                  <span className="text-slate-400">+</span>
                   <PokemonAvatar slug={syn.toSlug} size="xs" />
                 </div>
                 <span className="text-[11px] text-slate-300">{syn.reason}</span>
@@ -451,25 +472,25 @@ function TeamDetailColumn({
 
       {/* Matchup Insights */}
       {enemyAnalysis.pokemon.length > 0 && (
-        <div className="p-3 rounded-lg bg-[#13161d] border border-[#232836]">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-200 mb-1.5">
-            <ShieldAlert className="w-3.5 h-3.5 text-slate-400" /> Catatan Matchup vs Lawan
+        <div className="pt-3 border-t border-[#1e2433] space-y-1.5">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
+            <ShieldAlert className="w-3.5 h-3.5 text-slate-300" aria-hidden="true" /> Catatan Matchup vs Lawan
           </div>
           <div className="space-y-1.5">
             {matchupInsights.map((ins, idx) => (
               <div key={idx} className="text-xs">
-                <div className="font-semibold text-slate-200">{ins.title}</div>
-                <div className="text-slate-400">{ins.detail}</div>
+                <div className="font-semibold text-slate-100">{ins.title}</div>
+                <div className="text-slate-300">{ins.detail}</div>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* Setup-Aware Matchup Item Audit (P1.2) */}
+      {/* Setup-Aware Matchup Item Audit */}
       {itemAudit.length > 0 && (
-        <div className="p-3 rounded-lg bg-[#13161d] border border-[#232836]">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300 mb-1.5">
+        <div className="pt-3 border-t border-[#1e2433] space-y-1.5">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
             Audit &amp; Rekomendasi Item Matchup
           </div>
           <div className="space-y-1.5">
@@ -487,12 +508,12 @@ function TeamDetailColumn({
               return (
                 <div
                   key={idx}
-                  className={`text-xs flex items-start gap-1.5 p-1.5 rounded-md border ${
+                  className={`text-xs flex items-start gap-1.5 p-2 rounded-lg border ${
                     status === 'equipped'
                       ? 'bg-emerald-950/15 border-emerald-500/25'
                       : status === 'conflict'
                       ? 'bg-amber-950/20 border-amber-500/35'
-                      : 'bg-[#0c0e12] border-[#1f2433]'
+                      : 'bg-[#13161d] border-[#252b3b]'
                   }`}
                 >
                   <span
@@ -521,8 +542,8 @@ function TeamDetailColumn({
       )}
 
       {/* Breakdown by Pokemon */}
-      <div>
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+      <div className="pt-3 border-t border-[#1e2433]">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
           Per Pokemon
         </div>
         <div className="space-y-1.5">
@@ -535,14 +556,14 @@ function TeamDetailColumn({
             return (
               <div
                 key={p.slug}
-                className="flex items-center gap-2.5 p-2 rounded-lg bg-[#13161d] border border-[#232836]"
+                className="flex items-center gap-2.5 p-2 rounded-lg bg-[#13161d] border border-[#252b3b]"
               >
                 <PokemonAvatar slug={p.slug} size="sm" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-xs font-semibold text-white">{p.displayName}</span>
                     <RoleIcon role={p.role} className="w-3 h-3" />
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-slate-300">
                       {p.range} · {p.damageType} · {p.routes.join('/')}
                     </span>
                   </div>
@@ -557,7 +578,7 @@ function TeamDetailColumn({
                     {p.traits.slice(0, 5).map((tr) => (
                       <span
                         key={tr}
-                        className="text-[10px] px-1.5 py-0.5 rounded bg-[#0c0e12] text-slate-400"
+                        className="text-[10px] px-1.5 py-0.5 rounded bg-[#0c0e12] text-slate-300"
                       >
                         {tr}
                       </span>
@@ -585,6 +606,7 @@ export function DraftAnalysisPanel({
   onCopySummary,
   onCycleHeroRoute,
 }: DraftAnalysisPanelProps) {
+  const [mobileDetailSide, setMobileDetailSide] = useState<TeamSide>('left');
   const laneMatchups =
     leftAnalysis.pokemon.length > 0 && rightAnalysis.pokemon.length > 0
       ? analyzeLaneMatchups(leftAnalysis, rightAnalysis, {
@@ -597,14 +619,14 @@ export function DraftAnalysisPanel({
   return (
     <section
       id="draft-analysis-section"
-      className="mt-5 rounded-xl border border-[#232836] bg-[#13161d] p-4 sm:p-5"
+      className="mt-5 rounded-xl border border-[#252b3b] bg-[#13161d] p-3.5 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2.5">
-          <BarChart3 className="w-5 h-5 text-slate-300" />
+          <BarChart3 className="w-5 h-5 text-slate-300 shrink-0" aria-hidden="true" />
           <div>
-            <h2 className="font-display font-bold text-base sm:text-lg text-white">
-              Analisis Draft — {leftTeamName} vs {rightTeamName}
+            <h2 className="font-display font-bold text-lg sm:text-xl text-white">
+              Analisis Draft: {leftTeamName} vs {rightTeamName}
             </h2>
             <p className="text-xs text-slate-400">
               {isComplete
@@ -617,9 +639,9 @@ export function DraftAnalysisPanel({
         <button
           type="button"
           onClick={onCopySummary}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs font-medium text-slate-200 border border-[#2a3142] cursor-pointer"
+          className="flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-[#1a1f2b] hover:bg-[#232938] text-xs font-medium text-slate-100 border border-[#3a4459]"
         >
-          <Copy className="w-3.5 h-3.5" /> Salin Ringkasan
+          <Copy className="w-3.5 h-3.5" aria-hidden="true" /> Salin Ringkasan
         </button>
       </div>
 
@@ -650,47 +672,82 @@ export function DraftAnalysisPanel({
           <span className="text-orange-400">{rightTeamName}</span>
         </div>
 
-        <div className="space-y-2.5">
+        <div className="space-y-3 sm:space-y-2.5">
           {STAT_META.map(({ key, label }) => {
             const lv = leftAnalysis.stats[key];
             const rv = rightAnalysis.stats[key];
             return (
-              <div
-                key={key}
-                className="grid grid-cols-[1fr_120px_1fr] sm:grid-cols-[1fr_150px_1fr] items-center gap-3"
-              >
-                <div className="flex items-center gap-2 justify-end">
-                  <span
-                    className={`text-xs font-semibold tabular-nums ${
-                      lv >= rv && lv > 0 ? 'text-purple-300' : 'text-slate-500'
-                    }`}
-                  >
-                    {lv}
-                  </span>
-                  <div className="w-full h-2 rounded-full bg-[#1a1f2b] overflow-hidden flex justify-end">
-                    <div
-                      className="h-full bg-purple-500 rounded-full transition-all duration-300"
-                      style={{ width: `${lv}%` }}
-                    />
+              <div key={key}>
+                {/* Mobile stacked metric bar */}
+                <div className="sm:hidden space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span
+                      className={`font-semibold tabular-nums ${
+                        lv >= rv && lv > 0 ? 'text-purple-300' : 'text-slate-400'
+                      }`}
+                    >
+                      {lv}
+                    </span>
+                    <span className="text-slate-200 font-medium">{label}</span>
+                    <span
+                      className={`font-semibold tabular-nums ${
+                        rv >= lv && rv > 0 ? 'text-orange-300' : 'text-slate-400'
+                      }`}
+                    >
+                      {rv}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <div className="h-2 rounded-full bg-[#1a1f2b] overflow-hidden flex justify-end">
+                      <div
+                        className="h-full bg-purple-500 rounded-full transition-all duration-300"
+                        style={{ width: `${lv}%` }}
+                      />
+                    </div>
+                    <div className="h-2 rounded-full bg-[#1a1f2b] overflow-hidden">
+                      <div
+                        className="h-full bg-orange-500 rounded-full transition-all duration-300"
+                        style={{ width: `${rv}%` }}
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="text-center text-xs text-slate-300 truncate">{label}</div>
-
-                <div className="flex items-center gap-2">
-                  <div className="w-full h-2 rounded-full bg-[#1a1f2b] overflow-hidden">
-                    <div
-                      className="h-full bg-orange-500 rounded-full transition-all duration-300"
-                      style={{ width: `${rv}%` }}
-                    />
+                {/* Desktop horizontal tug-of-war */}
+                <div className="hidden sm:grid sm:grid-cols-[1fr_150px_1fr] items-center gap-3">
+                  <div className="flex items-center gap-2 justify-end">
+                    <span
+                      className={`text-xs font-semibold tabular-nums ${
+                        lv >= rv && lv > 0 ? 'text-purple-300' : 'text-slate-400'
+                      }`}
+                    >
+                      {lv}
+                    </span>
+                    <div className="w-full h-2 rounded-full bg-[#1a1f2b] overflow-hidden flex justify-end">
+                      <div
+                        className="h-full bg-purple-500 rounded-full transition-all duration-300"
+                        style={{ width: `${lv}%` }}
+                      />
+                    </div>
                   </div>
-                  <span
-                    className={`text-xs font-semibold tabular-nums ${
-                      rv >= lv && rv > 0 ? 'text-orange-300' : 'text-slate-500'
-                    }`}
-                  >
-                    {rv}
-                  </span>
+
+                  <div className="text-center text-xs text-slate-300 truncate">{label}</div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="w-full h-2 rounded-full bg-[#1a1f2b] overflow-hidden">
+                      <div
+                        className="h-full bg-orange-500 rounded-full transition-all duration-300"
+                        style={{ width: `${rv}%` }}
+                      />
+                    </div>
+                    <span
+                      className={`text-xs font-semibold tabular-nums ${
+                        rv >= lv && rv > 0 ? 'text-orange-300' : 'text-slate-400'
+                      }`}
+                    >
+                      {rv}
+                    </span>
+                  </div>
                 </div>
               </div>
             );
@@ -816,7 +873,7 @@ export function DraftAnalysisPanel({
                         );
                       })
                     ) : (
-                      <span className="text-[11px] text-slate-600">Belum terisi</span>
+                      <span className="text-[11px] text-slate-400">Belum terisi</span>
                     )}
                   </div>
                 </div>
@@ -826,27 +883,65 @@ export function DraftAnalysisPanel({
         </div>
       )}
 
+      {/* Mobile & Tablet Team Detail Switcher (< xl) */}
+      <div
+        role="tablist"
+        aria-label="Pilih detail analisis tim"
+        className="xl:hidden grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0c0e12] border border-[#252b3b] mb-3"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileDetailSide === 'left'}
+          onClick={() => setMobileDetailSide('left')}
+          className={`min-h-[42px] px-3 py-1.5 rounded-lg text-xs font-semibold transition truncate ${
+            mobileDetailSide === 'left'
+              ? 'bg-purple-600 text-white'
+              : 'text-slate-300 hover:text-white'
+          }`}
+        >
+          {leftTeamName} ({leftAnalysis.overallScore})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileDetailSide === 'right'}
+          onClick={() => setMobileDetailSide('right')}
+          className={`min-h-[42px] px-3 py-1.5 rounded-lg text-xs font-semibold transition truncate ${
+            mobileDetailSide === 'right'
+              ? 'bg-orange-500 text-slate-950 font-bold'
+              : 'text-slate-300 hover:text-white'
+          }`}
+        >
+          {rightTeamName} ({rightAnalysis.overallScore})
+        </button>
+      </div>
+
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <TeamDetailColumn
-          teamName={leftTeamName}
-          side="left"
-          analysis={leftAnalysis}
-          enemyAnalysis={rightAnalysis}
-          allySetupsBySlug={leftSetupsBySlug}
-          enemySetupsBySlug={rightSetupsBySlug}
-          pokemonOverrides={pokemonOverrides}
-          onCycleHeroRoute={onCycleHeroRoute}
-        />
-        <TeamDetailColumn
-          teamName={rightTeamName}
-          side="right"
-          analysis={rightAnalysis}
-          enemyAnalysis={leftAnalysis}
-          allySetupsBySlug={rightSetupsBySlug}
-          enemySetupsBySlug={leftSetupsBySlug}
-          pokemonOverrides={pokemonOverrides}
-          onCycleHeroRoute={onCycleHeroRoute}
-        />
+        <div className={mobileDetailSide === 'left' ? 'block' : 'hidden xl:block'}>
+          <TeamDetailColumn
+            teamName={leftTeamName}
+            side="left"
+            analysis={leftAnalysis}
+            enemyAnalysis={rightAnalysis}
+            allySetupsBySlug={leftSetupsBySlug}
+            enemySetupsBySlug={rightSetupsBySlug}
+            pokemonOverrides={pokemonOverrides}
+            onCycleHeroRoute={onCycleHeroRoute}
+          />
+        </div>
+        <div className={mobileDetailSide === 'right' ? 'block' : 'hidden xl:block'}>
+          <TeamDetailColumn
+            teamName={rightTeamName}
+            side="right"
+            analysis={rightAnalysis}
+            enemyAnalysis={leftAnalysis}
+            allySetupsBySlug={rightSetupsBySlug}
+            enemySetupsBySlug={leftSetupsBySlug}
+            pokemonOverrides={pokemonOverrides}
+            onCycleHeroRoute={onCycleHeroRoute}
+          />
+        </div>
       </div>
     </section>
   );

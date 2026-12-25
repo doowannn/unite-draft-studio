@@ -65,51 +65,53 @@ export function PokemonMultiPickerModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-[60] bg-black/75 flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-[60] bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-xl bg-[#13161d] border border-[#262c3a] p-4 sm:p-5 max-h-[85vh] flex flex-col"
+        className="w-full max-w-2xl rounded-t-2xl sm:rounded-xl bg-[#13161d] border-t sm:border border-[#3a4459] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-5 max-h-[90dvh] sm:max-h-[85vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between pb-3 border-b border-[#232836]">
+        <div className="flex items-center justify-between pb-3 border-b border-[#252b3b]">
           <div>
-            <h3 className="font-display font-bold text-base text-white">{title}</h3>
+            <h3 className="font-display font-bold text-lg text-white">{title}</h3>
             <p className="text-xs text-slate-400">
               Urut berdasarkan Nomor Pokédex ({selected.length} dipilih)
             </p>
           </div>
           <button
             type="button"
+            aria-label="Tutup pemilih Pokémon"
             onClick={onClose}
-            className="p-1.5 rounded-md bg-[#1b202b] text-slate-400 hover:text-white cursor-pointer"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg bg-[#1b202b] text-slate-200 hover:text-white border border-[#3a4459]"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 my-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 my-3">
           <div className="relative flex-1 min-w-[180px]">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
               type="text"
+              aria-label="Cari nama atau nomor Pokédex"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama atau nomor Pokédex..."
               autoFocus
-              className="w-full pl-8 pr-3 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-white focus:outline-none focus:border-slate-500"
+              className="w-full h-10 sm:h-auto pl-8 pr-3 py-1.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
             />
           </div>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar sm:flex-wrap">
             {ROLES.map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => setRole(r)}
-                className={`px-2 py-1 rounded text-[11px] font-medium cursor-pointer border ${
+                className={`min-h-[36px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-lg text-[11px] font-medium border shrink-0 ${
                   role === r
-                    ? 'bg-[#232938] border-slate-500 text-white'
-                    : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#232938] border-slate-400 text-white'
+                    : 'bg-[#0c0e12] border-[#252b3b] text-slate-300 hover:text-white'
                 }`}
               >
                 {r === 'All' ? 'Semua' : r}
@@ -152,11 +154,11 @@ export function PokemonMultiPickerModal({
           })}
         </div>
 
-        <div className="pt-3 mt-3 border-t border-[#232836] flex justify-end">
+        <div className="pt-3 mt-3 border-t border-[#252b3b] flex justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-md bg-purple-600 hover:bg-purple-500 text-xs font-semibold text-white cursor-pointer"
+            className="w-full sm:w-auto h-11 sm:h-auto px-5 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-semibold text-white"
           >
             Selesai
           </button>

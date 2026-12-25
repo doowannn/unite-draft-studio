@@ -1064,7 +1064,7 @@ export function analyzeMatchupAgainst(
     insights.push({
       title: 'Lawan Membawa Blissey Safeguard (Anti-CC)',
       detail:
-        'Carry utama lawan kebal CC sesaat — jangan buang semua stun ke target ber-Safeguard; pancing Safeguard dulu atau fokus burst damage langsung.',
+        'Carry utama lawan kebal CC sesaat: jangan buang semua stun ke target ber-Safeguard, pancing Safeguard dulu atau fokus burst damage langsung.',
       recommendedTraits: ['Burst damage', 'Mobility'],
       severity: 'info',
     });
@@ -1326,11 +1326,11 @@ export function computeWinConditions(
         title: 'Poking & Kiting Dulu',
         plan: enemyNoHealer
           ? pokeNames
-            ? `Unggul poke & kiting (${pokeNames}) — lawan tanpa healer tim! Cicil HP mereka dulu sebelum war & jangan beri tabrakan gratis.`
-            : 'Lawan tanpa healer tim — main sabar kiting & cicil HP mereka dari jauh sebelum war penuh.'
+            ? `Unggul poke & kiting (${pokeNames}), lawan tanpa healer tim! Cicil HP mereka dulu sebelum war & jangan beri tabrakan gratis.`
+            : 'Lawan tanpa healer tim: main sabar kiting & cicil HP mereka dari jauh sebelum war penuh.'
           : edge
           ? pokeNames
-            ? `Unggul cicil HP (${pokeNames}) lawan comp Melee/minim sustain musuh — poke & kite dulu dari jauh sebelum commit war.`
+            ? `Unggul cicil HP (${pokeNames}) lawan comp Melee/minim sustain musuh: poke & kite dulu dari jauh sebelum commit war.`
             : 'Lebih kuat main kiting lawan comp Melee musuh; cicil HP dari jauh sebelum war & jaga jarak.'
           : pokeNames
           ? `Manfaatkan poke jarak jauh (${pokeNames}) untuk mencicil HP & paksa lawan mundur sebelum teamfight penuh di pit.`
@@ -1366,7 +1366,7 @@ export function computeWinConditions(
         key: 'pick-off',
         title: 'Pick-off / Culik Target',
         plan: edge
-          ? `Unggul culik 1 target kunci (${pickoffNames}) — pancing di bush, lock & burst 1 carry/diver lawan duluan agar war langsung 5v4.`
+          ? `Unggul culik 1 target kunci (${pickoffNames}): pancing di bush, lock & burst 1 carry/diver lawan duluan agar war langsung 5v4.`
           : `Main sabar cari momen pick-off (${pickoffNames}) lewat lock CC / isolasi 1 musuh di sekitar pit sebelum commit 5v5.`,
         isMatchupEdge: edge,
       },
@@ -1397,9 +1397,9 @@ export function computeWinConditions(
           : 'Nabrak Langsung (Hard Engage)',
         plan:
           teamHasNoHealer && enemyHasPokeThreat
-            ? `Tanpa healer tim — jangan beri ruang poke lawan${enemyPokeNames ? ` (${enemyPokeNames})` : ''} mencicil HP! Langsung tabrak & paksa war cepat di pit.`
+            ? `Tanpa healer tim: jangan beri ruang poke lawan${enemyPokeNames ? ` (${enemyPokeNames})` : ''} mencicil HP! Langsung tabrak & paksa war cepat di pit.`
             : teamHasNoHealer
-            ? 'Tanpa healer tim — jangan adu cicil berlama-lama; paksa tabrak & war cepat lewat hard engage sebelum HP terkikis.'
+            ? 'Tanpa healer tim: jangan adu cicil berlama-lama, paksa tabrak & war cepat lewat hard engage sebelum HP terkikis.'
             : edge
             ? 'Lebih kuat nabrak langsung backline Ranged lawan; paksa hard engage duluan jangan adu poke.'
             : 'Ambil inisiatif buka war duluan lewat hard engage & CC area di bush Rayquaza.',
@@ -1419,7 +1419,7 @@ export function computeWinConditions(
         title: 'Brawl Sustain (War Panjang)',
         plan: edge
           ? 'Unggul adu brawl panjang vs minimnya CC lawan; paksa skirmish terus-menerus di area objektif.'
-          : 'Menang war berkepanjangan — dorong frontline bruiser + heal/shield untuk menggerus HP lawan.',
+          : 'Menang war berkepanjangan: dorong frontline bruiser + heal/shield untuk menggerus HP lawan.',
         isMatchupEdge: edge,
       },
     });
@@ -1486,10 +1486,10 @@ export function computeWinConditions(
         title: 'RIP / Burn Objektif Cepat',
         plan:
           edge && isOutgunnedIn5v5
-            ? `Unggul RIP & last-hit (${combinedRipSecureNames}) — hindari adu war 5v5 Big Unite penuh; paksa tempo RIP cepat Regi/Rayquaza & amankan dengan finisher tim.`
+            ? `Unggul RIP & last-hit (${combinedRipSecureNames}): hindari adu war 5v5 Big Unite penuh, paksa tempo RIP cepat Regi/Rayquaza & amankan dengan finisher tim.`
             : edge
-            ? `Unggul RIP & last-hit (${combinedRipSecureNames}) dibanding secure lawan — berani langsung RIP Regi/Rayquaza & paksa lawan masuk pit terburu-buru.`
-            : `DPS shred tinggi (${ripNames}) — paksa tempo cepat dengan RIP objektif begitu lawan kalah posisi 1 player.`,
+            ? `Unggul RIP & last-hit (${combinedRipSecureNames}) dibanding secure lawan: berani langsung RIP Regi/Rayquaza & paksa lawan masuk pit terburu-buru.`
+            : `DPS shred tinggi (${ripNames}): paksa tempo cepat dengan RIP objektif begitu lawan kalah posisi 1 player.`,
         isMatchupEdge: edge,
       },
     });
@@ -1509,7 +1509,7 @@ export function computeWinConditions(
         key: 'flip-secure',
         title: 'Flip / Last-Hit Secure',
         plan: edge
-          ? `Unggul last-hit (${secNames}) dibanding finisher lawan — berani adu flip di HP objektif tipis.`
+          ? `Unggul last-hit (${secNames}) dibanding finisher lawan: berani adu flip di HP objektif tipis.`
           : `Punya burst last-hit besar (${secNames}) untuk mengamankan Regi & Rayquaza di momen krusial.`,
         isMatchupEdge: edge,
       },
@@ -1552,8 +1552,8 @@ export function computeWinConditions(
         key: 'big-unite',
         title: 'War 5v5 Rayquaza (Big Unite)',
         plan: edge
-          ? `Unggul Big Unite (${uniteNames} · ${bigUniteHeroes.length} vs ${enemyBigUniteCount}) — simpan seluruh Unite untuk menit 2:00 & paksa war 5v5 penuh di pit Rayquaza.`
-          : `Punya ${bigUniteHeroes.length} Big Unite (${uniteNames}) — hindari buang Unite sebelum 2:00; main untuk combo war 5v5 di Rayquaza.`,
+          ? `Unggul Big Unite (${uniteNames} · ${bigUniteHeroes.length} vs ${enemyBigUniteCount}): simpan seluruh Unite untuk menit 2:00 & paksa war 5v5 penuh di pit Rayquaza.`
+          : `Punya ${bigUniteHeroes.length} Big Unite (${uniteNames}): hindari buang Unite sebelum 2:00, main untuk combo war 5v5 di Rayquaza.`,
         isMatchupEdge: edge,
       },
     });
@@ -1694,7 +1694,7 @@ export function getMatchupItemAudit(
         .map((p) => p.displayName);
       items.push({
         item: 'Exp. Share',
-        reason: `Konflik lane! 2 Exp. Share di ${sameLaneConflict} (${conflictNames.join(' & ')}) — pisahkan lane atau lepas salah satu.`,
+        reason: `Konflik lane! 2 Exp. Share di ${sameLaneConflict} (${conflictNames.join(' & ')}): pisahkan lane atau lepas salah satu.`,
         severity: 'must',
         status: 'conflict',
         equippedOn: conflictNames,
@@ -1729,7 +1729,7 @@ export function getMatchupItemAudit(
     const owners = findHeldOwners((it) => it === 'Assault Vest');
     items.push({
       item: 'Assault Vest',
-      reason: 'Lawan dominan Special Attack — sangat efektif di Defender / frontline.',
+      reason: 'Lawan dominan Special Attack: sangat efektif di Defender / frontline.',
       severity: 'recommended',
       status: owners.length > 0 ? 'equipped' : 'missing',
       equippedOn: owners,
@@ -1738,7 +1738,7 @@ export function getMatchupItemAudit(
     const owners = findHeldOwners((it) => it === 'Rocky Helmet');
     items.push({
       item: 'Rocky Helmet',
-      reason: 'Lawan dominan Physical damage — pertimbangkan Defense / Rocky Helmet di frontline.',
+      reason: 'Lawan dominan Physical damage: pertimbangkan Defense / Rocky Helmet di frontline.',
       severity: 'recommended',
       status: owners.length > 0 ? 'equipped' : 'missing',
       equippedOn: owners,
@@ -1749,7 +1749,7 @@ export function getMatchupItemAudit(
     const owners = findHeldOwners((it) => it === 'Slick Spoon');
     items.push({
       item: 'Slick Spoon',
-      reason: 'Lawan membawa Double Defender — Slick Spoon menembus Sp.Def frontline.',
+      reason: 'Lawan membawa Double Defender: Slick Spoon menembus Sp.Def frontline.',
       severity: 'recommended',
       status: owners.length > 0 ? 'equipped' : 'missing',
       equippedOn: owners,
@@ -2720,7 +2720,7 @@ export function getBanStrategyGuidance(
     if (count <= 3 && count <= remainingOurBans) {
       return {
         mode: 'full-deny',
-        headline: `Second Pick — Full Deny S+ (${count} S+ terbuka)`,
+        headline: `Second Pick: Full Deny S+ (${count} S+ terbuka)`,
         detail: `Prioritaskan ban semua ${count} hero S+ yang masih terbuka agar First Pick tidak mendapat hero S+ gratis.`,
         openSPlusSlugs,
       };
@@ -2730,7 +2730,7 @@ export function getBanStrategyGuidance(
     if (count === 2 && remainingOurBans === 1) {
       return {
         mode: 'leave-two-open',
-        headline: 'Second Pick — Biarkan 2 S+ Terbuka (Trade 1-for-1!)',
+        headline: 'Second Pick: Biarkan 2 S+ Terbuka (Trade 1-for-1!)',
         detail:
           'Jangan ban salah satu dari 2 hero S+ tersisa (itu memberi 1 S+ gratis ke First Pick). Gunakan ban terakhir ke target spesifik lawan / Tier S, lalu trade 1 S+ di Pick 1–2.',
         openSPlusSlugs,
@@ -2739,7 +2739,7 @@ export function getBanStrategyGuidance(
 
     return {
       mode: 'trade-splus',
-      headline: `Second Pick — Strategi Trade S+ (${count} S+ terbuka)`,
+      headline: `Second Pick: Strategi Trade S+ (${count} S+ terbuka)`,
       detail: `Ban minimal 1 hero S+ terkuat / target lawan, lalu sisakan minimal 2 hero S+ terbuka agar Second Pick bisa melakukan trade 1 hero S+ di Pick 1–2.`,
       openSPlusSlugs,
     };
@@ -2750,7 +2750,7 @@ export function getBanStrategyGuidance(
     const heroName = POKEMON_BY_SLUG[openSPlusSlugs[0]]?.displayName || openSPlusSlugs[0];
     return {
       mode: 'first-pick-secure',
-      headline: `First Pick — Amankan S+ (${heroName})`,
+      headline: `First Pick: Amankan S+ (${heroName})`,
       detail: `Tersisa 1 hero S+ terbuka (${heroName}). Jangan di-ban jika ${activeTeamName} ingin langsung mengambilnya di Pick 1; fokus ban target lawan.`,
       openSPlusSlugs,
     };
@@ -2759,7 +2759,7 @@ export function getBanStrategyGuidance(
   if (count === 2 && remainingOurBans === 1) {
     return {
       mode: 'first-pick-secure',
-      headline: 'First Pick — Biarkan 2 S+ Terbuka (Amankan 1 S+ di Pick 1!)',
+      headline: 'First Pick: Biarkan 2 S+ Terbuka (Amankan 1 S+ di Pick 1!)',
       detail: `Di ban terakhir (A3), jangan ban salah satu dari 2 hero S+ tersisa karena Second Pick (B3) bisa langsung menutup S+ terakhir. Ban target Tier S lawan agar ${activeTeamName} dijamin dapat 1 S+.`,
       warning: 'Ban 1 S+ di A3 berisiko membuat B3 melakukan Full Deny ke S+ terakhir.',
       openSPlusSlugs,
@@ -2769,7 +2769,7 @@ export function getBanStrategyGuidance(
   if (count >= 3 && remainingOurBans === 1) {
     return {
       mode: 'first-pick-trim-splus',
-      headline: `First Pick — Wajib Ban 1 S+ (${count} S+ masih terbuka!)`,
+      headline: `First Pick: Wajib Ban 1 S+ (${count} S+ masih terbuka!)`,
       detail: `2 ban awal lawan bukan S+ dan masih ada ${count} S+ terbuka. Wajib ban 1 S+ (utamakan di luar pool ${activeTeamName} / target lawan) agar Second Pick tidak mendapat 2 S+ sekaligus di Pick 1–2 mereka.`,
       warning: `Tanpa ban 1 S+ di ban terakhir, Second Pick bisa mengambil 2 hero S+ sekaligus di Pick 1–2.`,
       openSPlusSlugs,
@@ -2778,7 +2778,7 @@ export function getBanStrategyGuidance(
 
   return {
     mode: 'first-pick-secure',
-    headline: `First Pick — Kontrol Pool S+ (${count} S+ terbuka)`,
+    headline: `First Pick: Kontrol Pool S+ (${count} S+ terbuka)`,
     detail: `Ban target khusus lawan atau hero S+ di luar pool ${activeTeamName} sambil menyisakan S+ andalan kita untuk Pick 1.`,
     openSPlusSlugs,
   };
@@ -3045,8 +3045,8 @@ export function analyzeLaneMatchups(
         edgeLabel: 'Imbang / Skill Matchup',
         detail:
           route === 'Jungle'
-            ? 'Clear & gank tempo seimbang — fokus rotasi pertama & kontes Altaria.'
-            : 'Kekuatan lane seimbang — siapa yang lebih rapi last-hit farm & secure Altaria unggul.',
+            ? 'Clear & gank tempo seimbang: fokus rotasi pertama & kontes Altaria.'
+            : 'Kekuatan lane seimbang: siapa yang lebih rapi last-hit farm & secure Altaria unggul.',
       };
     }
 

@@ -10,10 +10,10 @@ interface PokemonAvatarProps {
 }
 
 const SIZE_MAP = {
-  xs: 'w-6 h-6 text-[9px]',
-  sm: 'w-8 h-8 text-[10px]',
-  md: 'w-11 h-11 text-xs',
-  lg: 'w-14 h-14 text-sm',
+  xs: { cls: 'w-6 h-6 text-[9px]', px: 24 },
+  sm: { cls: 'w-8 h-8 text-[10px]', px: 32 },
+  md: { cls: 'w-11 h-11 text-xs', px: 44 },
+  lg: { cls: 'w-14 h-14 text-sm', px: 56 },
 };
 
 export function PokemonAvatar({
@@ -37,7 +37,7 @@ export function PokemonAvatar({
 
   return (
     <div
-      className={`relative shrink-0 overflow-hidden rounded-lg bg-slate-900 flex items-center justify-center ${SIZE_MAP[size]} ${
+      className={`relative shrink-0 overflow-hidden rounded-lg bg-slate-900 flex items-center justify-center ${SIZE_MAP[size].cls} ${
         showRoleBorder ? `border-2 ${roleStyle.border}` : 'border border-slate-700'
       } ${className}`}
       title={`${p.displayName} (${p.role} · ${p.range} · ${p.damageType})`}
@@ -46,6 +46,9 @@ export function PokemonAvatar({
         <img
           src={src}
           alt={p.displayName}
+          width={SIZE_MAP[size].px}
+          height={SIZE_MAP[size].px}
+          decoding="async"
           loading={eager ? 'eager' : 'lazy'}
           onError={() =>
             setFailState((prev) => ({

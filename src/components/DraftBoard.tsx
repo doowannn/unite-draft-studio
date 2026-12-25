@@ -3,13 +3,17 @@ import {
   AlertCircle,
   ArrowLeftRight,
   Ban,
+  BarChart3,
   BookOpen,
   Check,
+  ChevronDown,
+  ChevronUp,
   Download,
   Eye,
   FilePlus2,
   FolderOpen,
   Lightbulb,
+  MoreHorizontal,
   Pin,
   Plus,
   RotateCcw,
@@ -217,6 +221,8 @@ export function DraftBoard({
 
   const [drawerRivalId, setDrawerRivalId] = useState<string | null>(null);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [showMobileActions, setShowMobileActions] = useState(false);
+  const [mobileStripCollapsed, setMobileStripCollapsed] = useState(false);
   const [mobileEditSlot, setMobileEditSlot] = useState<{
     phase: 'ban' | 'pick';
     side: TeamSide;
@@ -252,18 +258,19 @@ export function DraftBoard({
     draftCreatedAt,
   ]);
 
-  // Escape key closes History Modal or Mobile Edit Sheet
+  // Escape key closes History Modal, Mobile Actions Menu, or Mobile Edit Sheet
   useEffect(() => {
-    if (!showHistoryModal && !mobileEditSlot) return;
+    if (!showHistoryModal && !mobileEditSlot && !showMobileActions) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setShowHistoryModal(false);
         setMobileEditSlot(null);
+        setShowMobileActions(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showHistoryModal, mobileEditSlot]);
+  }, [showHistoryModal, mobileEditSlot, showMobileActions]);
 
   const activeSet = sets[activeSetIdx] || sets[0];
   const nextTurn = useMemo(() => getNextDraftTurn(activeSet, banCount), [activeSet, banCount]);
@@ -518,20 +525,20 @@ export function DraftBoard({
       return `Prioritaskan hero Meta (S+/S) & fleksibel 3 lane (sulit dibaca lawan) atau ${poolLabel} untuk membuka draft ${teamLabel}.`;
     }
     if (targetAnalysis.pokemon.length >= 5) {
-      return `Draft ${teamLabel} sudah lengkap (5/5) — opsi alternatif terbaik jika ingin mengganti salah satu pick.`;
+      return `Draft ${teamLabel} sudah lengkap (5/5): opsi alternatif terbaik jika ingin mengganti salah satu pick.`;
     }
     if (targetAnalysis.pokemon.length === 4) {
       if (targetAnalysis.missingElements.length > 0) {
         const topGaps = targetAnalysis.missingElements.slice(0, 2).join(' & ');
         return `Last Pick ${teamLabel}: fokus balance & tutup kekurangan (${topGaps}) serta aman dari hard counter lawan.`;
       }
-      return `Last Pick ${teamLabel}: komposisi sudah seimbang — pilih hero aman dari counter lawan yang memperkuat sinergi tim.`;
+      return `Last Pick ${teamLabel}: komposisi sudah seimbang, pilih hero aman dari counter lawan yang memperkuat sinergi tim.`;
     }
     if (targetAnalysis.missingElements.length > 0) {
       const topGaps = targetAnalysis.missingElements.slice(0, 2).join(' & ');
-      return `Fokus tutup kekurangan ${teamLabel}: ${topGaps} — sambil manfaatkan sinergi kombo & ${poolLabel}.`;
+      return `Fokus tutup kekurangan ${teamLabel}: ${topGaps}, sambil manfaatkan sinergi kombo & ${poolLabel}.`;
     }
-    return `Komposisi ${teamLabel} sudah seimbang — prioritaskan sinergi kombo aktif, counter lawan, & ${poolLabel}.`;
+    return `Komposisi ${teamLabel} sudah seimbang: prioritaskan sinergi kombo aktif, counter lawan, & ${poolLabel}.`;
   }, [helperSide, leftAnalysis, rightAnalysis, leftTeamName, rightTeamName, helperActiveTeamNotes]);
 
   const helperTeamLabel = helperSide === 'left' ? leftTeamName : rightTeamName;
@@ -1065,9 +1072,10 @@ export function DraftBoard({
               </div>
             ) : (
               <select
+                aria-label={`Pilih Tim LCQ untuk ${isLeft ? 'Tim Ungu' : 'Tim Oren'}`}
                 value={opponentRivalId}
                 onChange={(e) => setOpponentRivalId(e.target.value)}
-                className="w-full h-8 px-2.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs font-display font-bold text-white focus:outline-none focus:border-slate-500"
+                className="w-full h-8 px-2.5 rounded-md bg-[#0c0e12] border border-[#3a4459] text-xs font-display font-bold text-white"
               >
                 <option value="">{isLeft ? 'Tim Ungu (Pilih Tim LCQ...)' : 'Tim Oren (Pilih Tim LCQ...)'}</option>
                 {rivalTeams.map((t) => (
@@ -1138,33 +1146,43 @@ export function DraftBoard({
                 return (
                   <div
                     key={idx}
-                    onClick={() => setManualSlot({ phase: 'ban', side, index: idx })}
-                    className={`relative h-14 rounded-lg border flex flex-col items-center justify-center p-1 cursor-pointer transition ${
+                    className={`relative h-14 rounded-lg border flex flex-col items-center justify-center transition ${
                       isTargeted
                         ? activeBorder
-                        : 'border-[#232836] bg-[#0c0e12] hover:border-slate-600'
+                        : 'border-[#252b3b] bg-[#0c0e12] hover:border-slate-500'
                     }`}
                   >
-                    {p ? (
-                      <>
-                        <PokemonAvatar slug={p.slug} size="sm" className="grayscale opacity-75" />
-                        <span className="text-[10px] text-slate-300 truncate max-w-full mt-0.5">
-                          {p.displayName}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleClearSlot('ban', side, idx);
-                          }}
-                          className="absolute top-1 right-1 p-0.5 rounded bg-[#0c0e12]/90 text-slate-400 hover:text-red-400 cursor-pointer"
-                          title="Hapus ban"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </>
-                    ) : (
-                      <span className="text-[10px] text-slate-500">Ban {idx + 1}</span>
+                    <button
+                      type="button"
+                      onClick={() => setManualSlot({ phase: 'ban', side, index: idx })}
+                      aria-label={
+                        p
+                          ? `${teamName} Ban ${idx + 1}: ${p.displayName}. Klik untuk ganti.`
+                          : `Pilih target ${teamName} Ban ${idx + 1}`
+                      }
+                      className="w-full h-full flex flex-col items-center justify-center p-1"
+                    >
+                      {p ? (
+                        <>
+                          <PokemonAvatar slug={p.slug} size="sm" className="grayscale opacity-75" />
+                          <span className="text-[10px] text-slate-300 truncate max-w-full mt-0.5">
+                            {p.displayName}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-[10px] text-slate-400">Ban {idx + 1}</span>
+                      )}
+                    </button>
+                    {p && (
+                      <button
+                        type="button"
+                        onClick={() => handleClearSlot('ban', side, idx)}
+                        aria-label={`Hapus ban ${p.displayName}`}
+                        className="absolute top-1 right-1 p-0.5 rounded bg-[#0c0e12] text-slate-400 hover:text-red-400"
+                        title="Hapus ban"
+                      >
+                        <X className="w-3 h-3" aria-hidden="true" />
+                      </button>
                     )}
                   </div>
                 );
@@ -1172,7 +1190,7 @@ export function DraftBoard({
             </div>
           </div>
 
-          {/* Picks — Compact h-[78px] footprint preserved with Route Pill & Key Item Tags */}
+          {/* Picks: Compact h-[78px] footprint preserved with Route Pill & Key Item Tags */}
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               <Check className="w-3 h-3 text-slate-400" /> Picks ({picks.filter(Boolean).length}/5)
@@ -1230,8 +1248,8 @@ export function DraftBoard({
                                   }}
                                   title={
                                     isRoutePinned
-                                      ? `Route di-pin ke ${resolvedRoute} — Klik untuk ubah/reset`
-                                      : `Route otomatis (${resolvedRoute}) — Klik untuk pin/ubah`
+                                      ? `Route di-pin ke ${resolvedRoute}: klik untuk ubah atau reset`
+                                      : `Route otomatis (${resolvedRoute}): klik untuk pin atau ubah`
                                   }
                                   className={`flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] font-bold border cursor-pointer ${
                                     isRoutePinned
@@ -1283,9 +1301,10 @@ export function DraftBoard({
                                     ? 'bg-[#232938] border-slate-500 text-white'
                                     : 'bg-[#13161d] border-[#262c3a] text-slate-400 hover:text-white'
                                 }`}
+                                aria-label={`Atur route dan item ${p.displayName}`}
                                 title={`Atur Route & Items (${[...(setup?.heldItems || []).filter(Boolean), setup?.battleItem].filter(Boolean).join(' · ')})`}
                               >
-                                <Settings className="w-3 h-3" />
+                                <Settings className="w-3 h-3" aria-hidden="true" />
                               </button>
                               <button
                                 type="button"
@@ -1293,10 +1312,11 @@ export function DraftBoard({
                                   e.stopPropagation();
                                   handleClearSlot('pick', side, idx);
                                 }}
+                                aria-label={`Hapus pick ${p.displayName}`}
                                 className="p-0.5 rounded bg-[#13161d] border border-[#262c3a] text-slate-400 hover:text-red-400 cursor-pointer"
                                 title="Hapus pick"
                               >
-                                <X className="w-3 h-3" />
+                                <X className="w-3 h-3" aria-hidden="true" />
                               </button>
                             </div>
                           </div>
@@ -1336,7 +1356,7 @@ export function DraftBoard({
                         </div>
                       </div>
                     ) : (
-                      <div className="w-full flex items-center justify-between px-2 text-xs text-slate-500">
+                      <div className="w-full flex items-center justify-between px-2 text-xs text-slate-400">
                         <span>Pick {idx + 1}</span>
                         {isTargeted && (
                           <span className={`text-[10px] font-semibold ${labelColor}`}>
@@ -1466,18 +1486,20 @@ export function DraftBoard({
                 <button
                   type="button"
                   onClick={() => setDrawerRivalId(myTeam.id)}
-                  className="p-1 rounded bg-purple-600/25 text-purple-200 border border-purple-500/40 shrink-0 cursor-pointer"
+                  aria-label="Lihat Notes Singkong Keju"
+                  className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-md bg-purple-600/25 text-purple-200 border border-purple-500/40 shrink-0"
                   title="Lihat Notes Singkong Keju"
                 >
-                  <BookOpen className="w-3 h-3" />
+                  <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               </>
             ) : (
               <>
                 <select
+                  aria-label={`Pilih Tim LCQ untuk ${isLeft ? 'Tim Ungu' : 'Tim Oren'}`}
                   value={opponentRivalId}
                   onChange={(e) => setOpponentRivalId(e.target.value)}
-                  className="w-full h-6 px-1 rounded bg-[#13161d] border border-[#2a3142] text-[10px] font-semibold text-white truncate focus:outline-none min-w-0"
+                  className="w-full h-8 px-1.5 rounded-md bg-[#13161d] border border-[#3a4459] text-[11px] font-semibold text-white truncate min-w-0"
                 >
                   <option value="">{isLeft ? 'Tim Ungu...' : 'Tim Oren...'}</option>
                   {rivalTeams.map((t) => (
@@ -1490,10 +1512,11 @@ export function DraftBoard({
                   <button
                     type="button"
                     onClick={() => setDrawerRivalId(rivalId)}
-                    className="p-1 rounded bg-[#1a1f2b] text-slate-200 border border-[#2a3142] shrink-0 cursor-pointer"
+                    aria-label="Lihat Notes Tim Lawan"
+                    className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-md bg-[#1a1f2b] text-slate-200 border border-[#3a4459] shrink-0"
                     title="Lihat Notes Tim Lawan"
                   >
-                    <BookOpen className="w-3 h-3" />
+                    <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 )}
               </>
@@ -1531,7 +1554,7 @@ export function DraftBoard({
                   {slug ? (
                     <PokemonAvatar slug={slug} size="xs" className="opacity-75 grayscale-[30%]" />
                   ) : (
-                    <span className="text-[8px] text-slate-600 font-semibold">B{idx + 1}</span>
+                    <span className="text-[9px] text-slate-400 font-semibold">B{idx + 1}</span>
                   )}
                 </button>
               );
@@ -1588,7 +1611,7 @@ export function DraftBoard({
                       )}
                     </>
                   ) : (
-                    <span className="text-[9px] text-slate-600 font-semibold">{idx + 1}</span>
+                    <span className="text-[10px] text-slate-400 font-semibold">{idx + 1}</span>
                   )}
                 </button>
               );
@@ -1604,13 +1627,15 @@ export function DraftBoard({
     const turnTeamLabel = currentTurnSide === 'left' ? leftTeamName : rightTeamName;
 
     return (
-      <div className="lg:hidden sticky top-12 z-30 -mx-3 px-3 py-2 bg-[#0c0e12]/96 backdrop-blur-md border-b border-[#232836] mb-2.5 space-y-1.5">
-        <div className="grid grid-cols-2 gap-2">
-          {renderMiniSide('left')}
-          {renderMiniSide('right')}
-        </div>
-        <div className="flex items-center justify-between gap-2 text-[10px]">
-          <span className="text-slate-300 truncate">
+      <div className="lg:hidden sticky top-12 z-30 -mx-3 px-3 py-2 bg-[#0c0e12] border-b border-[#252b3b] mb-2.5 space-y-1.5">
+        {!mobileStripCollapsed && (
+          <div className="grid grid-cols-2 gap-2">
+            {renderMiniSide('left')}
+            {renderMiniSide('right')}
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-2 text-[11px]">
+          <span className="text-slate-300 truncate min-w-0">
             {currentTurnSide && currentTurnPhase ? (
               <>
                 Aktif:{' '}
@@ -1624,19 +1649,36 @@ export function DraftBoard({
           </span>
           <div className="flex items-center gap-1.5 shrink-0">
             {(leftAnalysis.pokemon.length > 0 || rightAnalysis.pokemon.length > 0) && (
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[11px] text-slate-400 tabular-nums">
                 <strong className="text-purple-300">{leftAnalysis.overallScore}</strong>:
                 <strong className="text-orange-300">{rightAnalysis.overallScore}</strong>
               </span>
             )}
             <button
               type="button"
+              onClick={() => setMobileStripCollapsed((v) => !v)}
+              aria-expanded={!mobileStripCollapsed}
+              aria-label={mobileStripCollapsed ? 'Buka papan draft ringkas' : 'Perkecil papan draft ringkas'}
+              className="flex items-center gap-1 min-h-[34px] px-2 rounded-md bg-[#13161d] border border-[#3a4459] text-slate-200 font-semibold text-[11px]"
+            >
+              {mobileStripCollapsed ? (
+                <>
+                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" /> Buka
+                </>
+              ) : (
+                <>
+                  <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" /> Ringkas
+                </>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() =>
                 analysisSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
               }
-              className="px-2 py-0.5 rounded bg-[#1a1f2b] border border-[#2d3548] text-slate-200 font-semibold shrink-0 cursor-pointer"
+              className="flex items-center gap-1 min-h-[34px] px-2.5 rounded-md bg-[#1a1f2b] border border-[#3a4459] text-slate-100 font-semibold text-[11px] shrink-0"
             >
-              Analisis ↓
+              <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" /> Analisis
             </button>
           </div>
         </div>
@@ -1646,30 +1688,36 @@ export function DraftBoard({
 
   return (
     <div className="max-w-[1520px] mx-auto px-3 sm:px-4 py-2">
-      {/* Single-Row Clean Toolbar (Desktop) / Compact Wrap Toolbar (Mobile) */}
-      <div className="rounded-xl border border-[#232836] bg-[#13161d] px-2.5 sm:px-3 py-2 mb-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <input
-              type="text"
-              value={draftName}
-              onChange={(e) => setDraftName(e.target.value)}
-              placeholder="Nama draft..."
-              className="px-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs font-medium text-white w-36 sm:w-44 focus:outline-none focus:border-slate-500"
-            />
+      <h1 className="sr-only">Simulasi Draft LCQ Singkong Keju</h1>
 
-            <select
-              value={mode}
-              onChange={(e) => setMode(e.target.value as DraftMode)}
-              className="px-2 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-200"
-            >
-              <option value="fearless">All-Star (Fearless)</option>
-              <option value="normal">Normal Draft</option>
-            </select>
+      {/* Single-Row Clean Toolbar (Desktop md+) / Compact 2-Row Toolbar with Aksi Menu (Mobile < md) */}
+      <div className="rounded-xl border border-[#252b3b] bg-[#13161d] px-2.5 sm:px-3 py-2 mb-2.5 space-y-2 md:space-y-0">
+        <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1.5 sm:gap-2 w-full md:w-auto">
+            <div className="flex items-center gap-1.5 w-full sm:w-auto">
+              <input
+                type="text"
+                aria-label="Nama sesi draft"
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+                placeholder="Nama draft..."
+                className="flex-1 sm:flex-none h-10 md:h-auto px-2.5 py-1.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs font-medium text-white sm:w-44"
+              />
 
-            <div className="h-4 w-px bg-[#232836] hidden sm:block" />
+              <select
+                aria-label="Mode draft"
+                value={mode}
+                onChange={(e) => setMode(e.target.value as DraftMode)}
+                className="h-10 md:h-auto px-2 py-1.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-slate-200 shrink-0"
+              >
+                <option value="fearless">All-Star (Fearless)</option>
+                <option value="normal">Normal Draft</option>
+              </select>
+            </div>
 
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="h-4 w-px bg-[#252b3b] hidden sm:block" />
+
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar sm:flex-wrap">
               {sets.map((s, idx) => (
                 <button
                   key={s.id}
@@ -1679,10 +1727,10 @@ export function DraftBoard({
                     setManualSlot(null);
                     setPreviewSlug(null);
                   }}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
+                  className={`flex items-center gap-1 min-h-[36px] md:min-h-0 px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 ${
                     idx === activeSetIdx
-                      ? 'bg-[#232938] text-white border border-slate-500'
-                      : 'bg-[#0c0e12] text-slate-400 border border-[#232836] hover:text-white'
+                      ? 'bg-[#232938] text-white border border-slate-400'
+                      : 'bg-[#0c0e12] text-slate-300 border border-[#252b3b] hover:text-white'
                   }`}
                 >
                   <span>{s.name}</span>
@@ -1691,53 +1739,151 @@ export function DraftBoard({
               <button
                 type="button"
                 onClick={handleAddSet}
-                className="flex items-center gap-1 px-2 py-1 rounded-md bg-[#0c0e12] hover:bg-[#1a1f2b] text-xs text-slate-300 border border-[#232836] cursor-pointer"
+                className="flex items-center gap-1 min-h-[36px] md:min-h-0 px-2.5 py-1 rounded-lg bg-[#0c0e12] hover:bg-[#1a1f2b] text-xs text-slate-200 border border-[#3a4459] shrink-0"
               >
-                <Plus className="w-3.5 h-3.5" /> Set
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Set
               </button>
               {sets.length > 1 && (
                 <button
                   type="button"
                   onClick={handleDeleteSet}
-                  className="p-1 rounded-md bg-[#0c0e12] hover:bg-red-950/60 text-slate-400 hover:text-red-300 border border-[#232836] cursor-pointer"
+                  aria-label={`Hapus ${activeSet.name}`}
+                  className="min-h-[36px] min-w-[36px] md:min-h-0 md:min-w-0 flex items-center justify-center p-1.5 rounded-lg bg-[#0c0e12] hover:bg-red-950/60 text-slate-300 hover:text-red-300 border border-[#3a4459] shrink-0"
                   title="Hapus set"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
+          {/* Mobile Primary Actions (4 crisp buttons, secondary actions under Aksi menu) */}
+          <div className="md:hidden space-y-2">
+            <div className="grid grid-cols-4 gap-1.5">
+              <button
+                type="button"
+                onClick={handleUndo}
+                disabled={history.length === 0}
+                className="flex items-center justify-center gap-1 h-10 px-2 rounded-lg bg-[#1a1f2b] disabled:opacity-40 text-xs font-medium text-slate-100 border border-[#3a4459]"
+              >
+                <Undo2 className="w-3.5 h-3.5" aria-hidden="true" /> Undo
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveCurrentDraft}
+                title={
+                  isDraftDirty
+                    ? 'Ada perubahan draft yang belum disimpan ke Riwayat / Cloud'
+                    : 'Simpan draft'
+                }
+                className="relative flex items-center justify-center gap-1 h-10 px-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-semibold text-white"
+              >
+                <Save className="w-3.5 h-3.5" aria-hidden="true" /> Simpan
+                {isDraftDirty && (
+                  <span
+                    aria-label="Belum disimpan"
+                    className="w-2 h-2 rounded-full bg-amber-300 shrink-0"
+                  />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowHistoryModal(true)}
+                className="flex items-center justify-center gap-1 h-10 px-2 rounded-lg bg-[#1a1f2b] text-xs font-medium text-slate-100 border border-[#3a4459]"
+              >
+                <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" /> ({savedDrafts.length})
+              </button>
+              <button
+                type="button"
+                aria-expanded={showMobileActions}
+                onClick={() => setShowMobileActions((v) => !v)}
+                className={`flex items-center justify-center gap-1 h-10 px-2 rounded-lg text-xs font-medium border ${
+                  showMobileActions
+                    ? 'bg-[#232938] border-purple-400 text-white'
+                    : 'bg-[#1a1f2b] border-[#3a4459] text-slate-100'
+                }`}
+              >
+                <MoreHorizontal className="w-4 h-4" aria-hidden="true" /> Aksi
+              </button>
+            </div>
+
+            {showMobileActions && (
+              <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-[#252b3b]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSwapSides();
+                    setShowMobileActions(false);
+                  }}
+                  className="flex items-center justify-center gap-1.5 h-10 px-2 rounded-lg bg-[#0c0e12] text-xs font-medium text-slate-100 border border-[#3a4459]"
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" /> Tukar Sisi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleNewDraft();
+                    setShowMobileActions(false);
+                  }}
+                  className="flex items-center justify-center gap-1.5 h-10 px-2 rounded-lg bg-[#0c0e12] text-xs font-medium text-slate-100 border border-[#3a4459]"
+                >
+                  <FilePlus2 className="w-3.5 h-3.5" aria-hidden="true" /> Draft Baru
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleDownloadPng();
+                    setShowMobileActions(false);
+                  }}
+                  className="flex items-center justify-center gap-1.5 h-10 px-2 rounded-lg bg-[#0c0e12] text-xs font-medium text-slate-100 border border-[#3a4459]"
+                >
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" /> Export PNG
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleResetSet();
+                    setShowMobileActions(false);
+                  }}
+                  className="flex items-center justify-center gap-1.5 h-10 px-2 rounded-lg bg-red-950/50 text-xs font-semibold text-red-200 border border-red-500/45"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Reset Set
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Desktop Single-Row Actions */}
+          <div className="hidden md:flex items-center gap-1.5">
             <button
               type="button"
               onClick={handleSwapSides}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer shrink-0 transition"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#3a4459] shrink-0 transition"
             >
-              <ArrowLeftRight className="w-3.5 h-3.5" /> Tukar Sisi
+              <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" /> Tukar Sisi
             </button>
             <button
               type="button"
               onClick={handleUndo}
               disabled={history.length === 0}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] disabled:opacity-40 text-xs text-slate-200 border border-[#2a3142] cursor-pointer shrink-0 transition"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1a1f2b] hover:bg-[#232938] disabled:opacity-40 text-xs text-slate-200 border border-[#3a4459] shrink-0 transition"
             >
-              <Undo2 className="w-3.5 h-3.5" /> Undo
+              <Undo2 className="w-3.5 h-3.5" aria-hidden="true" /> Undo
             </button>
             <button
               type="button"
               onClick={handleResetSet}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-red-950/60 hover:text-red-300 text-xs text-slate-200 border border-[#2a3142] cursor-pointer shrink-0 transition"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1a1f2b] hover:bg-red-950/60 hover:text-red-200 text-xs text-slate-200 border border-[#3a4459] shrink-0 transition"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Reset
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Reset
             </button>
             <button
               type="button"
               onClick={handleNewDraft}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer shrink-0 transition"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#3a4459] shrink-0 transition"
               title="Mulai sesi draft baru tanpa menimpa riwayat tersimpan"
             >
-              <FilePlus2 className="w-3.5 h-3.5" /> Baru
+              <FilePlus2 className="w-3.5 h-3.5" aria-hidden="true" /> Baru
             </button>
             <button
               type="button"
@@ -1747,9 +1893,9 @@ export function DraftBoard({
                   ? 'Ada perubahan draft yang belum disimpan ke Riwayat / Cloud'
                   : 'Simpan draft'
               }
-              className="relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-purple-600 hover:bg-purple-500 text-xs font-medium text-white cursor-pointer shrink-0 transition"
+              className="relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-medium text-white shrink-0 transition"
             >
-              <Save className="w-3.5 h-3.5" /> Simpan
+              <Save className="w-3.5 h-3.5" aria-hidden="true" /> Simpan
               {isDraftDirty && (
                 <span
                   aria-label="Belum disimpan"
@@ -1760,16 +1906,16 @@ export function DraftBoard({
             <button
               type="button"
               onClick={() => setShowHistoryModal(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer shrink-0 transition"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#3a4459] shrink-0 transition"
             >
-              <FolderOpen className="w-3.5 h-3.5" /> Riwayat ({savedDrafts.length})
+              <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" /> Riwayat ({savedDrafts.length})
             </button>
             <button
               type="button"
               onClick={handleDownloadPng}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#2a3142] cursor-pointer shrink-0 transition"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1a1f2b] hover:bg-[#232938] text-xs text-slate-200 border border-[#3a4459] shrink-0 transition"
             >
-              <Download className="w-3.5 h-3.5" /> PNG
+              <Download className="w-3.5 h-3.5" aria-hidden="true" /> PNG
             </button>
           </div>
         </div>
@@ -1793,25 +1939,26 @@ export function DraftBoard({
               <button
                 type="button"
                 onClick={() => setShowHelper((v) => !v)}
-                className="flex items-center gap-2 text-xs font-display font-bold text-slate-100 cursor-pointer"
+                aria-expanded={showHelper}
+                className="flex items-center gap-2 text-xs font-display font-bold text-slate-100"
               >
-                <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
+                <Lightbulb className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
                 Live Draft Helper
-                <span className="text-[11px] text-slate-500 font-normal">
+                <span className="text-[11px] text-slate-400 font-normal">
                   {showHelper ? '(Sembunyikan)' : '(Tampilkan)'}
                 </span>
               </button>
 
               {showHelper && (
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <div className="flex items-center rounded bg-[#0c0e12] border border-[#232836] p-0.5">
+                  <div className="flex items-center rounded-lg bg-[#0c0e12] border border-[#252b3b] p-0.5">
                     <button
                       type="button"
                       onClick={() => setHelperMode('pick')}
-                      className={`px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer ${
+                      className={`min-h-[34px] sm:min-h-0 px-2.5 sm:px-2 py-1 sm:py-0.5 rounded-md text-[11px] font-medium ${
                         helperMode === 'pick'
                           ? 'bg-[#232938] text-white'
-                          : 'text-slate-400 hover:text-white'
+                          : 'text-slate-300 hover:text-white'
                       }`}
                     >
                       Saran Pick
@@ -1819,10 +1966,10 @@ export function DraftBoard({
                     <button
                       type="button"
                       onClick={() => setHelperMode('ban')}
-                      className={`px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer ${
+                      className={`min-h-[34px] sm:min-h-0 px-2.5 sm:px-2 py-1 sm:py-0.5 rounded-md text-[11px] font-medium ${
                         helperMode === 'ban'
-                          ? 'bg-red-600/80 text-white'
-                          : 'text-slate-400 hover:text-white'
+                          ? 'bg-red-600 text-white'
+                          : 'text-slate-300 hover:text-white'
                       }`}
                     >
                       Saran Ban
@@ -1832,10 +1979,10 @@ export function DraftBoard({
                   <button
                     type="button"
                     onClick={() => setHelperSide('left')}
-                    className={`px-2 py-0.5 rounded text-[11px] cursor-pointer ${
+                    className={`min-h-[34px] sm:min-h-0 px-2.5 sm:px-2 py-1 sm:py-0.5 rounded-lg text-[11px] font-semibold ${
                       helperSide === 'left'
                         ? 'bg-purple-600 text-white'
-                        : 'bg-[#0c0e12] text-slate-400 border border-[#232836]'
+                        : 'bg-[#0c0e12] text-slate-300 border border-[#252b3b] hover:text-white'
                     }`}
                   >
                     {leftTeamName}
@@ -1843,10 +1990,10 @@ export function DraftBoard({
                   <button
                     type="button"
                     onClick={() => setHelperSide('right')}
-                    className={`px-2 py-0.5 rounded text-[11px] cursor-pointer ${
+                    className={`min-h-[34px] sm:min-h-0 px-2.5 sm:px-2 py-1 sm:py-0.5 rounded-lg text-[11px] font-semibold ${
                       helperSide === 'right'
-                        ? 'bg-orange-600 text-white'
-                        : 'bg-[#0c0e12] text-slate-400 border border-[#232836]'
+                        ? 'bg-orange-500 text-slate-950 font-bold'
+                        : 'bg-[#0c0e12] text-slate-300 border border-[#252b3b] hover:text-white'
                     }`}
                   >
                     {rightTeamName}
@@ -1854,12 +2001,13 @@ export function DraftBoard({
 
                   <button
                     type="button"
+                    aria-pressed={showEnemyPredictions}
                     onClick={() => setShowEnemyPredictions((v) => !v)}
-                    title="Tampilkan / sembunyikan prediksi pool hero lawan tersisa dari Notes Tim LCQ"
-                    className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer border transition ${
+                    title="Tampilkan atau sembunyikan prediksi pool hero lawan tersisa dari Notes Tim LCQ"
+                    className={`flex items-center gap-1 min-h-[34px] sm:min-h-0 px-2.5 sm:px-2 py-1 sm:py-0.5 rounded-lg text-[11px] font-medium border transition ${
                       showEnemyPredictions
-                        ? 'bg-orange-500/25 border-orange-400 text-orange-200'
-                        : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-white'
+                        ? 'bg-orange-500/20 border-orange-400 text-orange-200'
+                        : 'bg-[#0c0e12] border-[#252b3b] text-slate-300 hover:text-white'
                     }`}
                   >
                     <span>
@@ -1873,17 +2021,17 @@ export function DraftBoard({
             {showHelper && helperMode === 'pick' && (
               <div className="mt-2 space-y-1.5">
                 <div
-                  className={`h-[48px] px-2.5 rounded-lg border text-xs flex items-center justify-between gap-2.5 overflow-hidden ${
+                  className={`min-h-[48px] py-2 sm:py-0 sm:h-[48px] px-2.5 rounded-lg border text-xs flex items-center justify-between gap-2.5 overflow-hidden ${
                     helperSide === 'left'
                       ? 'bg-purple-950/25 border-purple-500/35'
                       : 'bg-orange-950/25 border-orange-500/35'
                   }`}
                 >
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center justify-between gap-1.5 flex-nowrap overflow-hidden whitespace-nowrap">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 overflow-hidden sm:whitespace-nowrap">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span className="font-bold text-white text-[11px] leading-tight truncate">
-                          Saran Pick — {helperSide === 'left' ? leftTeamName : rightTeamName}
+                          Saran Pick: {helperSide === 'left' ? leftTeamName : rightTeamName}
                         </span>
                         <span className="shrink-0 px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-semibold text-slate-200 leading-none">
                           {helperPhaseInfo.phaseLabel}
@@ -1899,7 +2047,7 @@ export function DraftBoard({
                       )}
                     </div>
                     <div
-                      className="text-[10px] text-slate-300 leading-tight truncate"
+                      className="text-[10px] text-slate-300 leading-snug sm:leading-tight sm:truncate"
                       title={pickAdviceText}
                     >
                       {pickAdviceText}
@@ -1907,119 +2055,123 @@ export function DraftBoard({
                   </div>
                 </div>
 
-                {/* Pick Recommendation Cards — Locked h-[48px] & min-h matching Ban Helper */}
+                {/* Pick Recommendation Cards: 1-col on phone, locked sm:h-[48px] & xl:min-h-[102px] on desktop */}
                 {helperRecs.length === 0 ? (
-                  <div className="min-h-[156px] xl:min-h-[102px] flex items-center justify-center px-2 rounded-lg bg-[#0c0e12] border border-[#232836]">
-                    <p className="text-xs text-slate-400">
+                  <div className="min-h-[102px] sm:min-h-[156px] xl:min-h-[102px] flex items-center justify-center px-2 rounded-lg bg-[#0c0e12] border border-[#252b3b]">
+                    <p className="text-xs text-slate-300">
                       Tidak ada hero tersedia untuk filter aktif.
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 xl:grid-cols-3 gap-1.5 min-h-[156px] xl:min-h-[102px] content-start">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-1.5 sm:min-h-[156px] xl:min-h-[102px] content-start">
                     {helperRecs.map((rec) => {
-                    const isPreviewed = activePreviewSlug === rec.pokemon.slug;
-                    return (
-                      <div
-                        key={rec.pokemon.slug}
-                        title={rec.reasons.join(' · ')}
-                        onClick={() => handleSelectPokemon(rec.pokemon.slug)}
-                        className={`h-[48px] flex items-center gap-2 px-2 py-1 rounded-lg bg-[#0c0e12] border text-left cursor-pointer transition overflow-hidden ${
-                          isPreviewed
-                            ? 'border-cyan-400 ring-1 ring-cyan-400/40'
-                            : 'border-[#232836] hover:border-slate-500'
-                        }`}
-                      >
-                        <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-[11px] font-semibold text-white leading-tight truncate">
-                              {rec.pokemon.displayName}
-                            </span>
-                            <div className="flex items-center gap-1 shrink-0">
-                              <span className="text-[10px] font-semibold text-emerald-400 leading-none">
-                                +{rec.score}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setPreviewSlug((prev) =>
-                                    prev === rec.pokemon.slug ? null : rec.pokemon.slug
-                                  );
-                                }}
-                                title="Simulasi What-If (Cek dampak skor, route, & sinergi sebelum pilih)"
-                                className={`px-1 py-0.5 rounded text-[9px] leading-none font-semibold border cursor-pointer ${
-                                  isPreviewed
-                                    ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200'
-                                    : 'bg-[#13161d] border-[#262c3a] text-slate-400 hover:text-white'
-                                }`}
-                              >
-                                <Eye className="w-2.5 h-2.5 inline mr-0.5" />
-                                Cek
-                              </button>
-                            </div>
-                          </div>
-                          {(Boolean(rec.customTier) ||
-                            rec.tags.some((t) =>
-                              [
-                                'hard-counter',
-                                'flex-3lane',
-                                'blind-safe',
-                                'synergy',
-                                'my-pool',
-                                'deny',
-                                'counter',
-                              ].includes(t)
-                            )) && (
-                            <div className="flex items-center gap-1 flex-nowrap overflow-hidden whitespace-nowrap mt-0.5">
-                              {rec.customTier && (
-                                <span
-                                  className={`shrink-0 text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
-                                >
-                                  {rec.customTier}
+                      const isPreviewed = activePreviewSlug === rec.pokemon.slug;
+                      return (
+                        <div
+                          key={rec.pokemon.slug}
+                          className={`min-h-[54px] sm:h-[48px] flex items-center gap-1.5 px-2 py-1.5 sm:py-1 rounded-lg bg-[#0c0e12] border transition overflow-hidden ${
+                            isPreviewed
+                              ? 'border-cyan-400 ring-1 ring-cyan-400/40'
+                              : 'border-[#252b3b] hover:border-slate-500'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            title={rec.reasons.join(' · ')}
+                            onClick={() => handleSelectPokemon(rec.pokemon.slug)}
+                            className="flex items-center gap-2 min-w-0 flex-1 text-left"
+                          >
+                            <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-xs sm:text-[11px] font-semibold text-white leading-tight truncate">
+                                  {rec.pokemon.displayName}
                                 </span>
-                              )}
-                              {rec.tags.includes('hard-counter') && (
-                                <span className="shrink-0 text-[9px] px-1 rounded bg-rose-500/25 text-rose-200 font-bold">
-                                  Hard Counter
+                                <span className="text-[10px] font-semibold text-emerald-400 leading-none shrink-0 tabular-nums">
+                                  +{rec.score}
                                 </span>
-                              )}
-                              {rec.tags.includes('flex-3lane') && (
-                                <span className="shrink-0 text-[9px] px-1 rounded bg-indigo-500/25 text-indigo-200 font-semibold">
-                                  Flex 3 Lane
-                                </span>
-                              )}
-                              {rec.tags.includes('blind-safe') && !rec.tags.includes('flex-3lane') && (
-                                <span className="shrink-0 text-[9px] px-1 rounded bg-sky-500/20 text-sky-300 font-semibold">
-                                  Blind Safe
-                                </span>
-                              )}
-                              {rec.tags.includes('synergy') && (
-                                <span className="shrink-0 text-[9px] px-1 rounded bg-teal-500/20 text-teal-300 font-semibold">
-                                  Sinergi
-                                </span>
-                              )}
-                              {rec.tags.includes('my-pool') && (
-                                <span className="shrink-0 text-[9px] px-1 rounded bg-purple-500/20 text-purple-300 font-semibold">
-                                  Pool {helperActiveTeamNotes?.tag || myTeam.tag}
-                                </span>
-                              )}
-                              {rec.tags.includes('deny') && (
-                                <span className="shrink-0 text-[9px] px-1 rounded bg-orange-500/20 text-orange-300 font-semibold">
-                                  Deny
-                                </span>
-                              )}
-                              {rec.tags.includes('counter') && !rec.tags.includes('hard-counter') && (
-                                <span className="shrink-0 text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300 font-semibold">
-                                  Counter
-                                </span>
+                              </div>
+                              {(Boolean(rec.customTier) ||
+                                rec.tags.some((t) =>
+                                  [
+                                    'hard-counter',
+                                    'flex-3lane',
+                                    'blind-safe',
+                                    'synergy',
+                                    'my-pool',
+                                    'deny',
+                                    'counter',
+                                  ].includes(t)
+                                )) && (
+                                <div className="flex items-center gap-1 flex-nowrap overflow-hidden whitespace-nowrap mt-0.5">
+                                  {rec.customTier && (
+                                    <span
+                                      className={`shrink-0 text-[9px] px-1 rounded font-bold ${TIER_META[rec.customTier].badgeBg}`}
+                                    >
+                                      {rec.customTier}
+                                    </span>
+                                  )}
+                                  {rec.tags.includes('hard-counter') && (
+                                    <span className="shrink-0 text-[9px] px-1 rounded bg-rose-500/25 text-rose-200 font-bold">
+                                      Hard Counter
+                                    </span>
+                                  )}
+                                  {rec.tags.includes('flex-3lane') && (
+                                    <span className="shrink-0 text-[9px] px-1 rounded bg-indigo-500/25 text-indigo-200 font-semibold">
+                                      Flex 3 Lane
+                                    </span>
+                                  )}
+                                  {rec.tags.includes('blind-safe') && !rec.tags.includes('flex-3lane') && (
+                                    <span className="shrink-0 text-[9px] px-1 rounded bg-sky-500/20 text-sky-300 font-semibold">
+                                      Blind Safe
+                                    </span>
+                                  )}
+                                  {rec.tags.includes('synergy') && (
+                                    <span className="shrink-0 text-[9px] px-1 rounded bg-teal-500/20 text-teal-300 font-semibold">
+                                      Sinergi
+                                    </span>
+                                  )}
+                                  {rec.tags.includes('my-pool') && (
+                                    <span className="shrink-0 text-[9px] px-1 rounded bg-purple-500/20 text-purple-300 font-semibold">
+                                      Pool {helperActiveTeamNotes?.tag || myTeam.tag}
+                                    </span>
+                                  )}
+                                  {rec.tags.includes('deny') && (
+                                    <span className="shrink-0 text-[9px] px-1 rounded bg-orange-500/20 text-orange-300 font-semibold">
+                                      Deny
+                                    </span>
+                                  )}
+                                  {rec.tags.includes('counter') && !rec.tags.includes('hard-counter') && (
+                                    <span className="shrink-0 text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300 font-semibold">
+                                      Counter
+                                    </span>
+                                  )}
+                                </div>
                               )}
                             </div>
-                          )}
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={isPreviewed}
+                            aria-label={`Simulasi What-If ${rec.pokemon.displayName}`}
+                            onClick={() =>
+                              setPreviewSlug((prev) =>
+                                prev === rec.pokemon.slug ? null : rec.pokemon.slug
+                              )
+                            }
+                            title="Simulasi What-If (Cek dampak skor, route, & sinergi sebelum pilih)"
+                            className={`shrink-0 flex items-center gap-0.5 min-h-[34px] sm:min-h-0 px-2 sm:px-1.5 py-1 sm:py-0.5 rounded text-[10px] sm:text-[9px] leading-none font-semibold border ${
+                              isPreviewed
+                                ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200'
+                                : 'bg-[#13161d] border-[#3a4459] text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            <Eye className="w-3 h-3 sm:w-2.5 sm:h-2.5" aria-hidden="true" />
+                            Cek
+                          </button>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
                   </div>
                 )}
 
@@ -2101,9 +2253,9 @@ export function DraftBoard({
 
             {showHelper && helperMode === 'ban' && (
               <div className="mt-2 space-y-1.5">
-                {/* P0.1: Distinct Ban Strategy Banner — Locked h-[48px] matching Pick Strategy Banner */}
+                {/* P0.1: Distinct Ban Strategy Banner: locked sm:h-[48px] matching Pick Strategy Banner */}
                 <div
-                  className={`h-[48px] flex items-center justify-between gap-2.5 px-2.5 rounded-lg border text-xs overflow-hidden ${
+                  className={`min-h-[48px] py-2 sm:py-0 sm:h-[48px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 px-2.5 rounded-lg border text-xs overflow-hidden ${
                     banStrategy.mode === 'first-pick-trim-splus'
                       ? 'bg-rose-950/35 border-rose-500/55'
                       : banStrategy.mode === 'full-deny'
@@ -2114,18 +2266,18 @@ export function DraftBoard({
                       ? 'bg-orange-950/25 border-orange-500/40'
                       : banStrategy.mode === 'first-pick-secure'
                       ? 'bg-purple-950/25 border-purple-500/40'
-                      : 'bg-[#0c0e12] border-[#232836]'
+                      : 'bg-[#0c0e12] border-[#252b3b]'
                   }`}
                 >
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div
-                      className="font-bold text-white text-[11px] leading-tight truncate"
+                      className="font-bold text-white text-[11px] leading-tight sm:truncate"
                       title={banStrategy.headline}
                     >
                       {banStrategy.headline}
                     </div>
                     <div
-                      className="text-[10px] text-slate-300 leading-tight truncate"
+                      className="text-[10px] text-slate-300 leading-snug sm:leading-tight sm:truncate"
                       title={banStrategy.detail}
                     >
                       {banStrategy.detail}
@@ -2152,13 +2304,13 @@ export function DraftBoard({
                 </div>
 
                 {banHelperRecs.length === 0 ? (
-                  <div className="min-h-[156px] xl:min-h-[102px] flex items-center px-2 rounded-lg bg-[#0c0e12] border border-[#232836]">
-                    <p className="text-xs text-slate-400">
+                  <div className="min-h-[102px] sm:min-h-[156px] xl:min-h-[102px] flex items-center px-2.5 rounded-lg bg-[#0c0e12] border border-[#252b3b]">
+                    <p className="text-xs text-slate-300">
                       Belum ada rekomendasi Ban tersedia. Atur Target Ban di Notes Tim LCQ atau isi Tier S+/S di menu <strong>Tier List</strong>.
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 xl:grid-cols-3 gap-1.5 min-h-[156px] xl:min-h-[102px] content-start">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-1.5 sm:min-h-[156px] xl:min-h-[102px] content-start">
                     {banHelperRecs.map((rec) => {
                       const isTrimSPlus = rec.reasons.some((r) => r.includes('Wajib Ban 1 S+'));
                       return (
@@ -2167,7 +2319,7 @@ export function DraftBoard({
                           type="button"
                           title={rec.reasons.join(' · ')}
                           onClick={() => handleSelectPokemon(rec.pokemon.slug)}
-                          className="h-[48px] flex items-center gap-2 px-2 py-1 rounded-lg bg-[#0c0e12] border border-red-500/30 hover:border-red-400 text-left cursor-pointer overflow-hidden"
+                          className="min-h-[54px] sm:h-[48px] flex items-center gap-2 px-2 py-1.5 sm:py-1 rounded-lg bg-[#0c0e12] border border-red-500/35 hover:border-red-400 text-left overflow-hidden"
                         >
                           <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
                           <div className="min-w-0 flex-1">
@@ -2252,7 +2404,7 @@ export function DraftBoard({
                                 key={c.slug}
                                 type="button"
                                 onClick={() => handleSelectPokemon(c.slug)}
-                                title={`${POKEMON_BY_SLUG[c.slug]?.displayName || c.slug} (${c.tier}) — Klik untuk pilih ke slot aktif`}
+                                title={`${POKEMON_BY_SLUG[c.slug]?.displayName || c.slug} (${c.tier}): klik untuk pilih ke slot aktif`}
                                 className="inline-flex items-center gap-1 pr-1.5 rounded bg-[#13161d] hover:bg-[#1e2433] border border-[#2a3142] text-slate-200 cursor-pointer"
                               >
                                 <PokemonAvatar slug={c.slug} size="xs" />
@@ -2272,18 +2424,18 @@ export function DraftBoard({
           </div>
 
           {/* 5-Column Pokédex Roster */}
-          <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3 flex-1 flex flex-col min-h-0">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <div className="flex flex-wrap items-center gap-1">
+          <div className="rounded-xl border border-[#252b3b] bg-[#13161d] p-2.5 sm:p-3 flex-1 flex flex-col min-h-0">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 mb-2.5">
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar sm:flex-wrap">
                 {ROLES.map((r) => (
                   <button
                     key={r}
                     type="button"
                     onClick={() => setRoleFilter(r)}
-                    className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer border ${
+                    className={`flex items-center gap-1.5 min-h-[36px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-lg text-[11px] font-medium border shrink-0 ${
                       roleFilter === r
-                        ? 'bg-[#232938] border-slate-500 text-white'
-                        : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-slate-200'
+                        ? 'bg-[#232938] border-slate-400 text-white'
+                        : 'bg-[#0c0e12] border-[#252b3b] text-slate-300 hover:text-white'
                     }`}
                   >
                     {r !== 'All' && <RoleIcon role={r} className="w-3 h-3" />}
@@ -2292,11 +2444,12 @@ export function DraftBoard({
                 ))}
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="grid grid-cols-2 sm:flex items-center gap-1.5 w-full sm:w-auto">
                 <select
+                  aria-label="Filter tipe damage"
                   value={damageFilter}
                   onChange={(e) => setDamageFilter(e.target.value as DamageType | 'All')}
-                  className="px-2 py-1 rounded-md bg-[#0c0e12] border border-[#262c3a] text-[11px] text-slate-300"
+                  className="h-9 sm:h-auto px-2 py-1 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-[11px] text-slate-200"
                 >
                   <option value="All">Damage: Semua</option>
                   <option value="Physical">Physical</option>
@@ -2304,9 +2457,10 @@ export function DraftBoard({
                 </select>
 
                 <select
+                  aria-label="Filter jarak serang"
                   value={rangeFilter}
                   onChange={(e) => setRangeFilter(e.target.value as AttackRange | 'All')}
-                  className="px-2 py-1 rounded-md bg-[#0c0e12] border border-[#262c3a] text-[11px] text-slate-300"
+                  className="h-9 sm:h-auto px-2 py-1 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-[11px] text-slate-200"
                 >
                   <option value="All">Jarak: Semua</option>
                   <option value="Melee">Melee</option>
@@ -2315,9 +2469,9 @@ export function DraftBoard({
               </div>
             </div>
 
-            {/* Responsive 4-col (Mobile) / Strictly 5-col (sm+/Desktop) Pokédex Grid */}
-            <div className="relative flex-1 min-h-[280px]">
-              <div className="lg:absolute lg:inset-0 grid grid-cols-4 sm:grid-cols-5 gap-1.5 sm:gap-2 overflow-y-auto pr-1 content-start max-h-[46vh] lg:max-h-none">
+            {/* Responsive 4-col (Mobile, native page scroll) / Strictly 5-col (sm+/Desktop, locked panel scroll) Pokédex Grid */}
+            <div className="relative flex-1 lg:min-h-[280px]">
+              <div className="lg:absolute lg:inset-0 grid grid-cols-4 sm:grid-cols-5 gap-1.5 sm:gap-2 overflow-y-visible lg:overflow-y-auto lg:pr-1 content-start">
                 {filteredPokemon.map((p) => {
                   const isTaken = takenInSet.has(p.slug);
                   const isFearless = fearlessLocked.has(p.slug);
@@ -2333,13 +2487,13 @@ export function DraftBoard({
                       type="button"
                       disabled={disabled}
                       onClick={() => handleSelectPokemon(p.slug)}
-                      className={`relative flex flex-col items-center px-1.5 pt-1.5 pb-1 rounded-lg border transition text-center ${
+                      className={`relative flex flex-col items-center px-1 sm:px-1.5 pt-2 sm:pt-1.5 pb-1 rounded-lg border transition text-center ${
                         disabled
                           ? 'opacity-30 grayscale cursor-not-allowed border-[#1e2330] bg-[#0c0e12]'
-                          : `cursor-pointer ${ROLE_META[p.role].tile}`
+                          : ROLE_META[p.role].tile
                       }`}
                     >
-                      <span className="absolute top-0.5 left-1 text-[8px] leading-none font-mono text-slate-200/80">
+                      <span className="absolute top-0.5 left-1 text-[8px] leading-none font-mono text-slate-100/90">
                         #{String(p.pokedexNumber).padStart(3, '0')}
                       </span>
                       {isMustBan && !disabled && (
@@ -2358,14 +2512,14 @@ export function DraftBoard({
                         </span>
                       )}
                       {isFearless && !isTaken && (
-                        <span className="absolute top-0.5 right-1 px-1 py-0.5 rounded text-[7px] leading-none font-bold bg-amber-500/25 text-amber-300">
+                        <span className="absolute top-0.5 right-1 px-1 py-0.5 rounded text-[7px] leading-none font-bold bg-amber-500/25 text-amber-200">
                           FL
                         </span>
                       )}
                       <div className="mt-0.5">
                         <PokemonAvatar slug={p.slug} size="lg" />
                       </div>
-                      <span className="mt-1 text-[11px] font-medium text-slate-200 leading-tight line-clamp-1">
+                      <span className="mt-1 text-[10px] sm:text-[11px] font-medium text-slate-100 leading-tight line-clamp-1">
                         {p.displayName}
                       </span>
                     </button>
@@ -2410,7 +2564,7 @@ export function DraftBoard({
                 Singkong Keju · LCQ Draft Studio
               </div>
               <div className="text-xl font-display font-bold text-white">
-                {draftName} — {activeSet.name} ({mode === 'fearless' ? 'All-Star Fearless' : 'Normal'})
+                {draftName}: {activeSet.name} ({mode === 'fearless' ? 'All-Star Fearless' : 'Normal'})
               </div>
             </div>
             <div className="text-right text-xs text-slate-400">
@@ -2581,14 +2735,14 @@ export function DraftBoard({
             onClick={() => setMobileEditSlot(null)}
           >
             <div
-              className="w-full rounded-t-2xl bg-[#13161d] border-t border-[#2d3548] p-4 pb-20 space-y-3 max-h-[85vh] overflow-y-auto"
+              className="w-full rounded-t-2xl bg-[#13161d] border-t border-[#3a4459] p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-3 max-h-[88dvh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <PokemonAvatar slug={slug} size="md" />
                   <div className="min-w-0">
-                    <div className="text-sm font-display font-bold text-white truncate">
+                    <div className="text-base font-display font-bold text-white truncate">
                       {p.displayName}
                     </div>
                     <div className="text-[11px] text-slate-400">
@@ -2599,19 +2753,20 @@ export function DraftBoard({
                 </div>
                 <button
                   type="button"
+                  aria-label="Tutup edit slot"
                   onClick={() => setMobileEditSlot(null)}
-                  className="p-1.5 rounded-lg bg-[#1a1f2b] text-slate-300 cursor-pointer"
+                  className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg bg-[#1a1f2b] text-slate-200 border border-[#3a4459]"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
 
               {phase === 'pick' && (
                 <>
                   <div className="space-y-1">
-                    <label className="text-[10px] font-semibold uppercase text-slate-400">
+                    <span className="text-[10px] font-semibold uppercase text-slate-400 block">
                       Pin Route (Override Solver)
-                    </label>
+                    </span>
                     <div className="grid grid-cols-4 gap-1.5">
                       {(
                         [
@@ -2629,10 +2784,10 @@ export function DraftBoard({
                             onClick={() =>
                               handleUpdateSetup(setupKey, { routeOverride: opt.val })
                             }
-                            className={`h-9 rounded-lg text-xs font-semibold border cursor-pointer ${
+                            className={`h-11 rounded-lg text-xs font-semibold border ${
                               active
                                 ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
-                                : 'bg-[#0c0e12] border-[#2a3142] text-slate-300'
+                                : 'bg-[#0c0e12] border-[#3a4459] text-slate-200'
                             }`}
                           >
                             {opt.label}
@@ -2644,13 +2799,14 @@ export function DraftBoard({
 
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
-                      <label className="text-[10px] font-semibold uppercase text-slate-400">
+                      <label htmlFor="mobile-edit-move1" className="text-[10px] font-semibold uppercase text-slate-400 block">
                         Skill 1
                       </label>
                       <select
+                        id="mobile-edit-move1"
                         value={setup.move1 || ''}
                         onChange={(e) => handleUpdateSetup(setupKey, { move1: e.target.value })}
-                        className="w-full h-9 px-2 rounded-lg bg-[#0c0e12] border border-[#2a3142] text-xs text-white"
+                        className="w-full h-11 px-2 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
                       >
                         {p.moves.slot1.map((m) => (
                           <option key={m} value={m}>
@@ -2660,13 +2816,14 @@ export function DraftBoard({
                       </select>
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] font-semibold uppercase text-slate-400">
+                      <label htmlFor="mobile-edit-move2" className="text-[10px] font-semibold uppercase text-slate-400 block">
                         Skill 2
                       </label>
                       <select
+                        id="mobile-edit-move2"
                         value={setup.move2 || ''}
                         onChange={(e) => handleUpdateSetup(setupKey, { move2: e.target.value })}
-                        className="w-full h-9 px-2 rounded-lg bg-[#0c0e12] border border-[#2a3142] text-xs text-white"
+                        className="w-full h-11 px-2 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
                       >
                         {p.moves.slot2.map((m) => (
                           <option key={m} value={m}>
@@ -2678,13 +2835,14 @@ export function DraftBoard({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[10px] font-semibold uppercase text-slate-400">
+                    <span className="text-[10px] font-semibold uppercase text-slate-400 block">
                       Held Items (3 Slot)
-                    </label>
+                    </span>
                     <div className="grid grid-cols-3 gap-1.5">
                       {[0, 1, 2].map((hiIdx) => (
                         <select
                           key={hiIdx}
+                          aria-label={`Held Item ${hiIdx + 1}`}
                           value={setup.heldItems?.[hiIdx] || ''}
                           onChange={(e) => {
                             const nextItems: [string, string, string] = [
@@ -2695,7 +2853,7 @@ export function DraftBoard({
                             nextItems[hiIdx] = e.target.value;
                             handleUpdateSetup(setupKey, { heldItems: nextItems });
                           }}
-                          className="w-full h-9 px-1.5 rounded-lg bg-[#0c0e12] border border-[#2a3142] text-[11px] text-white"
+                          className="w-full h-11 px-1.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-[11px] text-white"
                         >
                           <option value="">Item {hiIdx + 1}...</option>
                           {HELD_ITEMS.map((item) => (
@@ -2709,13 +2867,14 @@ export function DraftBoard({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[10px] font-semibold uppercase text-slate-400">
+                    <label htmlFor="mobile-edit-battle" className="text-[10px] font-semibold uppercase text-slate-400 block">
                       Battle Item
                     </label>
                     <select
+                      id="mobile-edit-battle"
                       value={setup.battleItem || 'Eject Button'}
                       onChange={(e) => handleUpdateSetup(setupKey, { battleItem: e.target.value })}
-                      className="w-full h-9 px-2 rounded-lg bg-[#0c0e12] border border-[#2a3142] text-xs text-white"
+                      className="w-full h-11 px-2 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
                     >
                       {BATTLE_ITEMS.map((item) => (
                         <option key={item} value={item}>
@@ -2734,7 +2893,7 @@ export function DraftBoard({
                     setManualSlot({ phase, side, index });
                     setMobileEditSlot(null);
                   }}
-                  className="h-10 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white cursor-pointer"
+                  className="h-11 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white"
                 >
                   {phase === 'ban' ? 'Ganti Ban' : 'Ganti Hero'}
                 </button>
@@ -2744,7 +2903,7 @@ export function DraftBoard({
                     handleClearSlot(phase, side, index);
                     setMobileEditSlot(null);
                   }}
-                  className="h-10 rounded-lg bg-red-950/60 border border-red-500/40 text-xs font-bold text-red-300 cursor-pointer"
+                  className="h-11 rounded-lg bg-red-950/60 border border-red-500/45 text-xs font-bold text-red-200"
                 >
                   {phase === 'ban' ? 'Hapus Ban' : 'Hapus Pick'}
                 </button>
@@ -2772,10 +2931,11 @@ export function DraftBoard({
               </h3>
               <button
                 type="button"
+                aria-label="Tutup riwayat draft"
                 onClick={() => setShowHistoryModal(false)}
-                className="p-1 rounded-md text-slate-400 hover:text-white cursor-pointer"
+                className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg text-slate-300 hover:text-white bg-[#1a1f2b] border border-[#3a4459]"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 

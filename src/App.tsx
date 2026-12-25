@@ -481,6 +481,9 @@ export function App() {
   return (
     <ErrorBoundary>
       <div className="min-h-screen bg-[#0c0e12] text-slate-100 flex flex-col">
+        <a href="#main-content" className="skip-link">
+          Loncat ke konten utama
+        </a>
         <Navbar
           activeTab={activeTab}
           onChangeTab={setActiveTab}
@@ -530,9 +533,9 @@ export function App() {
                 <button
                   type="button"
                   onClick={handleMergeCloudConflict}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-purple-600 hover:bg-purple-500 text-white font-semibold cursor-pointer"
+                  className="flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold"
                 >
-                  <GitMerge className="w-3.5 h-3.5" /> Gabungkan Perubahan
+                  <GitMerge className="w-3.5 h-3.5" aria-hidden="true" /> Gabungkan Perubahan
                 </button>
                 <button
                   type="button"
@@ -542,7 +545,7 @@ export function App() {
                     setSyncStatus('synced');
                     notify('Versi terbaru dari Cloud dimuat.');
                   }}
-                  className="px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer"
+                  className="min-h-[40px] px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold"
                 >
                   Muat dari Cloud
                 </button>
@@ -553,7 +556,7 @@ export function App() {
                     scheduleCloudPush(true);
                     notify('Menimpa Cloud dengan data perangkat ini...');
                   }}
-                  className="px-2.5 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold cursor-pointer"
+                  className="min-h-[40px] px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold"
                 >
                   Timpa dengan Data Saya
                 </button>
@@ -562,7 +565,7 @@ export function App() {
           </div>
         )}
 
-        <main className="flex-1 pb-20 md:pb-12">
+        <main id="main-content" tabIndex={-1} className="flex-1 pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-12">
           {activeTab === 'draft' && (
             <DraftBoard
               key={draftSessionKey}
@@ -624,7 +627,11 @@ export function App() {
         </main>
 
         {toast && (
-          <div className="fixed bottom-16 md:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-50 px-3.5 py-2.5 rounded-lg bg-[#1a1f2b]/95 backdrop-blur-md text-white text-xs font-medium border border-[#2d3548] shadow-lg text-center sm:text-left">
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-50 px-3.5 py-2.5 rounded-lg bg-[#161b26] text-white text-xs font-medium border border-[#3a4459] shadow-lg text-center sm:text-left"
+          >
             {toast}
           </div>
         )}

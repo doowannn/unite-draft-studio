@@ -40,6 +40,8 @@ export function HeroSettingsPage({
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<PokemonRole | 'All'>('All');
   const [onlyEdited, setOnlyEdited] = useState(false);
+  const [activeArchKey, setActiveArchKey] = useState<ArchetypeTag | null>(null);
+  const [activeTraitKey, setActiveTraitKey] = useState<PokemonTrait | null>(null);
 
   const editedCount = Object.keys(overrides).length;
 
@@ -146,16 +148,16 @@ export function HeroSettingsPage({
       {/* Left Sidebar (Desktop) / Compact Top Selector (Mobile) */}
       <aside className="rounded-xl border border-[#232836] bg-[#13161d] p-3 sm:p-3.5 space-y-2.5 sm:space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 font-display font-bold text-sm text-white">
-            <SlidersHorizontal className="w-4 h-4 text-purple-400" /> Setting Hero
-          </div>
+          <h1 className="flex items-center gap-2 font-display font-bold text-base text-white">
+            <SlidersHorizontal className="w-4 h-4 text-purple-400" aria-hidden="true" /> Setting Hero
+          </h1>
           <button
             type="button"
             onClick={() => setOnlyEdited((v) => !v)}
-            className={`px-2 py-0.5 rounded text-[10px] font-semibold border cursor-pointer ${
+            className={`min-h-[32px] px-2.5 py-0.5 rounded-lg text-[10px] font-semibold border ${
               onlyEdited
                 ? 'bg-purple-600/30 border-purple-400 text-purple-200'
-                : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-slate-200'
+                : 'bg-[#0c0e12] border-[#3a4459] text-slate-300 hover:text-white'
             }`}
           >
             Diedit ({editedCount})
@@ -163,26 +165,27 @@ export function HeroSettingsPage({
         </div>
 
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
           <input
             type="text"
+            aria-label="Cari hero atau nomor Pokedex"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari hero atau No. Pokedex..."
-            className="w-full pl-8 pr-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#232836] text-xs text-white focus:outline-none focus:border-slate-500"
+            className="w-full h-10 lg:h-auto pl-8 pr-2.5 py-1.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
           />
         </div>
 
-        <div className="flex flex-wrap gap-1">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar lg:flex-wrap">
           {ROLES.map((r) => (
             <button
               key={r}
               type="button"
               onClick={() => setRoleFilter(r)}
-              className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] font-medium border cursor-pointer ${
+              className={`flex items-center gap-1 min-h-[36px] lg:min-h-0 px-2.5 lg:px-2 py-1 rounded-lg text-[10px] font-medium border shrink-0 ${
                 roleFilter === r
-                  ? 'bg-[#232938] border-slate-500 text-white'
-                  : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#232938] border-slate-400 text-white'
+                  : 'bg-[#0c0e12] border-[#252b3b] text-slate-300 hover:text-white'
               }`}
             >
               {r !== 'All' && <RoleIcon role={r} className="w-3 h-3" />}
@@ -194,7 +197,7 @@ export function HeroSettingsPage({
         {/* Mobile Horizontal Hero Chip Strip (lg:hidden) */}
         <div className="flex lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
           {filteredList.length === 0 ? (
-            <span className="text-xs text-slate-500 py-1">Tidak ada hero yang cocok.</span>
+            <span className="text-xs text-slate-400 py-1">Tidak ada hero yang cocok.</span>
           ) : (
             filteredList.map((p) => {
             const active = selectedPokemon.slug === p.slug;
@@ -204,10 +207,10 @@ export function HeroSettingsPage({
                 key={`m-hero-${p.slug}`}
                 type="button"
                 onClick={() => setSelectedSlug(p.slug)}
-                className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-left transition cursor-pointer ${
+                className={`shrink-0 flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-lg border text-left transition ${
                   active
                     ? 'bg-[#1c212e] border-purple-400 text-white'
-                    : 'bg-[#0c0e12] border-[#232836] text-slate-300'
+                    : 'bg-[#0c0e12] border-[#252b3b] text-slate-300'
                 }`}
               >
                 <PokemonAvatar slug={p.slug} size="xs" />
@@ -313,7 +316,7 @@ export function HeroSettingsPage({
               Menentukan penempatan otomatis di Analisis Draft dan filter Route di Live Draft Helper.
             </p>
           </div>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-3 gap-2">
             {ROUTES.map((route) => {
               const active = effectiveRoutes.includes(route);
               return (
@@ -321,10 +324,10 @@ export function HeroSettingsPage({
                   key={route}
                   type="button"
                   onClick={() => toggleRoute(route)}
-                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg border text-xs font-semibold transition cursor-pointer ${
+                  className={`flex items-center justify-center gap-1.5 min-h-[44px] py-2 px-2 rounded-lg border text-xs font-semibold leading-tight text-center transition ${
                     active
                       ? 'bg-purple-600/20 border-purple-400 text-white'
-                      : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-slate-200'
+                      : 'bg-[#0c0e12] border-[#3a4459] text-slate-300 hover:text-white'
                   }`}
                 >
                   {active && <Check className="w-3.5 h-3.5 text-purple-300" />}
@@ -348,13 +351,14 @@ export function HeroSettingsPage({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+              <label htmlFor="hero-default-move1" className="text-[11px] font-semibold text-slate-300 block mb-1">
                 Default Skill 1
               </label>
               <select
+                id="hero-default-move1"
                 value={effectiveMove1}
                 onChange={(e) => updateHeroOverride({ defaultMove1: e.target.value })}
-                className="w-full px-3 py-2 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-white focus:outline-none focus:border-slate-500"
+                className="w-full h-11 sm:h-9 px-3 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
               >
                 <option value="">-- Pilih Skill 1 --</option>
                 {selectedPokemon.moves.slot1.map((m) => (
@@ -365,13 +369,14 @@ export function HeroSettingsPage({
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+              <label htmlFor="hero-default-move2" className="text-[11px] font-semibold text-slate-300 block mb-1">
                 Default Skill 2
               </label>
               <select
+                id="hero-default-move2"
                 value={effectiveMove2}
                 onChange={(e) => updateHeroOverride({ defaultMove2: e.target.value })}
-                className="w-full px-3 py-2 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-white focus:outline-none focus:border-slate-500"
+                className="w-full h-11 sm:h-9 px-3 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
               >
                 <option value="">-- Pilih Skill 2 --</option>
                 {selectedPokemon.moves.slot2.map((m) => (
@@ -386,10 +391,11 @@ export function HeroSettingsPage({
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
             {[0, 1, 2].map((idx) => (
               <div key={idx}>
-                <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                <label htmlFor={`hero-held-item-${idx}`} className="text-[11px] font-semibold text-slate-300 block mb-1">
                   Held Item {idx + 1}
                 </label>
                 <select
+                  id={`hero-held-item-${idx}`}
                   value={effectiveHeldItems[idx] || ''}
                   onChange={(e) => {
                     const nextItems: [string, string, string] = [
@@ -400,7 +406,7 @@ export function HeroSettingsPage({
                     nextItems[idx] = e.target.value;
                     updateHeroOverride({ defaultHeldItems: nextItems });
                   }}
-                  className="w-full px-2.5 py-2 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-white"
+                  className="w-full h-11 sm:h-9 px-2.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
                 >
                   <option value="">-- Item {idx + 1} --</option>
                   {HELD_ITEMS.map((it) => (
@@ -413,13 +419,14 @@ export function HeroSettingsPage({
             ))}
 
             <div>
-              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+              <label htmlFor="hero-battle-item" className="text-[11px] font-semibold text-slate-300 block mb-1">
                 Battle Item
               </label>
               <select
+                id="hero-battle-item"
                 value={effectiveBattleItem}
                 onChange={(e) => updateHeroOverride({ defaultBattleItem: e.target.value })}
-                className="w-full px-2.5 py-2 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-white"
+                className="w-full h-11 sm:h-9 px-2.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
               >
                 {BATTLE_ITEMS.map((bi) => (
                   <option key={bi} value={bi}>
@@ -449,23 +456,34 @@ export function HeroSettingsPage({
                   key={a.key}
                   type="button"
                   title={a.desc}
-                  onClick={() => toggleArchetype(a.key)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition cursor-pointer ${
+                  onClick={() => {
+                    setActiveArchKey(a.key);
+                    toggleArchetype(a.key);
+                  }}
+                  className={`flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-medium transition ${
                     active
                       ? 'bg-emerald-500/15 border-emerald-400 text-emerald-200'
-                      : 'bg-[#0c0e12] border-[#232836] text-slate-400 hover:text-slate-200'
+                      : 'bg-[#0c0e12] border-[#3a4459] text-slate-300 hover:text-white'
                   }`}
                 >
-                  {active && <Check className="w-3.5 h-3.5 text-emerald-400" />}
+                  {active && <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />}
                   {a.label}
                 </button>
               );
             })}
           </div>
+          {activeArchKey && (() => {
+            const meta = ALL_ARCHETYPES.find((a) => a.key === activeArchKey);
+            return meta ? (
+              <p className="text-[11px] text-slate-300 bg-[#0c0e12] border border-[#252b3b] rounded-lg px-3 py-2">
+                <strong className="text-emerald-300">{meta.label}:</strong> {meta.desc}
+              </p>
+            ) : null;
+          })()}
         </div>
 
         {/* 4. 14 Trait Analisis */}
-        <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4 space-y-2.5">
+        <div className="rounded-xl border border-[#252b3b] bg-[#13161d] p-4 space-y-2.5">
           <div>
             <h3 className="font-display font-bold text-sm text-white">
               {ALL_TRAITS.length} Trait Analisis Tim ({effectiveTraits.length} aktif)
@@ -482,19 +500,30 @@ export function HeroSettingsPage({
                   key={tr.key}
                   type="button"
                   title={tr.desc}
-                  onClick={() => toggleTrait(tr.key)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition cursor-pointer ${
+                  onClick={() => {
+                    setActiveTraitKey(tr.key);
+                    toggleTrait(tr.key);
+                  }}
+                  className={`flex items-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg border text-xs font-medium transition ${
                     active
-                      ? 'bg-[#1f2636] border-slate-400 text-white'
-                      : 'bg-[#0c0e12] border-[#232836] text-slate-500 hover:text-slate-300'
+                      ? 'bg-[#1f2636] border-slate-300 text-white'
+                      : 'bg-[#0c0e12] border-[#3a4459] text-slate-300 hover:text-white'
                   }`}
                 >
-                  {active && <Check className="w-3 h-3 text-purple-400" />}
+                  {active && <Check className="w-3 h-3 text-purple-400" aria-hidden="true" />}
                   {tr.label}
                 </button>
               );
             })}
           </div>
+          {activeTraitKey && (() => {
+            const meta = ALL_TRAITS.find((t) => t.key === activeTraitKey);
+            return meta ? (
+              <p className="text-[11px] text-slate-300 bg-[#0c0e12] border border-[#252b3b] rounded-lg px-3 py-2">
+                <strong className="text-purple-300">{meta.label}:</strong> {meta.desc}
+              </p>
+            ) : null;
+          })()}
         </div>
       </div>
     </div>

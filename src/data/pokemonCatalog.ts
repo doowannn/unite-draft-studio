@@ -23,7 +23,7 @@ export const ROLE_META: Record<
     color: '#F16C38',
     bg: 'bg-[#F16C38]/15',
     border: 'border-[#F16C38]/50',
-    badge: 'bg-[#F16C38] text-white',
+    badge: 'bg-[#F16C38] text-slate-950',
     tile: 'bg-[#F16C38]/18 border-[#F16C38]/45 hover:bg-[#F16C38]/28 hover:border-[#F16C38]/80',
   },
   'All-Rounder': {
@@ -31,7 +31,7 @@ export const ROLE_META: Record<
     color: '#CE5FD3',
     bg: 'bg-[#CE5FD3]/15',
     border: 'border-[#CE5FD3]/50',
-    badge: 'bg-[#CE5FD3] text-white',
+    badge: 'bg-[#CE5FD3] text-slate-950',
     tile: 'bg-[#CE5FD3]/18 border-[#CE5FD3]/45 hover:bg-[#CE5FD3]/28 hover:border-[#CE5FD3]/80',
   },
   Defender: {
@@ -47,7 +47,7 @@ export const ROLE_META: Record<
     color: '#29A5E3',
     bg: 'bg-[#29A5E3]/15',
     border: 'border-[#29A5E3]/50',
-    badge: 'bg-[#29A5E3] text-white',
+    badge: 'bg-[#29A5E3] text-slate-950',
     tile: 'bg-[#29A5E3]/18 border-[#29A5E3]/45 hover:bg-[#29A5E3]/28 hover:border-[#29A5E3]/80',
   },
   Supporter: {

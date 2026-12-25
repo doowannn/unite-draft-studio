@@ -254,34 +254,45 @@ export function RivalNotesPage({
   return (
     <div className="max-w-[1520px] mx-auto px-3 sm:px-4 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[270px_1fr] gap-4 sm:gap-5 items-start">
       {/* Mobile Horizontal Team Selector Strip (lg:hidden) */}
-      <div className="lg:hidden rounded-xl border border-[#232836] bg-[#13161d] p-2.5 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-display font-bold text-slate-300 uppercase tracking-wider">
-            Pilih Tim ({teams.length + 1})
-          </span>
+      <div className="lg:hidden rounded-xl border border-[#252b3b] bg-[#13161d] p-2.5 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-sm font-display font-bold text-slate-100 uppercase tracking-wider">
+            Notes Tim LCQ ({teams.length + 1})
+          </h1>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
+              onClick={handleReloadSeed}
+              aria-label="Sinkron rivalTeams.json"
+              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg bg-[#1a1f2b] border border-[#3a4459] text-slate-200"
+              title="Sinkron rivalTeams.json"
+            >
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="p-1.5 rounded-md bg-[#1a1f2b] border border-[#2a3142] text-slate-300 cursor-pointer"
+              aria-label="Import data tim JSON"
+              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg bg-[#1a1f2b] border border-[#3a4459] text-slate-200"
               title="Import JSON"
             >
-              <Upload className="w-3.5 h-3.5" />
+              <Upload className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={handleExportJson}
-              className="p-1.5 rounded-md bg-[#1a1f2b] border border-[#2a3142] text-slate-300 cursor-pointer"
+              aria-label="Export data tim JSON"
+              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg bg-[#1a1f2b] border border-[#3a4459] text-slate-200"
               title="Export JSON"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={handleAddTeam}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-purple-600 text-[11px] font-semibold text-white cursor-pointer"
+              className="flex items-center gap-1 min-h-[38px] px-3 py-1 rounded-lg bg-purple-600 text-xs font-semibold text-white"
             >
-              <Plus className="w-3 h-3" /> Tambah Tim
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Tambah Tim
             </button>
           </div>
         </div>
@@ -289,13 +300,13 @@ export function RivalNotesPage({
           <button
             type="button"
             onClick={() => setSelectedId(myTeam.id)}
-            className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
+            className={`shrink-0 flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-lg border text-xs font-bold ${
               selectedTeam?.id === myTeam.id
                 ? 'bg-purple-600/25 border-purple-400 text-white'
                 : 'bg-[#0c0e12] border-purple-500/35 text-purple-200'
             }`}
           >
-            <Star className="w-3 h-3 fill-purple-400 text-purple-400" />
+            <Star className="w-3 h-3 fill-purple-400 text-purple-400" aria-hidden="true" />
             {myTeam.name}
           </button>
           {teams.map((t) => {
@@ -305,10 +316,10 @@ export function RivalNotesPage({
                 key={t.id}
                 type="button"
                 onClick={() => setSelectedId(t.id)}
-                className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                className={`shrink-0 min-h-[40px] px-3 py-1.5 rounded-lg border text-xs font-semibold ${
                   active
                     ? 'bg-[#1f2636] border-orange-400 text-white'
-                    : 'bg-[#0c0e12] border-[#232836] text-slate-300'
+                    : 'bg-[#0c0e12] border-[#252b3b] text-slate-300'
                 }`}
               >
                 [{t.tag}] {t.name}
@@ -349,9 +360,9 @@ export function RivalNotesPage({
         </div>
 
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 font-display font-bold text-sm text-white">
-            <Users className="w-4 h-4 text-slate-400" /> Tim LCQ ({teams.length})
-          </div>
+          <h1 className="flex items-center gap-2 font-display font-bold text-base text-white">
+            <Users className="w-4 h-4 text-slate-300" aria-hidden="true" /> Tim LCQ ({teams.length})
+          </h1>
           <button
             type="button"
             onClick={handleAddTeam}
@@ -477,41 +488,45 @@ export function RivalNotesPage({
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 flex-1">
                 <div className="sm:col-span-2">
-                  <label className="text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
+                  <label htmlFor="rival-team-name" className="text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                     Nama Tim
                   </label>
                   <input
+                    id="rival-team-name"
                     type="text"
                     value={selectedTeam.name}
                     onChange={(e) => updateSelectedTeam((t) => ({ ...t, name: e.target.value }))}
-                    className="w-full px-3 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-sm font-display font-bold text-white focus:outline-none focus:border-slate-500"
+                    className="w-full h-10 sm:h-auto px-3 py-1.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-sm font-display font-bold text-white"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
+                  <label htmlFor="rival-team-tag" className="text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                     Tag
                   </label>
                   <input
+                    id="rival-team-tag"
                     type="text"
                     value={selectedTeam.tag}
                     onChange={(e) =>
                       updateSelectedTeam((t) => ({ ...t, tag: e.target.value.toUpperCase() }))
                     }
-                    className="w-full px-3 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-sm font-bold text-white uppercase focus:outline-none focus:border-slate-500"
+                    className="w-full h-10 sm:h-auto px-3 py-1.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-sm font-bold text-white uppercase"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
+                  <label htmlFor="rival-team-stage" className="text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
                     Stage / Threat
                   </label>
                   <div className="flex gap-1.5">
                     <input
+                      id="rival-team-stage"
                       type="text"
                       value={selectedTeam.stage}
                       onChange={(e) => updateSelectedTeam((t) => ({ ...t, stage: e.target.value }))}
-                      className="w-full px-2 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-200"
+                      className="w-full h-10 sm:h-auto px-2 py-1.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-slate-200"
                     />
                     <select
+                      aria-label="Tingkat ancaman tim"
                       value={selectedTeam.threatLevel}
                       onChange={(e) =>
                         updateSelectedTeam((t) => ({
@@ -519,7 +534,7 @@ export function RivalNotesPage({
                           threatLevel: e.target.value as ThreatLevel,
                         }))
                       }
-                      className="px-2 py-1.5 rounded-md bg-[#0c0e12] border border-[#262c3a] text-xs text-slate-200"
+                      className="h-10 sm:h-auto px-2 py-1.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-slate-200"
                     >
                       <option value="High">High</option>
                       <option value="Medium">Medium</option>
@@ -540,33 +555,34 @@ export function RivalNotesPage({
                 {selectedTeam.id !== myTeam.id && (
                   <button
                     type="button"
+                    aria-label={`Hapus tim ${selectedTeam.name}`}
                     onClick={() => handleDeleteTeam(selectedTeam.id)}
-                    className="p-2 rounded-md bg-[#1a1f2b] hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-[#2a3142] cursor-pointer"
+                    className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg bg-[#1a1f2b] hover:bg-red-950/60 text-slate-300 hover:text-red-300 border border-[#3a4459]"
                     title="Hapus tim"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 )}
               </div>
             </div>
 
-            <div className="pt-3 border-t border-[#232836] space-y-3">
+            <div className="pt-3 border-t border-[#252b3b] space-y-3">
               {(
                 [
                   {
                     kind: 'firstPickBans' as const,
-                    label: 'Target Bans — First Pick (Tim Ungu)',
+                    label: 'Target Bans: First Pick (Tim Ungu)',
                     border: 'border-purple-500/35',
                     text: 'text-purple-400',
-                    btn: 'bg-purple-600/85 hover:bg-purple-500',
+                    btn: 'bg-purple-600 hover:bg-purple-500 text-white',
                     list: selectedTeam.firstPickBans || [],
                   },
                   {
                     kind: 'secondPickBans' as const,
-                    label: 'Target Bans — Second Pick (Tim Oren)',
+                    label: 'Target Bans: Second Pick (Tim Oren)',
                     border: 'border-orange-500/35',
                     text: 'text-orange-400',
-                    btn: 'bg-orange-600/85 hover:bg-orange-500',
+                    btn: 'bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold',
                     list: selectedTeam.secondPickBans || [],
                   },
                 ]
@@ -575,60 +591,67 @@ export function RivalNotesPage({
                   key={row.kind}
                   className={`p-3 rounded-lg bg-[#0c0e12] border ${row.border} space-y-2.5`}
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className={`flex items-center gap-1.5 text-xs font-semibold ${row.text}`}>
-                      <ShieldAlert className="w-3.5 h-3.5" /> {row.label}
+                      <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> {row.label}
                     </span>
                     <button
                       type="button"
                       onClick={() => setPickerTarget({ kind: row.kind })}
-                      className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold text-white cursor-pointer transition ${row.btn}`}
+                      className={`flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${row.btn}`}
                     >
-                      <Plus className="w-3.5 h-3.5" /> Pilih Ban
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Pilih Ban
                     </button>
                   </div>
 
-                  {/* 3-Column Ban Slots */}
-                  <div className="grid grid-cols-3 gap-2.5">
+                  {/* Responsive Ban Slots: 1-col on phone, strictly 3-col on sm+ */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {[0, 1, 2].map((slotIdx) => {
                       const slug = row.list[slotIdx];
                       const p = slug ? POKEMON_BY_SLUG[slug] : null;
                       return (
                         <div
                           key={slotIdx}
-                          onClick={() => setPickerTarget({ kind: row.kind })}
-                          className="relative flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-[#13161d] border border-[#232836] hover:border-slate-500 cursor-pointer transition min-h-[58px]"
+                          className="relative flex items-center gap-2 rounded-lg bg-[#13161d] border border-[#252b3b] hover:border-slate-500 transition min-h-[56px]"
                         >
-                          {p ? (
-                            <>
-                              <PokemonAvatar slug={p.slug} size="md" />
-                              <div className="min-w-0 flex-1">
-                                <div className="text-[10px] text-slate-500 font-semibold uppercase">
-                                  Ban {slotIdx + 1}
+                          <button
+                            type="button"
+                            onClick={() => setPickerTarget({ kind: row.kind })}
+                            className="flex-1 flex items-center gap-2.5 px-3 py-2 text-left min-w-0"
+                          >
+                            {p ? (
+                              <>
+                                <PokemonAvatar slug={p.slug} size="md" />
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-[10px] text-slate-400 font-semibold uppercase">
+                                    Ban {slotIdx + 1}
+                                  </div>
+                                  <div className="text-xs font-bold text-white truncate">
+                                    {p.displayName}
+                                  </div>
                                 </div>
-                                <div className="text-xs font-bold text-white truncate">
-                                  {p.displayName}
-                                </div>
+                              </>
+                            ) : (
+                              <div className="w-full flex items-center justify-center gap-1.5 text-xs text-slate-400 py-1.5">
+                                <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Ban {slotIdx + 1}
                               </div>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  updateSelectedTeam((t) => ({
-                                    ...t,
-                                    [row.kind]: (t[row.kind] || []).filter((s) => s !== slug),
-                                  }));
-                                }}
-                                className="p-1 rounded bg-[#0c0e12] text-slate-400 hover:text-red-400 cursor-pointer"
-                                title="Hapus ban"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            </>
-                          ) : (
-                            <div className="w-full flex items-center justify-center gap-1.5 text-xs text-slate-500">
-                              <Plus className="w-3.5 h-3.5" /> Ban {slotIdx + 1}
-                            </div>
+                            )}
+                          </button>
+                          {p && (
+                            <button
+                              type="button"
+                              aria-label={`Hapus ban ${p.displayName}`}
+                              onClick={() =>
+                                updateSelectedTeam((t) => ({
+                                  ...t,
+                                  [row.kind]: (t[row.kind] || []).filter((s) => s !== slug),
+                                }))
+                              }
+                              className="mr-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-md bg-[#0c0e12] text-slate-300 hover:text-red-400 border border-[#252b3b]"
+                              title="Hapus ban"
+                            >
+                              <X className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
                           )}
                         </div>
                       );
@@ -639,12 +662,136 @@ export function RivalNotesPage({
             </div>
           </div>
 
-          {/* 5 Players & Priority Pick Table — 3 Spacious Columns */}
-          <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4">
-            <h3 className="font-display font-bold text-sm text-white mb-3">
-              Daftar 5 Player & Tabel Priority Pick (Supp · Top · Jungle · Bottom · Defender)
+          {/* 5 Players & Priority Pick: Mobile Stacked Cards (lg:hidden) + Desktop 3-Column Table (hidden lg:block) */}
+          <div className="rounded-xl border border-[#252b3b] bg-[#13161d] p-3.5 sm:p-4">
+            <h3 className="font-display font-bold text-base text-white mb-3">
+              Daftar 5 Player &amp; Tabel Priority Pick (Supp · Top · Jungle · Bottom · Defender)
             </h3>
-            <div className="overflow-x-auto">
+
+            {/* Mobile Stacked Player Cards (zero horizontal scroll) */}
+            <div className="lg:hidden space-y-3">
+              {selectedTeam.players.map((pl) => {
+                const tiers =
+                  selectedTeam.id === myTeam.id
+                    ? ([
+                        { key: 'mustBan', short: 'MAIN', full: 'Signature / Main Pick', color: 'text-purple-400' },
+                        { key: 'primary', short: 'PRIO', full: 'Priority Pick', color: 'text-orange-400' },
+                        { key: 'comfort', short: 'FLEX', full: 'Comfort / Flex', color: 'text-slate-300' },
+                      ] as const)
+                    : ([
+                        { key: 'mustBan', short: 'BAN', full: 'Must Ban', color: 'text-red-400' },
+                        { key: 'primary', short: 'PRIO', full: 'Priority Pick', color: 'text-orange-400' },
+                        { key: 'comfort', short: 'FLEX', full: 'Comfort / Flex', color: 'text-slate-300' },
+                      ] as const);
+
+                return (
+                  <div
+                    key={`m-${pl.id}`}
+                    className="p-3 rounded-lg bg-[#0c0e12] border border-[#252b3b] space-y-3"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded bg-[#1a1f2b] text-[11px] font-bold text-slate-300 flex items-center justify-center shrink-0">
+                        {pl.slotNumber}
+                      </span>
+                      <input
+                        type="text"
+                        aria-label={`IGN Player ${pl.slotNumber}`}
+                        value={pl.ign}
+                        onChange={(e) =>
+                          updatePlayer(pl.id, (p) => ({ ...p, ign: e.target.value }))
+                        }
+                        placeholder={`IGN Player ${pl.slotNumber}`}
+                        className="flex-1 min-w-0 h-10 px-2.5 rounded-lg bg-[#13161d] border border-[#3a4459] text-sm font-semibold text-white"
+                      />
+                      <select
+                        aria-label={`Role Player ${pl.slotNumber}`}
+                        value={pl.role}
+                        onChange={(e) =>
+                          updatePlayer(pl.id, (p) => ({
+                            ...p,
+                            role: e.target.value as PlayerRole,
+                          }))
+                        }
+                        className="h-10 px-2 rounded-lg bg-[#13161d] border border-[#3a4459] text-xs font-medium text-slate-100 shrink-0"
+                      >
+                        {PLAYER_ROLES.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-2">
+                      {tiers.map(({ key, short, full, color }) => {
+                        const list = pl.priorityPicks[key];
+                        return (
+                          <div key={key} className="flex items-start gap-2">
+                            <span
+                              className={`w-10 pt-3 text-[10px] font-bold uppercase tracking-wider shrink-0 ${color}`}
+                            >
+                              {short}
+                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5 flex-1">
+                              {list.map((slug) => (
+                                <div key={slug} className="relative">
+                                  <PokemonAvatar slug={slug} size="md" />
+                                  <button
+                                    type="button"
+                                    aria-label={`Hapus ${POKEMON_BY_SLUG[slug]?.displayName || slug} dari ${full}`}
+                                    onClick={() =>
+                                      updatePlayer(pl.id, (p) => ({
+                                        ...p,
+                                        priorityPicks: {
+                                          ...p.priorityPicks,
+                                          [key]: p.priorityPicks[key].filter((s) => s !== slug),
+                                        },
+                                      }))
+                                    }
+                                    className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#13161d] border border-slate-400 text-slate-100 flex items-center justify-center"
+                                  >
+                                    <X className="w-3 h-3" aria-hidden="true" />
+                                  </button>
+                                </div>
+                              ))}
+                              <button
+                                type="button"
+                                aria-label={`Tambah ${full} untuk ${pl.ign || `Player ${pl.slotNumber}`}`}
+                                onClick={() =>
+                                  setPickerTarget({
+                                    kind: 'player',
+                                    playerId: pl.id,
+                                    tier: key,
+                                    title: `${pl.ign || `Player ${pl.slotNumber}`}: ${full}`,
+                                  })
+                                }
+                                className="w-11 h-11 rounded-lg border border-dashed border-[#4b566e] text-slate-300 flex items-center justify-center"
+                              >
+                                <Plus className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <textarea
+                      rows={3}
+                      aria-label={`Catatan Player ${pl.slotNumber}`}
+                      value={pl.playerNotes}
+                      onChange={(e) =>
+                        updatePlayer(pl.id, (p) => ({ ...p, playerNotes: e.target.value }))
+                      }
+                      placeholder="Catat kebiasaan lane, item favorit, timing rotasi, posisi teamfight..."
+                      className="w-full px-3 py-2 rounded-lg bg-[#13161d] border border-[#3a4459] text-sm text-slate-200 leading-relaxed resize-y"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop 3-Column Table (hidden lg:block) */}
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[760px]">
                 <thead>
                   <tr className="border-b border-[#232836] text-[11px] uppercase tracking-wider text-slate-400">
@@ -741,7 +888,7 @@ export function RivalNotesPage({
                                         kind: 'player',
                                         playerId: pl.id,
                                         tier: key,
-                                        title: `${pl.ign || `Player ${pl.slotNumber}`} — ${full}`,
+                                        title: `${pl.ign || `Player ${pl.slotNumber}`}: ${full}`,
                                       })
                                     }
                                     className="w-10 h-10 rounded-lg border border-dashed border-[#2d3548] hover:border-slate-400 text-slate-500 hover:text-slate-200 flex items-center justify-center cursor-pointer"
@@ -1015,9 +1162,9 @@ export function RivalNotesPage({
         <PokemonMultiPickerModal
           title={
             pickerTarget.kind === 'firstPickBans'
-              ? 'Target Bans — First Pick (Tim Ungu)'
+              ? 'Target Bans: First Pick (Tim Ungu)'
               : pickerTarget.kind === 'secondPickBans'
-              ? 'Target Bans — Second Pick (Tim Oren)'
+              ? 'Target Bans: Second Pick (Tim Oren)'
               : pickerTarget.title
           }
           selected={getPickerSelected()}
