@@ -38,22 +38,21 @@ export function Navbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[#252b3b] bg-[#0c0e12]">
+      <header className="sticky top-0 z-40 border-b border-[#1f2533] bg-[#090b0f]">
         <div className="max-w-[1520px] mx-auto px-3 sm:px-4 h-12 md:h-14 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <UniteStudioLogo className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" />
             <div className="leading-tight min-w-0">
-              <div className="font-display font-bold text-base sm:text-lg tracking-wide text-white truncate">
+              <div className="font-display font-bold text-base sm:text-lg tracking-wide text-[#f8fafc] truncate">
                 Singkong Keju
               </div>
-              <div className="text-[10px] sm:text-[11px] text-purple-300 hidden sm:block">
+              <div className="text-[10px] sm:text-[11px] text-[#b794ff] hidden sm:block">
                 LCQ Draft &amp; Scouting Studio
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Desktop Horizontal Tabs */}
             <nav aria-label="Navigasi Utama" className="hidden md:flex items-center gap-1">
               {tabs.map((t) => {
                 const Icon = t.icon;
@@ -64,48 +63,53 @@ export function Navbar({
                     type="button"
                     aria-current={active ? 'page' : undefined}
                     onClick={() => onChangeTab(t.id)}
-                    className={`relative flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-colors ${
+                    className={`relative flex items-center gap-2 px-3 py-1.5 rounded text-xs lg:text-sm font-medium transition-colors ${
                       active
-                        ? 'bg-[#1a1f2b] text-white border border-[#455068]'
-                        : 'text-slate-300 hover:text-white hover:bg-[#141821] border border-transparent'
+                        ? 'bg-[#141821] text-[#f8fafc] border border-[#5c6882]'
+                        : 'text-[#9aa5b8] hover:text-[#f8fafc] hover:bg-[#10131a] border border-transparent'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{t.label}</span>
                     {t.badge !== undefined && (
-                      <span className="px-1.5 py-0.5 text-[10px] rounded bg-[#232938] text-slate-200 font-semibold tabular-nums">
+                      <span className="px-1.5 py-0.5 text-[10px] rounded-[3px] bg-[#1b212e] text-[#d4dce8] font-semibold tabular-nums">
                         {t.badge}
                       </span>
+                    )}
+                    {active && (
+                      <span
+                        className="absolute bottom-0 inset-x-2 h-[2px] bg-[#6d3be8]"
+                        aria-hidden="true"
+                      />
                     )}
                   </button>
                 );
               })}
             </nav>
 
-            {/* Cloud Sync Indicator (always visible on both Mobile & Desktop) */}
             <button
               type="button"
               onClick={onRefreshCloud}
               aria-label="Muat ulang sinkronisasi Cloud"
               title="Klik untuk memuat ulang data terbaru dari Cloud"
-              className="flex items-center gap-1.5 min-h-[38px] min-w-[44px] justify-center px-2.5 py-1.5 rounded-lg bg-[#13161d] hover:bg-[#1a1f2b] active:scale-[0.98] border border-[#3a4459] text-[11px] font-medium transition"
+              className="flex items-center gap-1.5 min-h-[38px] min-w-[44px] justify-center px-2.5 py-1.5 rounded bg-[#10131a] hover:bg-[#1b212e] border border-[#5c6882] text-[11px] font-medium transition-colors"
             >
               {syncStatus === 'saving' || syncStatus === 'loading' ? (
                 <>
-                  <RefreshCw className="w-3.5 h-3.5 text-amber-400 animate-spin" aria-hidden="true" />
-                  <span className="text-amber-300">
+                  <RefreshCw className="w-3.5 h-3.5 text-[#f5b951] animate-spin" aria-hidden="true" />
+                  <span className="text-[#f5b951]">
                     {syncStatus === 'loading' ? 'Memuat...' : 'Simpan...'}
                   </span>
                 </>
               ) : syncStatus === 'synced' ? (
                 <>
-                  <Cloud className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                  <span className="text-emerald-300">Synced</span>
+                  <Cloud className="w-3.5 h-3.5 text-[#4ade80]" aria-hidden="true" />
+                  <span className="text-[#4ade80]">Synced</span>
                 </>
               ) : (
                 <>
-                  <CloudOff className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                  <span className="text-slate-300">Lokal</span>
+                  <CloudOff className="w-3.5 h-3.5 text-[#9aa5b8]" aria-hidden="true" />
+                  <span className="text-[#d4dce8]">Lokal</span>
                 </>
               )}
             </button>
@@ -113,10 +117,9 @@ export function Navbar({
         </div>
       </header>
 
-      {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Navigasi Utama Mobile"
-        className="md:hidden fixed bottom-0 inset-x-0 z-50 border-t border-[#252b3b] bg-[#0c0e12] pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-50 border-t border-[#1f2533] bg-[#090b0f] pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-5 h-[58px]">
           {tabs.map((t) => {
@@ -130,17 +133,17 @@ export function Navbar({
                 onClick={() => onChangeTab(t.id)}
                 className={`relative flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-colors ${
                   active
-                    ? 'text-white bg-[#151a24]'
-                    : 'text-slate-400 active:text-white active:bg-[#13161d]'
+                    ? 'text-[#f8fafc] bg-[#10131a]'
+                    : 'text-[#9aa5b8] active:text-[#f8fafc] active:bg-[#10131a]'
                 }`}
               >
                 {active && (
-                  <span className="absolute top-0 inset-x-2.5 h-[3px] rounded-b bg-purple-400" aria-hidden="true" />
+                  <span className="absolute top-0 inset-x-2.5 h-[2px] bg-[#6d3be8]" aria-hidden="true" />
                 )}
                 <div className="relative">
                   <Icon className="w-4 h-4" aria-hidden="true" />
                   {t.badge !== undefined && t.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[15px] px-1 flex items-center justify-center rounded-full bg-purple-600 text-[9px] font-bold text-white tabular-nums">
+                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[15px] px-1 flex items-center justify-center rounded-[3px] bg-[#6d3be8] text-[9px] font-bold text-white tabular-nums">
                       {t.badge}
                     </span>
                   )}

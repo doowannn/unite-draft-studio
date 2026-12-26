@@ -204,16 +204,16 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
                 }
               }}
               onDrop={(e) => handleDropOnTier(e, rank)}
-              className={`rounded-xl border transition-all flex flex-col sm:flex-row ${
+              className={`rounded-md border transition-colors flex flex-col sm:flex-row ${
                 isOver
-                  ? 'border-purple-400 ring-2 ring-purple-400/50 bg-[#1a1f2b]'
-                  : `${meta.rowBorder} bg-[#13161d]`
+                  ? 'border-[#b794ff] ring-2 ring-[#b794ff]/45 bg-[#1b212e]'
+                  : `${meta.rowBorder} bg-[#10131a]`
               }`}
             >
               {/* Left Tier Label Column */}
-              <div className="sm:w-36 shrink-0 p-3.5 bg-[#0c0e12] rounded-t-xl sm:rounded-t-none sm:rounded-l-xl border-b sm:border-b-0 sm:border-r border-[#232836] flex sm:flex-col items-center justify-between sm:justify-center gap-2 text-center">
+              <div className="sm:w-36 shrink-0 p-3.5 bg-[#141821] rounded-t-md sm:rounded-t-none sm:rounded-l-md border-b sm:border-b-0 sm:border-r border-[#1f2533] flex sm:flex-col items-center justify-between sm:justify-center gap-2 text-center">
                 <span
-                  className={`px-3.5 py-1 rounded-md font-display font-bold text-lg tracking-wide ${meta.badgeBg}`}
+                  className={`px-3.5 py-1 rounded-[3px] font-display font-bold text-lg tracking-wide ${meta.badgeBg}`}
                 >
                   {meta.label}
                 </span>
@@ -226,7 +226,7 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
                 <button
                   type="button"
                   onClick={() => setPickerTier(rank)}
-                  className="flex items-center gap-1 min-h-[38px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#1a1f2b] hover:bg-[#232938] text-[11px] font-semibold text-white border border-[#3a4459]"
+                  className="flex items-center gap-1 min-h-[38px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded bg-[#10131a] hover:bg-[#1b212e] text-[11px] font-semibold text-[#f8fafc] border border-[#5c6882]"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Tambah
                 </button>

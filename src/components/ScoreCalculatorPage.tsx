@@ -155,18 +155,18 @@ export function ScoreCalculatorPage({
             ? `Overcap Ideal: Sisa ${goal.remainingHp} HP, dunk bola besar (40-50 Aeos) untuk overcap maksimal.`
             : undefined
         }
-        className={`flex items-center justify-between gap-2 min-h-[56px] px-3 sm:px-4 py-2.5 sm:py-3.5 rounded-xl border text-left transition w-full ${
+        className={`flex items-center justify-between gap-2 min-h-[56px] px-3 sm:px-4 py-2.5 sm:py-3.5 rounded border text-left transition-colors w-full ${
           goal.broken
-            ? 'bg-[#0c0e12] border-[#1d2230] opacity-40 cursor-not-allowed'
+            ? 'bg-[#090b0f] border-[#1f2533] opacity-40 cursor-not-allowed'
             : !unlocked
-            ? 'bg-[#0c0e12]/70 border-[#1d2230] opacity-45 cursor-not-allowed'
+            ? 'bg-[#090b0f]/70 border-[#1f2533] opacity-45 cursor-not-allowed'
             : isSelected
             ? isLeftDef
-              ? 'bg-orange-500/12 border-orange-400 cursor-pointer'
-              : 'bg-purple-500/12 border-purple-400 cursor-pointer'
+              ? 'bg-[#e58632]/12 border-[#f2a866]'
+              : 'bg-[#6d3be8]/12 border-[#b794ff]'
             : isPrimeOvercap
-            ? 'bg-amber-950/20 border-amber-500/50 hover:border-amber-400 cursor-pointer'
-            : 'bg-[#0c0e12] border-[#232836] hover:border-slate-500 cursor-pointer'
+            ? 'bg-[#f5b951]/10 border-[#f5b951]/55 hover:border-[#f5b951]'
+            : 'bg-[#141821] border-[#1f2533] hover:border-[#5c6882]'
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
@@ -212,11 +212,11 @@ export function ScoreCalculatorPage({
       match[isLeft ? 'right' : 'left'].goals[isLeft ? effectiveLeftTarget : effectiveRightTarget]
         .label;
 
-    const barColor = isLeft ? 'bg-purple-500' : 'bg-orange-500';
-    const textAccent = isLeft ? 'text-purple-400' : 'text-orange-400';
+    const barColor = isLeft ? 'bg-[#6d3be8]' : 'bg-[#e58632]';
+    const textAccent = isLeft ? 'text-[#b794ff]' : 'text-[#f2a866]';
     const btnAccent = isLeft
-      ? 'bg-purple-600 hover:bg-purple-500 text-white'
-      : 'bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold';
+      ? 'bg-[#6d3be8] hover:bg-[#7b4df0] text-white'
+      : 'bg-[#e58632] hover:bg-[#ef9748] text-[#090b0f] font-bold';
 
     return (
       <div className="rounded-xl border border-[#232836] bg-[#13161d] overflow-hidden">

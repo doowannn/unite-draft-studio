@@ -68,13 +68,13 @@ export function MobileDraftStrip({
     const picks = isLeft ? activeSet.leftPicks : activeSet.rightPicks;
     const assignedRouteMap = isLeft ? leftAssignedRoutes : rightAssignedRoutes;
     const activeRing = isLeft
-      ? 'border-purple-400 bg-purple-500/20 ring-1 ring-purple-400/60'
-      : 'border-orange-400 bg-orange-500/20 ring-1 ring-orange-400/60';
+      ? 'border-[#b794ff] bg-[#6d3be8]/20 ring-1 ring-[#b794ff]/60'
+      : 'border-[#f2a866] bg-[#e58632]/20 ring-1 ring-[#f2a866]/60';
 
     return (
       <div
-        className={`p-2 rounded-lg bg-[#0c0e12] border-t-2 border-x border-b border-x-[#232836] border-b-[#232836] space-y-1.5 min-w-0 ${
-          isLeft ? 'border-t-purple-500' : 'border-t-orange-500'
+        className={`p-2 rounded bg-[#10131a] border-t-2 border-x border-b border-x-[#1f2533] border-b-[#1f2533] space-y-1.5 min-w-0 ${
+          isLeft ? 'border-t-[#6d3be8]' : 'border-t-[#e58632]'
         }`}
       >
         <div className="flex items-center justify-between gap-1 min-w-0">
@@ -87,7 +87,7 @@ export function MobileDraftStrip({
                 type="button"
                 onClick={() => onOpenDrawer(myTeam.id)}
                 aria-label="Lihat Notes Singkong Keju"
-                className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-md bg-purple-600/25 text-purple-200 border border-purple-500/40 shrink-0"
+                className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded bg-[#6d3be8]/20 text-[#b794ff] border border-[#6d3be8]/50 shrink-0"
                 title="Lihat Notes Singkong Keju"
               >
                 <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
@@ -99,7 +99,7 @@ export function MobileDraftStrip({
                 aria-label={`Pilih Tim LCQ untuk ${isLeft ? 'Tim Ungu' : 'Tim Oren'}`}
                 value={opponentRivalId}
                 onChange={(e) => onOpponentRivalChange(e.target.value)}
-                className="w-full h-8 px-1.5 rounded-md bg-[#13161d] border border-[#3a4459] text-[11px] font-semibold text-white truncate min-w-0"
+                className="w-full h-8 px-1.5 rounded bg-[#141821] border border-[#5c6882] text-[11px] font-semibold text-[#f8fafc] truncate min-w-0"
               >
                 <option value="">{isLeft ? 'Tim Ungu...' : 'Tim Oren...'}</option>
                 {rivalTeams.map((t) => (
@@ -225,7 +225,7 @@ export function MobileDraftStrip({
   const turnTeamLabel = currentTurnSide === 'left' ? leftTeamName : rightTeamName;
 
   return (
-    <div className="lg:hidden sticky top-12 z-30 -mx-3 px-3 py-2 bg-[#0c0e12] border-b border-[#252b3b] mb-2.5 space-y-1.5">
+    <div className="lg:hidden sticky top-12 z-30 -mx-3 px-3 py-2 bg-[#090b0f] border-b border-[#1f2533] mb-2.5 space-y-1.5">
       {!collapsed && (
         <div className="grid grid-cols-2 gap-2">
           {renderMiniSide('left')}
@@ -257,7 +257,7 @@ export function MobileDraftStrip({
             onClick={onToggleCollapsed}
             aria-expanded={!collapsed}
             aria-label={collapsed ? 'Buka papan draft ringkas' : 'Perkecil papan draft ringkas'}
-            className="flex items-center gap-1 min-h-[34px] px-2 rounded-md bg-[#13161d] border border-[#3a4459] text-slate-200 font-semibold text-[11px]"
+            className="flex items-center gap-1 min-h-[34px] px-2 rounded bg-[#141821] border border-[#5c6882] text-[#d4dce8] font-semibold text-[11px]"
           >
             {collapsed ? (
               <>
@@ -272,7 +272,7 @@ export function MobileDraftStrip({
           <button
             type="button"
             onClick={onScrollToAnalysis}
-            className="flex items-center gap-1 min-h-[34px] px-2.5 rounded-md bg-[#1a1f2b] border border-[#3a4459] text-slate-100 font-semibold text-[11px] shrink-0"
+            className="flex items-center gap-1 min-h-[34px] px-2.5 rounded bg-[#141821] border border-[#5c6882] text-[#f8fafc] font-semibold text-[11px] shrink-0"
           >
             <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" /> Analisis
           </button>

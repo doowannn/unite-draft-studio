@@ -46,7 +46,7 @@ export function TeamDetailColumn({
     enemySetupsBySlug,
     overrides: pokemonOverrides,
   });
-  const headerColor = side === 'left' ? 'text-purple-400' : 'text-orange-400';
+  const headerColor = side === 'left' ? 'text-[#b794ff]' : 'text-[#f2a866]';
   const activeTrait = activeTraitKey
     ? analysis.traits.find((t) => t.key === activeTraitKey) || null
     : null;
@@ -60,8 +60,8 @@ export function TeamDetailColumn({
   }
 
   return (
-    <div className="space-y-4 p-3.5 sm:p-4 rounded-xl border border-[#252b3b] bg-[#0c0e12]">
-      <div className="flex items-center justify-between border-b border-[#252b3b] pb-2.5">
+    <div className="space-y-4 p-3.5 sm:p-4 rounded-md border border-[#1f2533] bg-[#141821]">
+      <div className="flex items-center justify-between border-b border-[#1f2533] pb-2.5">
         <h3 className={`font-display font-bold text-base tracking-wide ${headerColor}`}>{teamName}</h3>
         <span className="text-xs text-slate-300 font-medium tabular-nums">
           Skor {analysis.overallScore}/100
@@ -79,7 +79,7 @@ export function TeamDetailColumn({
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {(['Upper Route', 'Jungle', 'Lower Route'] as const).map((route) => (
-            <div key={route} className="p-2.5 rounded-lg bg-[#13161d] border border-[#252b3b]">
+            <div key={route} className="p-2.5 rounded bg-[#10131a] border border-[#1f2533]">
               <div className="text-[10px] font-semibold text-slate-400 mb-1.5">{route}</div>
               <div className="flex flex-wrap gap-1.5">
                 {analysis.routes[route].length > 0 ? (

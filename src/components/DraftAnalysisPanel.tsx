@@ -46,7 +46,7 @@ export function DraftAnalysisPanel({
   return (
     <section
       id="draft-analysis-section"
-      className="mt-5 rounded-xl border border-[#252b3b] bg-[#13161d] p-3.5 sm:p-5"
+      className="mt-5 rounded-md border border-[#1f2533] bg-[#10131a] p-3.5 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2.5">
@@ -66,7 +66,7 @@ export function DraftAnalysisPanel({
         <button
           type="button"
           onClick={onCopySummary}
-          className="flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-[#1a1f2b] hover:bg-[#232938] text-xs font-medium text-slate-100 border border-[#3a4459]"
+          className="flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded bg-[#141821] hover:bg-[#1b212e] text-xs font-medium text-[#d4dce8] border border-[#5c6882]"
         >
           <Copy className="w-3.5 h-3.5" aria-hidden="true" /> Salin Ringkasan
         </button>
@@ -110,7 +110,7 @@ export function DraftAnalysisPanel({
       <div
         role="tablist"
         aria-label="Pilih detail analisis tim"
-        className="xl:hidden grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0c0e12] border border-[#252b3b] mb-3"
+        className="xl:hidden grid grid-cols-2 gap-1.5 p-1 rounded bg-[#141821] border border-[#1f2533] mb-3"
       >
         <button
           type="button"

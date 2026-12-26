@@ -146,18 +146,18 @@ export function HeroSettingsPage({
   return (
     <div className="max-w-[1520px] mx-auto px-3 sm:px-4 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-[310px_minmax(0,1fr)] gap-4 sm:gap-5 items-start">
       {/* Left Sidebar (Desktop) / Compact Top Selector (Mobile) */}
-      <aside className="min-w-0 rounded-xl border border-[#232836] bg-[#13161d] p-3 sm:p-3.5 space-y-2.5 sm:space-y-3">
+      <aside className="min-w-0 rounded-md border border-[#1f2533] bg-[#10131a] p-3 sm:p-3.5 space-y-2.5 sm:space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="flex items-center gap-2 font-display font-bold text-base text-white">
-            <SlidersHorizontal className="w-4 h-4 text-purple-400" aria-hidden="true" /> Setting Hero
+          <h1 className="flex items-center gap-2 font-display font-bold text-base text-[#f8fafc]">
+            <SlidersHorizontal className="w-4 h-4 text-[#b794ff]" aria-hidden="true" /> Setting Hero
           </h1>
           <button
             type="button"
             onClick={() => setOnlyEdited((v) => !v)}
-            className={`min-h-[32px] px-2.5 py-0.5 rounded-lg text-[10px] font-semibold border ${
+            className={`min-h-[32px] px-2.5 py-0.5 rounded text-[10px] font-semibold border ${
               onlyEdited
-                ? 'bg-purple-600/30 border-purple-400 text-purple-200'
-                : 'bg-[#0c0e12] border-[#3a4459] text-slate-300 hover:text-white'
+                ? 'bg-[#6d3be8]/25 border-[#b794ff] text-[#b794ff]'
+                : 'bg-[#141821] border-[#5c6882] text-[#d4dce8] hover:text-[#f8fafc]'
             }`}
           >
             Diedit ({editedCount})

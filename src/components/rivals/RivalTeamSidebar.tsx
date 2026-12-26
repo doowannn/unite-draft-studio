@@ -42,7 +42,7 @@ export function RivalTeamSidebar({
 
   return (
     <>
-      <div className="lg:hidden min-w-0 rounded-xl border border-[#252b3b] bg-[#13161d] p-2.5 space-y-2">
+      <div className="lg:hidden min-w-0 rounded-md border border-[#1f2533] bg-[#10131a] p-2.5 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-sm font-display font-bold text-slate-100 uppercase tracking-wider">
             Notes Tim LCQ ({teams.length + 1})
@@ -78,7 +78,7 @@ export function RivalTeamSidebar({
             <button
               type="button"
               onClick={onAddTeam}
-              className="flex items-center gap-1 min-h-[38px] px-3 py-1 rounded-lg bg-purple-600 text-xs font-semibold text-white"
+              className="flex items-center gap-1 min-h-[38px] px-3 py-1 rounded bg-[#6d3be8] hover:bg-[#7b4df0] text-xs font-semibold text-white"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Tambah Tim
             </button>
@@ -117,40 +117,40 @@ export function RivalTeamSidebar({
         </div>
       </div>
 
-      <aside className="hidden lg:block min-w-0 rounded-xl border border-[#232836] bg-[#13161d] p-3.5 space-y-3">
-        <div className="space-y-1.5 pb-3 border-b border-[#232836]">
-          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-purple-400">
-            <Star className="w-3 h-3 fill-purple-400" aria-hidden="true" /> Tim Saya (Dipakai Live Draft Helper)
+      <aside className="hidden lg:block min-w-0 rounded-md border border-[#1f2533] bg-[#10131a] p-3.5 space-y-3">
+        <div className="space-y-1.5 pb-3 border-b border-[#1f2533]">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#b794ff]">
+            <Star className="w-3 h-3 fill-[#b794ff]" aria-hidden="true" /> Tim Saya (Dipakai Live Draft Helper)
           </div>
           <button
             type="button"
             onClick={() => onSelectTeam(myTeam.id)}
-            className={`w-full text-left p-2.5 rounded-lg border transition cursor-pointer ${
+            className={`w-full text-left p-2.5 rounded border transition-colors ${
               selectedTeam?.id === myTeam.id
-                ? 'bg-purple-500/15 border-purple-400'
-                : 'bg-[#0c0e12] border-purple-500/35 hover:border-purple-400'
+                ? 'bg-[#6d3be8]/15 border-[#b794ff]'
+                : 'bg-[#141821] border-[#6d3be8]/45 hover:border-[#b794ff]'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-display font-bold text-xs text-white truncate">
+              <span className="font-display font-bold text-xs text-[#f8fafc] truncate">
                 [{myTeam.tag}] {myTeam.name}
               </span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-600/30 text-purple-200 font-semibold">
+              <span className="text-[10px] px-1.5 py-0.5 rounded-[3px] bg-[#6d3be8]/30 text-[#d4dce8] font-semibold">
                 MY TEAM
               </span>
             </div>
-            <div className="text-[11px] text-slate-400 mt-0.5">5 Player Pool &amp; Strategi Tim</div>
+            <div className="text-[11px] text-[#9aa5b8] mt-0.5">5 Player Pool &amp; Strategi Tim</div>
           </button>
         </div>
 
         <div className="flex items-center justify-between">
-          <h1 className="flex items-center gap-2 font-display font-bold text-base text-white">
-            <Users className="w-4 h-4 text-slate-300" aria-hidden="true" /> Tim LCQ ({teams.length})
+          <h1 className="flex items-center gap-2 font-display font-bold text-base text-[#f8fafc]">
+            <Users className="w-4 h-4 text-[#d4dce8]" aria-hidden="true" /> Tim LCQ ({teams.length})
           </h1>
           <button
             type="button"
             onClick={onAddTeam}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-purple-600 hover:bg-purple-500 text-xs font-medium text-white cursor-pointer"
+            className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#6d3be8] hover:bg-[#7b4df0] text-xs font-medium text-white"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Tambah
           </button>

@@ -229,7 +229,7 @@ export function RivalNotesPage({
 
       {selectedTeam ? (
         <div className="space-y-4 min-w-0">
-          <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4 space-y-4">
+          <div className="rounded-md border border-[#1f2533] bg-[#10131a] p-4 space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 flex-1">
                 <div className="sm:col-span-2">
@@ -333,8 +333,8 @@ export function RivalNotesPage({
           />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4">
-              <label htmlFor="rival-draft-habits" className="font-display font-bold text-sm text-white block mb-2">
+            <div className="rounded-md border border-[#1f2533] bg-[#10131a] p-4">
+              <label htmlFor="rival-draft-habits" className="font-display font-bold text-sm text-[#f8fafc] block mb-2">
                 Notes &amp; Habit saat Draft
               </label>
               <textarea
@@ -343,12 +343,12 @@ export function RivalNotesPage({
                 value={selectedTeam.draftHabits}
                 onChange={(e) => updateSelectedTeam((t) => ({ ...t, draftHabits: e.target.value }))}
                 placeholder="Pola ban, first pick, kombo andalan..."
-                className="w-full p-2.5 rounded-md bg-[#0c0e12] border border-[#232836] text-xs text-slate-200 leading-relaxed focus:outline-none focus:border-slate-500"
+                className="w-full p-2.5 rounded bg-[#141821] border border-[#5c6882] text-xs text-[#d4dce8] leading-relaxed"
               />
             </div>
 
-            <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4">
-              <label htmlFor="rival-ingame-habits" className="font-display font-bold text-sm text-white block mb-2">
+            <div className="rounded-md border border-[#1f2533] bg-[#10131a] p-4">
+              <label htmlFor="rival-ingame-habits" className="font-display font-bold text-sm text-[#f8fafc] block mb-2">
                 Notes &amp; Habit saat In-Game
               </label>
               <textarea
@@ -357,7 +357,7 @@ export function RivalNotesPage({
                 value={selectedTeam.inGameHabits}
                 onChange={(e) => updateSelectedTeam((t) => ({ ...t, inGameHabits: e.target.value }))}
                 placeholder="Jungle pathing, rotasi Regi 7:00, setup Rayquaza..."
-                className="w-full p-2.5 rounded-md bg-[#0c0e12] border border-[#232836] text-xs text-slate-200 leading-relaxed focus:outline-none focus:border-slate-500"
+                className="w-full p-2.5 rounded bg-[#141821] border border-[#5c6882] text-xs text-[#d4dce8] leading-relaxed"
               />
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { AlertCircle, Ban, BookOpen, Check, Pin, Settings, X } from 'lucide-react';
+import { Ban, BookOpen, Check, Pin, Settings, X } from 'lucide-react';
 import { BATTLE_ITEMS, HELD_ITEMS } from '../../data/items';
 import { POKEMON_BY_SLUG } from '../../data/pokemonCatalog';
 import type { BanCount, PickSetup, TeamSide } from '../../types/draft';
@@ -72,15 +72,18 @@ export function DraftTeamColumn({
   const isLeft = side === 'left';
   const isMySide = side === myTeamSide;
 
-  const topBar = isLeft ? 'bg-purple-500' : 'bg-orange-500';
-  const labelColor = isLeft ? 'text-purple-400' : 'text-orange-400';
+  const topBar = isLeft ? 'bg-[#6d3be8]' : 'bg-[#e58632]';
+  const labelColor = isLeft ? 'text-[#b794ff]' : 'text-[#f2a866]';
   const activeBorder = isLeft
-    ? 'border-purple-400 bg-purple-500/20'
-    : 'border-orange-400 bg-orange-500/20';
+    ? 'border-[#b794ff] bg-[#6d3be8]/15'
+    : 'border-[#f2a866] bg-[#e58632]/15';
+  const noFrontline =
+    analysis.pokemon.length >= 2 &&
+    (analysis.traits.find((t) => t.key === 'Frontline durability')?.count || 0) === 0;
 
   return (
-    <div className="hidden lg:flex min-w-0 rounded-xl border border-[#232836] bg-[#13161d] overflow-hidden flex-col">
-      <div className={`h-1 w-full ${topBar}`} />
+    <div className="hidden lg:flex min-w-0 rounded-md border border-[#1f2533] bg-[#10131a] overflow-hidden flex-col">
+      <div className={`h-[3px] w-full ${topBar}`} />
       <div className="p-2.5 flex flex-col gap-2">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
@@ -91,29 +94,29 @@ export function DraftTeamColumn({
               <button
                 type="button"
                 onClick={() => onOpenDrawer(myTeam.id)}
-                className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded bg-purple-600/25 text-purple-200 hover:bg-purple-600/35 border border-purple-500/40 cursor-pointer"
+                className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-[3px] bg-[#6d3be8]/20 text-[#b794ff] hover:bg-[#6d3be8]/35 border border-[#6d3be8]/50"
               >
-                <BookOpen className="w-3 h-3" /> Notes Tim
+                <BookOpen className="w-3 h-3" aria-hidden="true" /> Notes Tim
               </button>
             ) : (
               rivalId && (
                 <button
                   type="button"
                   onClick={() => onOpenDrawer(rivalId)}
-                  className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded bg-[#1a1f2b] text-slate-200 hover:bg-[#232938] border border-[#2a3142] cursor-pointer"
+                  className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-[3px] bg-[#141821] text-[#d4dce8] hover:bg-[#1b212e] border border-[#5c6882]"
                 >
-                  <BookOpen className="w-3 h-3" /> Notes
+                  <BookOpen className="w-3 h-3" aria-hidden="true" /> Notes
                 </button>
               )
             )}
           </div>
 
           {isMySide ? (
-            <div className="h-8 px-2.5 rounded-md bg-[#0c0e12] border border-purple-500/40 flex items-center justify-between gap-2">
-              <span className="text-xs font-display font-bold text-white truncate">
+            <div className="h-8 px-2.5 rounded bg-[#141821] border border-[#6d3be8]/55 flex items-center justify-between gap-2">
+              <span className="text-xs font-display font-bold text-[#f8fafc] truncate">
                 {teamName}
               </span>
-              <span className="text-[9px] px-1.5 py-0.5 rounded bg-purple-600/30 text-purple-200 font-semibold shrink-0">
+              <span className="text-[9px] px-1.5 py-0.5 rounded-[3px] bg-[#6d3be8]/30 text-[#d4dce8] font-semibold shrink-0">
                 {myTeam.tag}
               </span>
             </div>
@@ -122,7 +125,7 @@ export function DraftTeamColumn({
               aria-label={`Pilih Tim LCQ untuk ${isLeft ? 'Tim Ungu' : 'Tim Oren'}`}
               value={opponentRivalId}
               onChange={(e) => onOpponentRivalChange(e.target.value)}
-              className="w-full h-8 px-2.5 rounded-md bg-[#0c0e12] border border-[#3a4459] text-xs font-display font-bold text-white"
+              className="w-full h-8 px-2.5 rounded bg-[#141821] border border-[#5c6882] text-xs font-display font-bold text-[#f8fafc]"
             >
               <option value="">
                 {isLeft ? 'Tim Ungu (Pilih Tim LCQ...)' : 'Tim Oren (Pilih Tim LCQ...)'}
@@ -135,49 +138,56 @@ export function DraftTeamColumn({
             </select>
           )}
 
-          <div className="flex items-center gap-1 flex-nowrap overflow-hidden whitespace-nowrap text-[10px]">
-            {analysis.pokemon.length > 0 && (
+          {/* Broadcast Telemetry Strip: calm 1-line readout, no rainbow chips */}
+          <div className="h-[22px] flex items-center gap-1.5 flex-nowrap overflow-hidden whitespace-nowrap border-y border-[#1f2533] text-[10px] tabular-nums">
+            {analysis.pokemon.length > 0 ? (
               <span
                 title={
                   analysis.scoreBreakdown.penalty > 0
                     ? `Skor ${analysis.overallScore}/100 (Penalti -${analysis.scoreBreakdown.penalty})`
                     : `Skor ${analysis.overallScore}/100 (${analysis.ratingLabel})`
                 }
-                className={`shrink-0 px-1.5 py-0.5 rounded border font-bold ${
-                  isLeft
-                    ? 'bg-purple-950/35 border-purple-500/40 text-purple-200'
-                    : 'bg-orange-950/35 border-orange-500/40 text-orange-200'
-                }`}
+                className={`shrink-0 font-display text-[12px] font-bold ${labelColor}`}
               >
-                Skor {analysis.overallScore}
+                {analysis.overallScore}
+              </span>
+            ) : (
+              <span className="shrink-0 font-display text-[12px] font-bold text-[#9aa5b8]">
+                --
               </span>
             )}
-            <span className="shrink-0 px-1.5 py-0.5 rounded bg-[#0c0e12] border border-[#232836] text-slate-300">
-              M:{analysis.meleeCount} R:{analysis.rangedCount}
+            <span className="w-px h-3 bg-[#1f2533] shrink-0" aria-hidden="true" />
+            <span className="shrink-0 text-[#9aa5b8]">
+              M{analysis.meleeCount}/R{analysis.rangedCount}
             </span>
-            <span className="shrink-0 px-1.5 py-0.5 rounded bg-[#0c0e12] border border-[#232836] text-slate-300">
-              Phys:{analysis.physicalCount} Sp:{analysis.specialCount}
+            <span className="shrink-0 text-[#5c6882]" aria-hidden="true">·</span>
+            <span className="shrink-0 text-[#9aa5b8]">
+              P{analysis.physicalCount}/S{analysis.specialCount}
             </span>
-            {analysis.pokemon.length >= 2 &&
-              (analysis.traits.find((t) => t.key === 'Frontline durability')?.count || 0) === 0 && (
-                <span className="shrink-0 flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
-                  <AlertCircle className="w-2.5 h-2.5" /> No Tank
-                </span>
-              )}
-            {topWinCon && (
-              <span
-                title={topWinCon.plan}
-                className="px-1.5 py-0.5 rounded bg-emerald-950/35 border border-emerald-500/35 text-emerald-300 font-semibold truncate min-w-0"
-              >
-                {topWinCon.title}
-              </span>
+            {noFrontline ? (
+              <>
+                <span className="shrink-0 text-[#5c6882]" aria-hidden="true">·</span>
+                <span className="shrink-0 text-[#f5b951] font-semibold">No Tank</span>
+              </>
+            ) : (
+              topWinCon && (
+                <>
+                  <span className="shrink-0 text-[#5c6882]" aria-hidden="true">·</span>
+                  <span
+                    title={topWinCon.plan}
+                    className="text-[#4ade80] font-medium truncate min-w-0"
+                  >
+                    {topWinCon.title}
+                  </span>
+                </>
+              )
             )}
           </div>
         </div>
 
         <div>
-          <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-            <Ban className="w-3 h-3 text-slate-400" /> Bans ({bans.filter(Boolean).length}/{banCount})
+          <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#9aa5b8] mb-1">
+            <Ban className="w-3 h-3" aria-hidden="true" /> Bans ({bans.filter(Boolean).length}/{banCount})
           </div>
           <div className={`grid gap-1.5 ${banCount === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
             {bans.map((slug, idx) => {
@@ -193,10 +203,10 @@ export function DraftTeamColumn({
               return (
                 <div
                   key={idx}
-                  className={`relative h-[60px] min-w-0 overflow-hidden rounded-lg border flex flex-col items-center justify-center transition ${
+                  className={`relative h-[60px] min-w-0 overflow-hidden rounded border flex flex-col items-center justify-center transition-colors ${
                     isTargeted
                       ? activeBorder
-                      : 'border-[#252b3b] bg-[#0c0e12] hover:border-slate-500'
+                      : 'border-[#1f2533] bg-[#141821] hover:border-[#5c6882]'
                   }`}
                 >
                   <button
@@ -212,12 +222,12 @@ export function DraftTeamColumn({
                     {p ? (
                       <>
                         <PokemonAvatar slug={p.slug} size="sm" className="grayscale opacity-75 shrink-0" />
-                        <span className="text-[10px] leading-tight text-slate-300 truncate max-w-full mt-0.5">
+                        <span className="text-[10px] leading-tight text-[#d4dce8] truncate max-w-full mt-0.5">
                           {p.displayName}
                         </span>
                       </>
                     ) : (
-                      <span className="text-[10px] text-slate-400">Ban {idx + 1}</span>
+                      <span className="text-[10px] text-[#9aa5b8]">Ban {idx + 1}</span>
                     )}
                   </button>
                   {p && (
@@ -225,7 +235,7 @@ export function DraftTeamColumn({
                       type="button"
                       onClick={() => onClearSlot('ban', side, idx)}
                       aria-label={`Hapus ban ${p.displayName}`}
-                      className="absolute top-1 right-1 p-0.5 rounded bg-[#0c0e12] text-slate-400 hover:text-red-400"
+                      className="absolute top-1 right-1 p-0.5 rounded-[3px] bg-[#10131a] text-[#9aa5b8] hover:text-[#f88996]"
                       title="Hapus ban"
                     >
                       <X className="w-3 h-3" aria-hidden="true" />
@@ -238,8 +248,8 @@ export function DraftTeamColumn({
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            <Check className="w-3 h-3 text-slate-400" /> Picks ({picks.filter(Boolean).length}/5)
+          <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#9aa5b8]">
+            <Check className="w-3 h-3" aria-hidden="true" /> Picks ({picks.filter(Boolean).length}/5)
           </div>
           {picks.map((slug, idx) => {
             const isTargeted =
@@ -267,10 +277,10 @@ export function DraftTeamColumn({
               <div key={idx} className="space-y-1.5">
                 <div
                   onClick={() => onSelectSlot({ phase: 'pick', side, index: idx })}
-                  className={`relative h-[78px] flex items-center gap-2 px-2.5 rounded-lg border cursor-pointer transition ${
+                  className={`relative h-[78px] flex items-center gap-2 px-2.5 rounded border cursor-pointer transition-colors ${
                     isTargeted
                       ? activeBorder
-                      : 'border-[#232836] bg-[#0c0e12] hover:border-slate-600'
+                      : 'border-[#1f2533] bg-[#141821] hover:border-[#5c6882]'
                   }`}
                 >
                   {p && slug ? (
@@ -279,7 +289,7 @@ export function DraftTeamColumn({
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex items-center justify-between gap-1">
                           <div className="flex items-center gap-1 min-w-0">
-                            <span className="text-xs font-bold text-white truncate">
+                            <span className="text-xs font-bold text-[#f8fafc] truncate">
                               {p.displayName}
                             </span>
                             <RoleIcon role={p.role} className="w-3 h-3 shrink-0" />
@@ -297,14 +307,14 @@ export function DraftTeamColumn({
                                     ? `Route di-pin ke ${resolvedRoute}: klik untuk ubah atau reset`
                                     : `Route otomatis (${resolvedRoute}): klik untuk pin atau ubah`
                                 }
-                                className={`flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] font-bold border cursor-pointer ${
+                                className={`flex items-center gap-0.5 px-1 py-0.5 rounded-[3px] text-[9px] font-bold border ${
                                   isRoutePinned
-                                    ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200'
-                                    : 'bg-[#13161d] border-[#262c3a] text-slate-300 hover:border-slate-400'
+                                    ? 'bg-[#38bdf8]/15 border-[#38bdf8]/60 text-[#38bdf8]'
+                                    : 'bg-[#10131a] border-[#5c6882] text-[#d4dce8] hover:border-[#9aa5b8]'
                                 }`}
                               >
                                 {ROUTE_SHORT[resolvedRoute].pill}
-                                {isRoutePinned && <Pin className="w-2 h-2 text-cyan-300" />}
+                                {isRoutePinned && <Pin className="w-2 h-2 text-[#38bdf8]" aria-hidden="true" />}
                               </button>
                             )}
                             {keyHeldBadges.length > 0 ? (
@@ -315,9 +325,7 @@ export function DraftTeamColumn({
                                   onToggleSetupKey(isSetupOpen ? null : setupKey);
                                 }}
                                 title={`Held: ${setup?.heldItems.filter(Boolean).join(', ') || '-'} | Battle: ${setup?.battleItem || '-'}`}
-                                className={`px-1 py-0.5 rounded text-[8px] font-bold border cursor-pointer ${
-                                  keyHeldBadges[0].cls
-                                }`}
+                                className="px-1 py-0.5 rounded-[3px] text-[8px] font-bold border bg-[#10131a] border-[#5c6882] text-[#d4dce8]"
                               >
                                 {keyHeldBadges.map((b) => b.label).join('+')}
                               </button>
@@ -330,7 +338,7 @@ export function DraftTeamColumn({
                                     onToggleSetupKey(isSetupOpen ? null : setupKey);
                                   }}
                                   title={`Battle Item: ${setup?.battleItem} | Held: ${setup?.heldItems.filter(Boolean).join(', ') || '-'}`}
-                                  className="px-1 py-0.5 rounded text-[8px] font-semibold bg-[#13161d] border border-[#262c3a] text-slate-300 hover:text-white cursor-pointer"
+                                  className="px-1 py-0.5 rounded-[3px] text-[8px] font-semibold bg-[#10131a] border border-[#1f2533] text-[#9aa5b8] hover:text-[#f8fafc]"
                                 >
                                   {battleShort}
                                 </button>
@@ -342,10 +350,10 @@ export function DraftTeamColumn({
                                 e.stopPropagation();
                                 onToggleSetupKey(isSetupOpen ? null : setupKey);
                               }}
-                              className={`p-0.5 rounded border cursor-pointer ${
+                              className={`p-0.5 rounded-[3px] border ${
                                 isSetupOpen
-                                  ? 'bg-[#232938] border-slate-500 text-white'
-                                  : 'bg-[#13161d] border-[#262c3a] text-slate-400 hover:text-white'
+                                  ? 'bg-[#1b212e] border-[#64748b] text-[#f8fafc]'
+                                  : 'bg-[#10131a] border-[#1f2533] text-[#9aa5b8] hover:text-[#f8fafc]'
                               }`}
                               aria-label={`Atur route dan item ${p.displayName}`}
                               title={`Atur Route & Items (${[...(setup?.heldItems || []).filter(Boolean), setup?.battleItem].filter(Boolean).join(' · ')})`}
@@ -359,7 +367,7 @@ export function DraftTeamColumn({
                                 onClearSlot('pick', side, idx);
                               }}
                               aria-label={`Hapus pick ${p.displayName}`}
-                              className="p-0.5 rounded bg-[#13161d] border border-[#262c3a] text-slate-400 hover:text-red-400 cursor-pointer"
+                              className="p-0.5 rounded-[3px] bg-[#10131a] border border-[#1f2533] text-[#9aa5b8] hover:text-[#f88996]"
                               title="Hapus pick"
                             >
                               <X className="w-3 h-3" aria-hidden="true" />
@@ -372,9 +380,10 @@ export function DraftTeamColumn({
                           onClick={(e) => e.stopPropagation()}
                         >
                           <select
+                            aria-label={`Skill 1 ${p.displayName}`}
                             value={setup?.move1 || ''}
                             onChange={(e) => onUpdateSetup(setupKey, { move1: e.target.value })}
-                            className="w-full px-1.5 py-1 rounded bg-[#13161d] border border-[#262c3a] text-[10px] text-slate-200 focus:outline-none focus:border-slate-500"
+                            className="w-full px-1.5 py-1 rounded-[3px] bg-[#10131a] border border-[#5c6882] text-[10px] text-[#d4dce8]"
                             title="Pilih Skill 1"
                           >
                             <option value="">Skill 1...</option>
@@ -385,9 +394,10 @@ export function DraftTeamColumn({
                             ))}
                           </select>
                           <select
+                            aria-label={`Skill 2 ${p.displayName}`}
                             value={setup?.move2 || ''}
                             onChange={(e) => onUpdateSetup(setupKey, { move2: e.target.value })}
-                            className="w-full px-1.5 py-1 rounded bg-[#13161d] border border-[#262c3a] text-[10px] text-slate-200 focus:outline-none focus:border-slate-500"
+                            className="w-full px-1.5 py-1 rounded-[3px] bg-[#10131a] border border-[#5c6882] text-[10px] text-[#d4dce8]"
                             title="Pilih Skill 2"
                           >
                             <option value="">Skill 2...</option>
@@ -401,7 +411,7 @@ export function DraftTeamColumn({
                       </div>
                     </div>
                   ) : (
-                    <div className="w-full flex items-center justify-between px-2 text-xs text-slate-400">
+                    <div className="w-full flex items-center justify-between px-2 text-xs text-[#9aa5b8]">
                       <span>Pick {idx + 1}</span>
                       {isTargeted && (
                         <span className={`text-[10px] font-semibold ${labelColor}`}>
@@ -413,11 +423,11 @@ export function DraftTeamColumn({
                 </div>
 
                 {p && isSetupOpen && (
-                  <div className="p-2.5 rounded-lg bg-[#0c0e12] border border-[#2d3548] space-y-2 text-xs">
+                  <div className="p-2.5 rounded bg-[#141821] border border-[#5c6882] space-y-2 text-xs">
                     <div>
-                      <label className="text-[10px] text-slate-400 block mb-1">
+                      <span className="text-[10px] text-[#9aa5b8] block mb-1">
                         Pin Route (Override Solver)
-                      </label>
+                      </span>
                       <div className="grid grid-cols-4 gap-1">
                         {(
                           [
@@ -433,10 +443,10 @@ export function DraftTeamColumn({
                               key={opt.label}
                               type="button"
                               onClick={() => onUpdateSetup(setupKey, { routeOverride: opt.val })}
-                              className={`py-1 rounded text-[10px] font-semibold border cursor-pointer ${
+                              className={`py-1 rounded-[3px] text-[10px] font-semibold border ${
                                 active
-                                  ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
-                                  : 'bg-[#13161d] border-[#262c3a] text-slate-400 hover:text-white'
+                                  ? 'bg-[#38bdf8]/15 border-[#38bdf8] text-[#38bdf8]'
+                                  : 'bg-[#10131a] border-[#5c6882] text-[#9aa5b8] hover:text-[#f8fafc]'
                               }`}
                             >
                               {opt.label}
@@ -447,11 +457,12 @@ export function DraftTeamColumn({
                     </div>
 
                     <div>
-                      <label className="text-[10px] text-slate-400 block mb-0.5">Held Items</label>
+                      <span className="text-[10px] text-[#9aa5b8] block mb-0.5">Held Items</span>
                       <div className="grid grid-cols-3 gap-1.5">
                         {[0, 1, 2].map((itemIdx) => (
                           <select
                             key={itemIdx}
+                            aria-label={`Held Item ${itemIdx + 1} ${p.displayName}`}
                             value={setup?.heldItems[itemIdx] || ''}
                             onChange={(e) => {
                               const nextItems: [string, string, string] = [
@@ -462,7 +473,7 @@ export function DraftTeamColumn({
                               nextItems[itemIdx] = e.target.value;
                               onUpdateSetup(setupKey, { heldItems: nextItems });
                             }}
-                            className="w-full px-1.5 py-1 rounded bg-[#13161d] border border-[#262c3a] text-slate-200 text-[10px]"
+                            className="w-full px-1.5 py-1 rounded-[3px] bg-[#10131a] border border-[#5c6882] text-[#d4dce8] text-[10px]"
                           >
                             <option value="">Item {itemIdx + 1}</option>
                             {HELD_ITEMS.map((it) => (
@@ -476,11 +487,12 @@ export function DraftTeamColumn({
                     </div>
 
                     <div>
-                      <label className="text-[10px] text-slate-400 block mb-0.5">Battle Item</label>
+                      <span className="text-[10px] text-[#9aa5b8] block mb-0.5">Battle Item</span>
                       <select
+                        aria-label={`Battle Item ${p.displayName}`}
                         value={setup?.battleItem || ''}
                         onChange={(e) => onUpdateSetup(setupKey, { battleItem: e.target.value })}
-                        className="w-full px-2 py-1 rounded bg-[#13161d] border border-[#262c3a] text-slate-200 text-[11px]"
+                        className="w-full px-2 py-1 rounded-[3px] bg-[#10131a] border border-[#5c6882] text-[#d4dce8] text-[11px]"
                       >
                         <option value="">Battle Item</option>
                         {BATTLE_ITEMS.map((bi) => (

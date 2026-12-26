@@ -23,7 +23,7 @@ export function LaneMatchupMatrix({
   if (laneMatchups.length === 0) return null;
 
   return (
-    <div className="p-4 rounded-xl bg-[#0c0e12] border border-[#232836] mb-5 space-y-2.5">
+    <div className="p-4 rounded-md bg-[#141821] border border-[#1f2533] mb-5 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-display font-bold text-white uppercase tracking-wider">
           <Swords className="w-3.5 h-3.5 text-slate-300" aria-hidden="true" />
@@ -44,22 +44,22 @@ export function LaneMatchupMatrix({
             lm.advantage === 'left'
               ? {
                   text: `Unggul ${leftTeamName}`,
-                  cls: 'bg-purple-500/20 text-purple-200 border-purple-500/40',
+                  cls: 'bg-[#6d3be8]/20 text-[#b794ff] border-[#6d3be8]/50',
                 }
               : lm.advantage === 'right'
               ? {
                   text: `Unggul ${rightTeamName}`,
-                  cls: 'bg-orange-500/20 text-orange-200 border-orange-500/40',
+                  cls: 'bg-[#e58632]/20 text-[#f2a866] border-[#e58632]/50',
                 }
               : {
                   text: 'Matchup Seimbang',
-                  cls: 'bg-[#1a1f2b] text-slate-300 border-[#2d3548]',
+                  cls: 'bg-[#1b212e] text-[#d4dce8] border-[#5c6882]',
                 };
 
           return (
             <div
               key={lm.route}
-              className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px_minmax(0,1fr)] gap-2.5 items-center p-2.5 rounded-lg bg-[#13161d] border border-[#232836]"
+              className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px_minmax(0,1fr)] gap-2.5 items-center p-2.5 rounded bg-[#10131a] border border-[#1f2533]"
             >
               <div className="flex flex-wrap items-center gap-1.5">
                 {lm.leftHeroes.length > 0 ? (

@@ -39,7 +39,7 @@ export function DraftExportCard({
     >
       <div
         ref={exportCardRef}
-        className="w-[1080px] p-6 bg-[#0c0e12] text-slate-100 space-y-5 font-sans"
+        className="w-[1080px] p-6 bg-[#090b0f] text-[#d4dce8] space-y-5 font-sans"
       >
         <div className="flex items-center justify-between border-b border-[#232836] pb-3">
           <div>
@@ -68,11 +68,11 @@ export function DraftExportCard({
             return (
               <div
                 key={`exp-${side}`}
-                className={`rounded-xl border bg-[#13161d] overflow-hidden ${
-                  isLeft ? 'border-purple-500/50' : 'border-orange-500/50'
+                className={`rounded-md border bg-[#10131a] overflow-hidden ${
+                  isLeft ? 'border-[#6d3be8]/55' : 'border-[#e58632]/55'
                 }`}
               >
-                <div className={`h-1.5 ${isLeft ? 'bg-purple-500' : 'bg-orange-500'}`} />
+                <div className={`h-1 ${isLeft ? 'bg-[#6d3be8]' : 'bg-[#e58632]'}`} />
                 <div className="p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <div>

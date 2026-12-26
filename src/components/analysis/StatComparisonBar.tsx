@@ -24,11 +24,11 @@ export function StatComparisonBar({
   rightAnalysis,
 }: StatComparisonBarProps) {
   return (
-    <div className="p-4 rounded-xl bg-[#0c0e12] border border-[#232836] mb-4">
-      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3">
-        <span className="text-purple-400">{leftTeamName}</span>
+    <div className="p-4 rounded-md bg-[#141821] border border-[#1f2533] mb-4">
+      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#9aa5b8] mb-3">
+        <span className="text-[#b794ff]">{leftTeamName}</span>
         <span>6 Metrik Utama</span>
-        <span className="text-orange-400">{rightTeamName}</span>
+        <span className="text-[#f2a866]">{rightTeamName}</span>
       </div>
 
       <div className="space-y-3 sm:space-y-2.5">
@@ -56,15 +56,15 @@ export function StatComparisonBar({
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
-                  <div className="h-2 rounded-full bg-[#1a1f2b] overflow-hidden flex justify-end">
+                  <div className="h-2 rounded-[2px] bg-[#10131a] overflow-hidden flex justify-end">
                     <div
-                      className="h-full bg-purple-500 rounded-full transition-all duration-300"
+                      className="h-full bg-[#6d3be8] rounded-[2px] transition-all duration-300"
                       style={{ width: `${lv}%` }}
                     />
                   </div>
-                  <div className="h-2 rounded-full bg-[#1a1f2b] overflow-hidden">
+                  <div className="h-2 rounded-[2px] bg-[#10131a] overflow-hidden">
                     <div
-                      className="h-full bg-orange-500 rounded-full transition-all duration-300"
+                      className="h-full bg-[#e58632] rounded-[2px] transition-all duration-300"
                       style={{ width: `${rv}%` }}
                     />
                   </div>
@@ -80,20 +80,20 @@ export function StatComparisonBar({
                   >
                     {lv}
                   </span>
-                  <div className="w-full h-2 rounded-full bg-[#1a1f2b] overflow-hidden flex justify-end">
+                  <div className="w-full h-2 rounded-[2px] bg-[#10131a] overflow-hidden flex justify-end">
                     <div
-                      className="h-full bg-purple-500 rounded-full transition-all duration-300"
+                      className="h-full bg-[#6d3be8] rounded-[2px] transition-all duration-300"
                       style={{ width: `${lv}%` }}
                     />
                   </div>
                 </div>
 
-                <div className="text-center text-xs text-slate-300 truncate">{label}</div>
+                <div className="text-center text-xs text-[#d4dce8] truncate">{label}</div>
 
                 <div className="flex items-center gap-2">
-                  <div className="w-full h-2 rounded-full bg-[#1a1f2b] overflow-hidden">
+                  <div className="w-full h-2 rounded-[2px] bg-[#10131a] overflow-hidden">
                     <div
-                      className="h-full bg-orange-500 rounded-full transition-all duration-300"
+                      className="h-full bg-[#e58632] rounded-[2px] transition-all duration-300"
                       style={{ width: `${rv}%` }}
                     />
                   </div>

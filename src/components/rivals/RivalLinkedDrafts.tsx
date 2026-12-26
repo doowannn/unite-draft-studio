@@ -27,7 +27,7 @@ export function RivalLinkedDrafts({
   });
 
   return (
-    <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4 space-y-3">
+    <div className="rounded-md border border-[#1f2533] bg-[#10131a] p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-display font-bold text-sm text-white">
           {isMyTeam
@@ -83,7 +83,7 @@ export function RivalLinkedDrafts({
             const resolvedMySide = d.myTeamSide ?? (d.leftRivalId ? 'right' : 'left');
 
             return (
-              <div key={d.id} className="p-3 rounded-lg bg-[#0c0e12] border border-[#232836] space-y-2">
+              <div key={d.id} className="p-3 rounded bg-[#141821] border border-[#1f2533] space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">

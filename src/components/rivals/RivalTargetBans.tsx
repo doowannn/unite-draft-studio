@@ -14,17 +14,17 @@ export function RivalTargetBans({ team, onOpenPicker, onRemoveBan }: RivalTarget
     {
       kind: 'firstPickBans' as const,
       label: 'Target Bans: First Pick (Tim Ungu)',
-      border: 'border-purple-500/35',
-      text: 'text-purple-400',
-      btn: 'bg-purple-600 hover:bg-purple-500 text-white',
+      border: 'border-[#6d3be8]/45',
+      text: 'text-[#b794ff]',
+      btn: 'bg-[#6d3be8] hover:bg-[#7b4df0] text-white',
       list: team.firstPickBans || [],
     },
     {
       kind: 'secondPickBans' as const,
       label: 'Target Bans: Second Pick (Tim Oren)',
-      border: 'border-orange-500/35',
-      text: 'text-orange-400',
-      btn: 'bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold',
+      border: 'border-[#e58632]/45',
+      text: 'text-[#f2a866]',
+      btn: 'bg-[#e58632] hover:bg-[#ef9748] text-[#090b0f] font-bold',
       list: team.secondPickBans || [],
     },
   ];
@@ -32,7 +32,7 @@ export function RivalTargetBans({ team, onOpenPicker, onRemoveBan }: RivalTarget
   return (
     <div className="pt-3 border-t border-[#252b3b] space-y-3">
       {rows.map((row) => (
-        <div key={row.kind} className={`p-3 rounded-lg bg-[#0c0e12] border ${row.border} space-y-2.5`}>
+        <div key={row.kind} className={`p-3 rounded bg-[#141821] border ${row.border} space-y-2.5`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className={`flex items-center gap-1.5 text-xs font-semibold ${row.text}`}>
               <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> {row.label}
@@ -40,7 +40,7 @@ export function RivalTargetBans({ team, onOpenPicker, onRemoveBan }: RivalTarget
             <button
               type="button"
               onClick={() => onOpenPicker(row.kind)}
-              className={`flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${row.btn}`}
+              className={`flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded text-xs font-semibold transition-colors ${row.btn}`}
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Pilih Ban
             </button>
@@ -53,7 +53,7 @@ export function RivalTargetBans({ team, onOpenPicker, onRemoveBan }: RivalTarget
               return (
                 <div
                   key={slotIdx}
-                  className="relative flex items-center gap-2 rounded-lg bg-[#13161d] border border-[#252b3b] hover:border-slate-500 transition min-h-[56px]"
+                  className="relative flex items-center gap-2 rounded bg-[#10131a] border border-[#1f2533] hover:border-[#5c6882] transition-colors min-h-[56px]"
                 >
                   <button
                     type="button"

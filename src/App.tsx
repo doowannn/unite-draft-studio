@@ -480,7 +480,7 @@ export function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-[#0c0e12] text-slate-100 flex flex-col">
+      <div className="min-h-screen bg-[#090b0f] text-[#d4dce8] flex flex-col">
         <a href="#main-content" className="skip-link">
           Loncat ke konten utama
         </a>
@@ -533,7 +533,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={handleMergeCloudConflict}
-                  className="flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold"
+                  className="flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded bg-[#6d3be8] hover:bg-[#7b4df0] text-white font-semibold"
                 >
                   <GitMerge className="w-3.5 h-3.5" aria-hidden="true" /> Gabungkan Perubahan
                 </button>
@@ -630,7 +630,7 @@ export function App() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-50 px-3.5 py-2.5 rounded-lg bg-[#161b26] text-white text-xs font-medium border border-[#3a4459] shadow-lg text-center sm:text-left"
+            className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-50 px-3.5 py-2.5 rounded bg-[#141821] text-[#f8fafc] text-xs font-medium border border-[#5c6882] shadow-lg text-center sm:text-left"
           >
             {toast}
           </div>

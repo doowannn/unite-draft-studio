@@ -22,7 +22,7 @@ export function SavedDraftsModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-xl bg-[#13161d] border border-[#262c3a] p-5 max-h-[80vh] flex flex-col"
+        className="w-full max-w-2xl rounded-md bg-[#10131a] border border-[#5c6882] p-5 max-h-[80vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-3 border-b border-[#232836]">
@@ -83,7 +83,7 @@ export function SavedDraftsModal({
                     <button
                       type="button"
                       onClick={() => onLoadDraft(d)}
-                      className="px-3 py-1 rounded-md bg-purple-600 hover:bg-purple-500 text-xs font-medium text-white cursor-pointer"
+                      className="px-3 py-1 rounded bg-[#6d3be8] hover:bg-[#7b4df0] text-xs font-medium text-white"
                     >
                       Muat
                     </button>

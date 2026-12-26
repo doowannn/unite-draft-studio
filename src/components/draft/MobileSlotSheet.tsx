@@ -55,7 +55,7 @@ export function MobileSlotSheet({
       onClick={onClose}
     >
       <div
-        className="w-full rounded-t-2xl bg-[#13161d] border-t border-[#3a4459] p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-3 max-h-[88dvh] overflow-y-auto"
+        className="w-full rounded-t-md bg-[#10131a] border-t border-[#5c6882] p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-3 max-h-[88dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2">
@@ -211,7 +211,7 @@ export function MobileSlotSheet({
               onReplaceSlot({ phase, side, index });
               onClose();
             }}
-            className="h-11 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white"
+            className="h-11 rounded bg-[#6d3be8] hover:bg-[#7b4df0] text-xs font-bold text-white"
           >
             {phase === 'ban' ? 'Ganti Ban' : 'Ganti Hero'}
           </button>
@@ -221,7 +221,7 @@ export function MobileSlotSheet({
               onClearSlot(phase, side, index);
               onClose();
             }}
-            className="h-11 rounded-lg bg-red-950/60 border border-red-500/45 text-xs font-bold text-red-200"
+            className="h-11 rounded bg-[#c82d42]/15 border border-[#c82d42]/50 text-xs font-bold text-[#f88996]"
           >
             {phase === 'ban' ? 'Hapus Ban' : 'Hapus Pick'}
           </button>

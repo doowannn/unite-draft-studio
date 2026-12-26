@@ -38,7 +38,7 @@ export function RivalPlayersEditor({
       ] as const);
 
   return (
-    <div className="rounded-xl border border-[#252b3b] bg-[#13161d] p-3.5 sm:p-4">
+    <div className="rounded-md border border-[#1f2533] bg-[#10131a] p-3.5 sm:p-4">
       <h3 className="font-display font-bold text-base text-white mb-3">
         Daftar 5 Player &amp; Tabel Priority Pick (Supp · Top · Jungle · Bottom · Defender)
       </h3>
@@ -47,7 +47,7 @@ export function RivalPlayersEditor({
         {team.players.map((pl) => (
           <div
             key={`m-${pl.id}`}
-            className="p-3 rounded-lg bg-[#0c0e12] border border-[#252b3b] space-y-3"
+            className="p-3 rounded bg-[#141821] border border-[#1f2533] space-y-3"
           >
             <div className="flex items-center gap-2">
               <span className="w-6 h-6 rounded bg-[#1a1f2b] text-[11px] font-bold text-slate-300 flex items-center justify-center shrink-0">

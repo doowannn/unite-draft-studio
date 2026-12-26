@@ -1,5 +1,29 @@
 @import "tailwindcss";
 
+:root {
+  --surface-canvas: #090b0f;
+  --surface-desk: #10131a;
+  --surface-slot: #141821;
+  --surface-elevated: #1b212e;
+  --border-hairline: #1f2533;
+  --border-control: #5c6882;
+  --border-control-strong: #64748b;
+  --text-body: #d4dce8;
+  --text-muted: #9aa5b8;
+  --text-strong: #f8fafc;
+  --team-purple: #6d3be8;
+  --team-purple-hover: #7b4df0;
+  --team-purple-text: #b794ff;
+  --team-orange: #e58632;
+  --team-orange-hover: #ef9748;
+  --team-orange-text: #f2a866;
+  --ban-crimson: #c82d42;
+  --ban-rose-text: #f88996;
+  --status-emerald: #4ade80;
+  --status-cyan: #38bdf8;
+  --status-amber: #f5b951;
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
@@ -8,8 +32,8 @@
 
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    background-color: #0c0e12;
-    color: #e5e7eb;
+    background-color: var(--surface-canvas);
+    color: var(--text-body);
     overflow-x: clip;
   }
 
@@ -40,7 +64,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #c084fc;
+    outline: 2px solid var(--team-purple-text);
     outline-offset: 2px;
   }
 
@@ -57,8 +81,8 @@
   left: 12px;
   z-index: 100;
   padding: 8px 14px;
-  border-radius: 8px;
-  background: #9333ea;
+  border-radius: 4px;
+  background: var(--team-purple);
   color: #ffffff;
   font-size: 13px;
   font-weight: 600;
@@ -94,14 +118,14 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #0c0e12;
+  background: var(--surface-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #272d3d;
-  border-radius: 3px;
+  background: #272f40;
+  border-radius: 2px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3b4459;
+  background: var(--border-control);
 }
