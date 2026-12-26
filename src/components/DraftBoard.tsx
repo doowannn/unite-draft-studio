@@ -902,7 +902,7 @@ export function DraftBoard({
     try {
       const { toPng } = await import('html-to-image');
       const dataUrl = await toPng(targetNode, {
-        backgroundColor: '#0c0e12',
+        backgroundColor: '#090b0f',
         pixelRatio: 2,
         skipFonts: true,
       });

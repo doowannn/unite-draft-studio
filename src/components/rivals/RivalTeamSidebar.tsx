@@ -164,7 +164,7 @@ export function RivalTeamSidebar({
             value={search}
             onChange={(e) => onChangeSearch(e.target.value)}
             placeholder="Cari tim..."
-            className="w-full pl-8 pr-2.5 py-1.5 rounded-md bg-[#0c0e12] border border-[#232836] text-xs text-white focus:outline-none focus:border-slate-500"
+            className="w-full pl-8 pr-2.5 py-1.5 rounded bg-[#141821] border border-[#5c6882] text-xs text-[#f8fafc]"
           />
         </div>
 
@@ -178,8 +178,8 @@ export function RivalTeamSidebar({
                 onClick={() => onSelectTeam(t.id)}
                 className={`w-full text-left p-2.5 rounded-lg border transition cursor-pointer ${
                   active
-                    ? 'bg-[#1c212e] border-purple-500/60'
-                    : 'bg-[#0c0e12] border-[#232836] hover:border-slate-600'
+                    ? 'bg-[#1b212e] border-[#b794ff]'
+                    : 'bg-[#141821] border-[#1f2533] hover:border-[#5c6882]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -252,7 +252,7 @@ export function RivalTeamSidebar({
           <button
             type="button"
             onClick={onReloadSeed}
-            className="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-md bg-[#0c0e12] hover:bg-[#1a1f2b] text-[11px] text-slate-400 hover:text-slate-200 border border-[#232836] cursor-pointer"
+            className="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded bg-[#141821] hover:bg-[#1b212e] text-[11px] text-[#d4dce8] border border-[#5c6882]"
           >
             <RefreshCw className="w-3 h-3" aria-hidden="true" /> Sinkron rivalTeams.json
           </button>

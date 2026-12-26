@@ -140,7 +140,7 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
   return (
     <div className="max-w-[1440px] mx-auto px-4 py-5 space-y-4">
       {/* Header & Filters */}
-      <div className="rounded-xl border border-[#252b3b] bg-[#13161d] p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="rounded-md border border-[#1f2533] bg-[#10131a] p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <h1 className="font-display font-bold text-xl text-white">
             Tier List Meta: Acuan Umum Saran Ban &amp; Pick
@@ -159,7 +159,7 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari Pokémon..."
-              className="w-full h-10 sm:h-auto pl-8 pr-2.5 py-1.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
+              className="w-full h-10 sm:h-auto pl-8 pr-2.5 py-1.5 rounded bg-[#141821] border border-[#5c6882] text-xs text-[#f8fafc]"
             />
           </div>
 
@@ -169,10 +169,10 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
                 key={r}
                 type="button"
                 onClick={() => setRoleFilter(r)}
-                className={`flex items-center gap-1 min-h-[36px] sm:min-h-0 px-2.5 sm:px-2 py-1.5 rounded-lg text-[11px] font-medium border shrink-0 ${
+                className={`flex items-center gap-1 min-h-[36px] sm:min-h-0 px-2.5 sm:px-2 py-1.5 rounded text-[11px] font-medium border shrink-0 ${
                   roleFilter === r
-                    ? 'bg-[#232938] border-slate-400 text-white'
-                    : 'bg-[#0c0e12] border-[#252b3b] text-slate-300 hover:text-white'
+                    ? 'bg-[#1b212e] border-[#64748b] text-[#f8fafc]'
+                    : 'bg-[#141821] border-[#1f2533] text-[#9aa5b8] hover:text-[#f8fafc]'
                 }`}
               >
                 {r !== 'All' && <RoleIcon role={r} className="w-3 h-3" />}
@@ -279,7 +279,7 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
                         </button>
 
                         {isOpen && (
-                          <div className="hidden md:flex absolute left-0 top-full mt-1.5 z-30 p-1.5 rounded-lg bg-[#0c0e12] border border-[#2d3548] shadow-xl items-center gap-1">
+                          <div className="hidden md:flex absolute left-0 top-full mt-1.5 z-30 p-1.5 rounded bg-[#10131a] border border-[#5c6882] shadow-xl items-center gap-1">
                             {TIER_ORDER.map((t) => (
                               <button
                                 key={t}
@@ -328,10 +328,10 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
             }
           }}
           onDrop={(e) => handleDropOnTier(e, null)}
-          className={`rounded-xl border p-4 space-y-2.5 transition-all ${
+          className={`rounded-md border p-4 space-y-2.5 transition-colors ${
             dragOverTier === 'UNRANKED'
-              ? 'border-red-400 ring-2 ring-red-400/40 bg-red-950/20'
-              : 'border-[#232836] bg-[#13161d]'
+              ? 'border-[#c82d42] ring-2 ring-[#c82d42]/40 bg-[#c82d42]/10'
+              : 'border-[#1f2533] bg-[#10131a]'
           }`}
         >
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
@@ -356,7 +356,7 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
                       <span className="text-xs font-semibold text-white">{p.displayName}</span>
                     </button>
                     {isOpen && (
-                      <div className="hidden md:flex absolute left-0 top-full mt-1.5 z-30 p-1.5 rounded-lg bg-[#0c0e12] border border-[#2d3548] shadow-xl items-center gap-1">
+                      <div className="hidden md:flex absolute left-0 top-full mt-1.5 z-30 p-1.5 rounded bg-[#10131a] border border-[#5c6882] shadow-xl items-center gap-1">
                         {TIER_ORDER.map((t) => (
                           <button
                             key={t}
@@ -386,7 +386,7 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
           onClick={() => setActiveSlug(null)}
         >
           <div
-            className="w-full rounded-t-2xl bg-[#13161d] border-t border-[#3a4459] p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-3"
+            className="w-full rounded-t-md bg-[#10131a] border-t border-[#5c6882] p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
@@ -433,7 +433,7 @@ export function TierListPage({ tierList, onChangeTierList }: TierListPageProps) 
               <button
                 type="button"
                 onClick={() => movePokemonToTier(activeSlug, null)}
-                className="w-full h-10 rounded-lg bg-red-950/60 border border-red-500/40 text-xs font-bold text-red-300 cursor-pointer"
+                className="w-full h-10 rounded bg-[#c82d42]/15 border border-[#c82d42]/50 text-xs font-bold text-[#f88996]"
               >
                 Keluarkan dari Tier List
               </button>

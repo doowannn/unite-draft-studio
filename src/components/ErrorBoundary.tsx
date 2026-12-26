@@ -41,20 +41,20 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!this.state.hasError) return this.props.children;
 
     return (
-      <div className="min-h-screen bg-[#0c0e12] text-slate-100 flex items-center justify-center p-4">
-        <div className="max-w-md w-full rounded-xl border border-red-500/40 bg-[#13161d] p-5 space-y-4">
-          <div className="flex items-center gap-2.5 text-red-400">
-            <AlertTriangle className="w-5 h-5 shrink-0" />
-            <h1 className="font-display font-bold text-base text-white">
+      <div className="min-h-screen bg-[#090b0f] text-[#d4dce8] flex items-center justify-center p-4">
+        <div className="max-w-md w-full rounded-md border border-[#c82d42]/55 bg-[#10131a] p-5 space-y-4">
+          <div className="flex items-center gap-2.5 text-[#f88996]">
+            <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <h1 className="font-display font-bold text-base text-[#f8fafc]">
               Aplikasi Mengalami Gangguan Render
             </h1>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
+          <p className="text-xs text-[#d4dce8] leading-relaxed">
             Data lokal atau state halaman sempat tidak sinkron. Muat ulang halaman terlebih dahulu;
             jika tetap muncul, bersihkan cache lokal (data Cloud Sync tetap aman).
           </p>
           {this.state.message && (
-            <pre className="p-2.5 rounded-lg bg-[#0c0e12] border border-[#232836] text-[10px] text-red-300 overflow-x-auto">
+            <pre className="p-2.5 rounded bg-[#141821] border border-[#1f2533] text-[10px] text-[#f88996] overflow-x-auto">
               {this.state.message}
             </pre>
           )}
@@ -62,14 +62,14 @@ export class ErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={this.handleReload}
-              className="flex-1 flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white cursor-pointer"
+              className="flex-1 flex items-center justify-center gap-1.5 h-9 px-3 rounded bg-[#6d3be8] hover:bg-[#7b4df0] text-xs font-bold text-white"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Muat Ulang
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Muat Ulang
             </button>
             <button
               type="button"
               onClick={this.handleClearLocalAndReload}
-              className="h-9 px-3 rounded-lg bg-[#1a1f2b] hover:bg-red-950/60 border border-[#2d3548] text-xs font-semibold text-slate-200 cursor-pointer"
+              className="h-9 px-3 rounded bg-[#141821] hover:bg-[#c82d42]/20 hover:text-[#f88996] border border-[#5c6882] text-xs font-semibold text-[#d4dce8]"
             >
               Reset Cache Lokal
             </button>

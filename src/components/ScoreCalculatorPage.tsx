@@ -219,8 +219,8 @@ export function ScoreCalculatorPage({
       : 'bg-[#e58632] hover:bg-[#ef9748] text-[#090b0f] font-bold';
 
     return (
-      <div className="rounded-xl border border-[#232836] bg-[#13161d] overflow-hidden">
-        <div className={`h-1 w-full ${barColor}`} />
+      <div className="rounded-md border border-[#1f2533] bg-[#10131a] overflow-hidden">
+        <div className={`h-[3px] w-full ${barColor}`} />
         <div className="p-4 sm:p-5 space-y-4">
           {/* Team Name & Big Total Score */}
           <div className="flex items-center justify-between gap-3">
@@ -251,14 +251,14 @@ export function ScoreCalculatorPage({
           </div>
 
           {/* Direct Quick Buttons & Bigger Manual Score Input right under Total Score */}
-          <div className="pt-3 border-t border-[#232836] space-y-3">
+          <div className="pt-3 border-t border-[#1f2533] space-y-3">
             <div className="grid grid-cols-5 gap-2">
               {QUICK_AEOS.map((aeos) => (
                 <button
                   key={aeos}
                   type="button"
                   onClick={() => handleTeamScore(side, aeos)}
-                  className="min-h-[44px] py-2.5 rounded-lg bg-[#0c0e12] hover:bg-[#1e2433] active:scale-[0.97] border border-[#262c3a] text-sm font-bold text-white cursor-pointer transition"
+                  className="min-h-[44px] py-2.5 rounded bg-[#141821] hover:bg-[#1b212e] border border-[#5c6882] text-sm font-bold text-[#f8fafc] transition-colors"
                 >
                   +{aeos}
                   {match.isFinalStretch && (
@@ -281,12 +281,12 @@ export function ScoreCalculatorPage({
                   if (e.key === 'Enter') handleManualSubmit(side);
                 }}
                 placeholder="Input Aeos manual (1-50)..."
-                className="flex-1 h-11 px-3.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-base font-semibold text-white"
+                className="flex-1 h-11 px-3.5 rounded bg-[#141821] border border-[#5c6882] text-base font-semibold text-[#f8fafc]"
               />
               <button
                 type="button"
                 onClick={() => handleManualSubmit(side)}
-                className={`h-11 px-6 rounded-lg text-sm font-bold transition ${btnAccent}`}
+                className={`h-11 px-6 rounded text-sm font-bold transition-colors ${btnAccent}`}
               >
                 Input
               </button>
@@ -300,7 +300,7 @@ export function ScoreCalculatorPage({
   return (
     <div className="max-w-[1280px] mx-auto px-3 sm:px-4 py-3 sm:py-5 space-y-3.5 sm:space-y-4">
       {/* Mobile Sticky Live Scoreboard Bar */}
-      <div className="md:hidden sticky top-12 z-30 -mx-3 px-3 py-2 bg-[#0c0e12] border-b border-[#252b3b] flex items-center justify-between gap-2">
+      <div className="md:hidden sticky top-12 z-30 -mx-3 px-3 py-2 bg-[#090b0f] border-b border-[#1f2533] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-purple-500 shrink-0" aria-hidden="true" />
@@ -332,10 +332,10 @@ export function ScoreCalculatorPage({
           <button
             type="button"
             onClick={handleToggleFinalStretch}
-            className={`min-h-[38px] px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+            className={`min-h-[38px] px-2.5 py-1 rounded text-[11px] font-bold border ${
               match.isFinalStretch
-                ? 'bg-amber-500 text-slate-950 border-amber-400'
-                : 'bg-[#13161d] text-slate-200 border-[#3a4459]'
+                ? 'bg-[#f5b951] text-[#090b0f] border-[#f5b951]'
+                : 'bg-[#10131a] text-[#d4dce8] border-[#5c6882]'
             }`}
           >
             2x {match.isFinalStretch ? 'ON' : 'OFF'}
@@ -345,7 +345,7 @@ export function ScoreCalculatorPage({
             aria-label="Undo skor terakhir"
             onClick={handleUndo}
             disabled={match.logs.length === 0}
-            className="min-w-[40px] min-h-[38px] flex items-center justify-center rounded-lg bg-[#13161d] disabled:opacity-40 text-slate-200 border border-[#3a4459]"
+            className="min-w-[40px] min-h-[38px] flex items-center justify-center rounded bg-[#10131a] disabled:opacity-40 text-[#d4dce8] border border-[#5c6882]"
             title="Undo"
           >
             <Undo2 className="w-4 h-4" aria-hidden="true" />
@@ -378,10 +378,10 @@ export function ScoreCalculatorPage({
           <button
             type="button"
             onClick={handleToggleFinalStretch}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border cursor-pointer transition ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold border transition-colors ${
               match.isFinalStretch
-                ? 'bg-amber-500 text-slate-950 border-amber-400'
-                : 'bg-[#13161d] text-slate-300 border-[#262c3a] hover:border-slate-500'
+                ? 'bg-[#f5b951] text-[#090b0f] border-[#f5b951]'
+                : 'bg-[#10131a] text-[#d4dce8] border-[#5c6882] hover:text-[#f8fafc]'
             }`}
           >
             <Zap className="w-3.5 h-3.5" />
@@ -391,21 +391,21 @@ export function ScoreCalculatorPage({
             type="button"
             onClick={handleUndo}
             disabled={match.logs.length === 0}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#13161d] hover:bg-[#1a1f2b] disabled:opacity-40 text-xs text-slate-200 border border-[#262c3a] cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#10131a] hover:bg-[#1b212e] disabled:opacity-40 text-xs text-[#d4dce8] border border-[#5c6882]"
           >
             <Undo2 className="w-3.5 h-3.5" /> Undo
           </button>
           <button
             type="button"
             onClick={handleReset}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#13161d] hover:bg-red-950/60 hover:text-red-300 text-xs text-slate-200 border border-[#262c3a] cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#10131a] hover:bg-[#c82d42]/20 hover:text-[#f88996] text-xs text-[#d4dce8] border border-[#5c6882]"
           >
             <RotateCcw className="w-3.5 h-3.5" /> Reset
           </button>
           <button
             type="button"
             onClick={handleCopyDiscord}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#13161d] hover:bg-[#1a1f2b] text-xs text-slate-200 border border-[#262c3a] cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#10131a] hover:bg-[#1b212e] text-xs text-[#d4dce8] border border-[#5c6882]"
           >
             <Copy className="w-3.5 h-3.5" /> Salin
           </button>
@@ -419,7 +419,7 @@ export function ScoreCalculatorPage({
       </div>
 
       {/* Single Focused Tactical Advice Strip: ONLY for Left Team (Tim Ungu) */}
-      <div className="rounded-xl border border-purple-500/35 bg-[#13161d] px-4 py-3 flex flex-wrap items-start justify-between gap-2.5">
+      <div className="rounded-md border border-[#6d3be8]/45 bg-[#10131a] px-4 py-3 flex flex-wrap items-start justify-between gap-2.5">
         <div className="flex items-start gap-2.5 min-w-0 flex-1">
           <ShieldCheck className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
           <div className="text-xs leading-relaxed">
@@ -447,7 +447,7 @@ export function ScoreCalculatorPage({
       </div>
 
       {/* Bigger Theia Sky Ruins (Map Rayquaza) Goal Tracker */}
-      <div className="rounded-xl border border-[#232836] bg-[#13161d] p-3.5 sm:p-5 space-y-3.5">
+      <div className="rounded-md border border-[#1f2533] bg-[#10131a] p-3.5 sm:p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">
             Peta Theia Sky Ruins (Klik Goal Target)
@@ -458,8 +458,8 @@ export function ScoreCalculatorPage({
         {/* Mobile Compact 2-Side Goal Map (lg:hidden) */}
         <div className="lg:hidden space-y-2.5">
           <div className="grid grid-cols-2 gap-2">
-            <div className="px-2.5 py-2 rounded-lg bg-[#0c0e12] border border-[#232836] flex items-center justify-between gap-1.5">
-              <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-300">
+            <div className="px-2.5 py-2 rounded bg-[#141821] border border-[#1f2533] flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1 text-[10px] font-semibold text-[#d4dce8]">
                 <RegielekiIcon className="w-3.5 h-3.5 shrink-0" /> Eleki
               </div>
               <div className="flex items-center gap-1">
@@ -467,7 +467,7 @@ export function ScoreCalculatorPage({
                   type="button"
                   onClick={() => handleRegieleki('left')}
                   aria-label={`Regieleki +20 untuk ${match.left.name}`}
-                  className="min-h-[38px] px-3 rounded-md bg-purple-600 text-xs font-bold text-white"
+                  className="min-h-[38px] px-3 rounded-[3px] bg-[#6d3be8] text-xs font-bold text-white"
                 >
                   +20
                 </button>
@@ -475,15 +475,15 @@ export function ScoreCalculatorPage({
                   type="button"
                   onClick={() => handleRegieleki('right')}
                   aria-label={`Regieleki +20 untuk ${match.right.name}`}
-                  className="min-h-[38px] px-3 rounded-md bg-orange-500 text-xs font-bold text-slate-950"
+                  className="min-h-[38px] px-3 rounded-[3px] bg-[#e58632] text-xs font-bold text-[#090b0f]"
                 >
                   +20
                 </button>
               </div>
             </div>
-            <div className="px-2.5 py-2 rounded-lg bg-[#0c0e12] border border-[#232836] flex items-center justify-center gap-1.5">
+            <div className="px-2.5 py-2 rounded bg-[#141821] border border-[#1f2533] flex items-center justify-center gap-1.5">
               <RayquazaIcon className="w-4 h-4 shrink-0" />
-              <span className="font-display font-bold text-[11px] text-emerald-400">
+              <span className="font-display font-bold text-[11px] text-[#4ade80]">
                 Rayquaza {match.isFinalStretch ? '· 2x' : ''}
               </span>
             </div>
@@ -522,15 +522,15 @@ export function ScoreCalculatorPage({
               {renderGoalButton('left', 'top-t1')}
             </div>
 
-            <div className="px-2.5 py-2.5 rounded-xl bg-[#0c0e12] border border-[#232836] flex flex-col items-center gap-1.5">
-              <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-300">
+            <div className="px-2.5 py-2.5 rounded bg-[#141821] border border-[#1f2533] flex flex-col items-center gap-1.5">
+              <div className="flex items-center gap-1 text-[11px] font-semibold text-[#d4dce8]">
                 <RegielekiIcon className="w-3.5 h-3.5" /> Regieleki
               </div>
               <div className="grid grid-cols-2 gap-1.5 w-full">
                 <button
                   type="button"
                   onClick={() => handleRegieleki('left')}
-                  className="py-1.5 rounded-md bg-purple-600/85 hover:bg-purple-500 text-[10px] font-bold text-white cursor-pointer"
+                  className="py-1.5 rounded-[3px] bg-[#6d3be8] hover:bg-[#7b4df0] text-[10px] font-bold text-white"
                 >
                   +20
                 </button>
@@ -538,7 +538,7 @@ export function ScoreCalculatorPage({
                   type="button"
                   onClick={() => handleRegieleki('right')}
                   aria-label={`Regieleki +20 untuk ${match.right.name}`}
-                  className="py-1.5 rounded-md bg-orange-500 hover:bg-orange-400 text-[10px] font-bold text-slate-950"
+                  className="py-1.5 rounded-[3px] bg-[#e58632] hover:bg-[#ef9748] text-[10px] font-bold text-[#090b0f]"
                 >
                   +20
                 </button>
@@ -555,10 +555,10 @@ export function ScoreCalculatorPage({
           <div className="grid grid-cols-[minmax(0,1fr)_180px_minmax(0,1fr)] gap-3 items-center">
             {renderGoalButton('left', 'base')}
 
-            <div className="py-3 px-2 rounded-xl bg-[#0c0e12] border border-[#232836] flex flex-col items-center justify-center gap-1 text-center">
+            <div className="py-3 px-2 rounded bg-[#141821] border border-[#1f2533] flex flex-col items-center justify-center gap-1 text-center">
               <RayquazaIcon className="w-5 h-5 shrink-0" />
-              <span className="font-display font-bold text-xs text-emerald-400">Rayquaza Pit</span>
-              <span className="text-[10px] text-slate-500">
+              <span className="font-display font-bold text-xs text-[#4ade80]">Rayquaza Pit</span>
+              <span className="text-[10px] text-[#9aa5b8]">
                 {match.isFinalStretch ? '2x Aktif' : 'Spawn 2:00'}
               </span>
             </div>
@@ -573,7 +573,7 @@ export function ScoreCalculatorPage({
               {renderGoalButton('left', 'bot-t1')}
             </div>
 
-            <div className="py-3 px-3 rounded-xl bg-[#0c0e12] border border-[#232836] text-center text-xs text-slate-500">
+            <div className="py-3 px-3 rounded bg-[#141821] border border-[#1f2533] text-center text-xs text-[#9aa5b8]">
               Bottom Lane
             </div>
 
@@ -586,7 +586,7 @@ export function ScoreCalculatorPage({
       </div>
 
       {/* Compact Score Log */}
-      <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4">
+      <div className="rounded-md border border-[#1f2533] bg-[#10131a] p-4">
         <div className="flex items-center justify-between mb-2.5">
           <h3 className="font-display font-bold text-sm text-white">
             Log Skor ({match.logs.length})
@@ -599,7 +599,7 @@ export function ScoreCalculatorPage({
             {match.logs.map((log) => (
               <div
                 key={log.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-md bg-[#0c0e12] border border-[#252b3b] text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded bg-[#141821] border border-[#1f2533] text-xs"
               >
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] font-mono text-slate-400">{log.timestamp}</span>

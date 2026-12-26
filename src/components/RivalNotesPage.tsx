@@ -363,8 +363,8 @@ export function RivalNotesPage({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="rounded-xl border border-purple-500/35 bg-[#13161d] p-4">
-              <label htmlFor="rival-fp-plan" className="font-display font-bold text-xs uppercase tracking-wider text-purple-400 block mb-1.5">
+            <div className="rounded-md border border-[#6d3be8]/45 bg-[#10131a] p-4">
+              <label htmlFor="rival-fp-plan" className="font-display font-bold text-xs uppercase tracking-wider text-[#b794ff] block mb-1.5">
                 Gameplan First Pick (Tim Ungu)
               </label>
               <textarea
@@ -373,12 +373,12 @@ export function RivalNotesPage({
                 value={selectedTeam.firstPickPlan}
                 onChange={(e) => updateSelectedTeam((t) => ({ ...t, firstPickPlan: e.target.value }))}
                 placeholder="Rencana ban & pick saat First Pick..."
-                className="w-full p-2.5 rounded-md bg-[#0c0e12] border border-[#232836] text-xs text-slate-200 focus:outline-none focus:border-purple-500"
+                className="w-full p-2.5 rounded bg-[#141821] border border-[#5c6882] text-xs text-[#d4dce8]"
               />
             </div>
 
-            <div className="rounded-xl border border-orange-500/35 bg-[#13161d] p-4">
-              <label htmlFor="rival-sp-plan" className="font-display font-bold text-xs uppercase tracking-wider text-orange-400 block mb-1.5">
+            <div className="rounded-md border border-[#e58632]/45 bg-[#10131a] p-4">
+              <label htmlFor="rival-sp-plan" className="font-display font-bold text-xs uppercase tracking-wider text-[#f2a866] block mb-1.5">
                 Gameplan Second Pick (Tim Oren)
               </label>
               <textarea
@@ -387,12 +387,12 @@ export function RivalNotesPage({
                 value={selectedTeam.secondPickPlan}
                 onChange={(e) => updateSelectedTeam((t) => ({ ...t, secondPickPlan: e.target.value }))}
                 placeholder="Rencana ban & pick saat Second Pick..."
-                className="w-full p-2.5 rounded-md bg-[#0c0e12] border border-[#232836] text-xs text-slate-200 focus:outline-none focus:border-orange-500"
+                className="w-full p-2.5 rounded bg-[#141821] border border-[#5c6882] text-xs text-[#d4dce8]"
               />
             </div>
 
-            <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4">
-              <label htmlFor="rival-counter-plan" className="font-display font-bold text-xs uppercase tracking-wider text-slate-300 block mb-1.5">
+            <div className="rounded-md border border-[#1f2533] bg-[#10131a] p-4">
+              <label htmlFor="rival-counter-plan" className="font-display font-bold text-xs uppercase tracking-wider text-[#d4dce8] block mb-1.5">
                 Rencana Counter Tim Kita
               </label>
               <textarea
@@ -401,7 +401,7 @@ export function RivalNotesPage({
                 value={selectedTeam.counterPlan}
                 onChange={(e) => updateSelectedTeam((t) => ({ ...t, counterPlan: e.target.value }))}
                 placeholder="Kunci counter komposisi mereka..."
-                className="w-full p-2.5 rounded-md bg-[#0c0e12] border border-[#232836] text-xs text-slate-200 focus:outline-none focus:border-slate-500"
+                className="w-full p-2.5 rounded bg-[#141821] border border-[#5c6882] text-xs text-[#d4dce8]"
               />
             </div>
           </div>
@@ -416,7 +416,7 @@ export function RivalNotesPage({
           />
         </div>
       ) : (
-        <div className="rounded-xl border border-[#232836] bg-[#13161d] p-10 text-center text-sm text-slate-400">
+        <div className="rounded-md border border-[#1f2533] bg-[#10131a] p-10 text-center text-sm text-[#9aa5b8]">
           Pilih atau tambahkan Tim LCQ di sebelah kiri.
         </div>
       )}

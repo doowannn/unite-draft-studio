@@ -53,7 +53,7 @@ export function TeamDetailColumn({
 
   if (analysis.pokemon.length === 0) {
     return (
-      <div className="p-6 rounded-xl border border-[#252b3b] bg-[#0c0e12] text-center text-xs text-slate-400">
+      <div className="p-6 rounded-md border border-[#1f2533] bg-[#141821] text-center text-xs text-[#9aa5b8]">
         Belum ada pick untuk <strong className="text-slate-200">{teamName}</strong>.
       </div>
     );
@@ -212,7 +212,7 @@ export function TeamDetailColumn({
                 {winConditions.map((wc) => (
                   <div
                     key={wc.key}
-                    className="p-2.5 rounded-lg bg-[#13161d] border border-emerald-500/30 space-y-0.5"
+                    className="p-2.5 rounded bg-[#10131a] border border-emerald-500/35 space-y-0.5"
                   >
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[11px] font-bold text-emerald-300">{wc.title}</span>
@@ -257,7 +257,7 @@ export function TeamDetailColumn({
               {analysis.weaknesses.map((w, idx) => (
                 <div
                   key={idx}
-                  className="p-2.5 rounded-lg bg-[#13161d] border border-amber-500/30 space-y-1"
+                  className="p-2.5 rounded bg-[#10131a] border border-amber-500/35 space-y-1"
                 >
                   <div className="text-xs font-bold text-amber-300">{w.title}</div>
                   <p className="text-[11px] text-slate-300 leading-relaxed">{w.explanation}</p>
@@ -313,7 +313,7 @@ export function TeamDetailColumn({
           })}
         </div>
         {activeTrait && (
-          <div className="px-2.5 py-2 rounded-lg bg-[#13161d] border border-purple-500/35 text-[11px] text-slate-200">
+          <div className="px-2.5 py-2 rounded bg-[#10131a] border border-[#6d3be8]/45 text-[11px] text-[#d4dce8]">
             <strong className="text-purple-300">{activeTrait.label}:</strong> {activeTrait.desc}
           </div>
         )}
@@ -429,7 +429,7 @@ export function TeamDetailColumn({
             return (
               <div
                 key={p.slug}
-                className="flex items-center gap-2.5 p-2 rounded-lg bg-[#13161d] border border-[#252b3b]"
+                className="flex items-center gap-2.5 p-2 rounded bg-[#10131a] border border-[#1f2533]"
               >
                 <PokemonAvatar slug={p.slug} size="sm" />
                 <div className="min-w-0 flex-1">

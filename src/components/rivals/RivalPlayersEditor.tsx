@@ -164,7 +164,7 @@ export function RivalPlayersEditor({
                       value={pl.ign}
                       onChange={(e) => onUpdatePlayer(pl.id, (p) => ({ ...p, ign: e.target.value }))}
                       placeholder={`IGN Player ${pl.slotNumber}`}
-                      className="w-full px-2.5 py-1.5 rounded bg-[#0c0e12] border border-[#232836] text-xs font-semibold text-white focus:outline-none focus:border-slate-500"
+                      className="w-full px-2.5 py-1.5 rounded bg-[#141821] border border-[#5c6882] text-xs font-semibold text-[#f8fafc]"
                     />
                   </div>
                   <select
@@ -173,7 +173,7 @@ export function RivalPlayersEditor({
                     onChange={(e) =>
                       onUpdatePlayer(pl.id, (p) => ({ ...p, role: e.target.value as PlayerRole }))
                     }
-                    className="w-full px-2.5 py-1.5 rounded bg-[#0c0e12] border border-[#232836] text-xs font-medium text-slate-200"
+                    className="w-full px-2.5 py-1.5 rounded bg-[#141821] border border-[#5c6882] text-xs font-medium text-[#d4dce8]"
                   >
                     {PLAYER_ROLES.map((r) => (
                       <option key={r} value={r}>
@@ -247,7 +247,7 @@ export function RivalPlayersEditor({
                       onUpdatePlayer(pl.id, (p) => ({ ...p, playerNotes: e.target.value }))
                     }
                     placeholder="Catat kebiasaan lane, item favorit, timing rotasi, posisi teamfight..."
-                    className="w-full px-3 py-2 rounded-lg bg-[#0c0e12] border border-[#232836] text-sm text-slate-200 leading-relaxed focus:outline-none focus:border-slate-500 resize-y"
+                    className="w-full px-3 py-2 rounded bg-[#141821] border border-[#5c6882] text-sm text-[#d4dce8] leading-relaxed resize-y"
                   />
                 </td>
               </tr>

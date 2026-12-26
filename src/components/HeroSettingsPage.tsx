@@ -172,7 +172,7 @@ export function HeroSettingsPage({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari hero atau No. Pokedex..."
-            className="w-full h-10 lg:h-auto pl-8 pr-2.5 py-1.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
+            className="w-full h-10 lg:h-auto pl-8 pr-2.5 py-1.5 rounded bg-[#141821] border border-[#5c6882] text-xs text-[#f8fafc]"
           />
         </div>
 
@@ -182,10 +182,10 @@ export function HeroSettingsPage({
               key={r}
               type="button"
               onClick={() => setRoleFilter(r)}
-              className={`flex items-center gap-1 min-h-[36px] lg:min-h-0 px-2.5 lg:px-2 py-1 rounded-lg text-[10px] font-medium border shrink-0 ${
+              className={`flex items-center gap-1 min-h-[36px] lg:min-h-0 px-2.5 lg:px-2 py-1 rounded text-[10px] font-medium border shrink-0 ${
                 roleFilter === r
-                  ? 'bg-[#232938] border-slate-400 text-white'
-                  : 'bg-[#0c0e12] border-[#252b3b] text-slate-300 hover:text-white'
+                  ? 'bg-[#1b212e] border-[#64748b] text-[#f8fafc]'
+                  : 'bg-[#141821] border-[#1f2533] text-[#9aa5b8] hover:text-[#f8fafc]'
               }`}
             >
               {r !== 'All' && <RoleIcon role={r} className="w-3 h-3" />}
@@ -209,8 +209,8 @@ export function HeroSettingsPage({
                 onClick={() => setSelectedSlug(p.slug)}
                 className={`shrink-0 flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-lg border text-left transition ${
                   active
-                    ? 'bg-[#1c212e] border-purple-400 text-white'
-                    : 'bg-[#0c0e12] border-[#252b3b] text-slate-300'
+                    ? 'bg-[#1b212e] border-[#b794ff] text-[#f8fafc]'
+                    : 'bg-[#141821] border-[#1f2533] text-[#d4dce8]'
                 }`}
               >
                 <PokemonAvatar slug={p.slug} size="xs" />
@@ -239,10 +239,10 @@ export function HeroSettingsPage({
                 key={p.slug}
                 type="button"
                 onClick={() => setSelectedSlug(p.slug)}
-                className={`w-full flex items-center gap-2.5 p-2 rounded-lg border text-left transition cursor-pointer ${
+                className={`w-full flex items-center gap-2.5 p-2 rounded border text-left transition-colors ${
                   active
-                    ? 'bg-[#1c212e] border-purple-500/70'
-                    : 'bg-[#0c0e12] border-[#232836] hover:border-slate-600'
+                    ? 'bg-[#1b212e] border-[#b794ff]'
+                    : 'bg-[#141821] border-[#1f2533] hover:border-[#5c6882]'
                 }`}
               >
                 <PokemonAvatar slug={p.slug} size="sm" />
@@ -274,7 +274,7 @@ export function HeroSettingsPage({
       {/* Right Panel: Selected Hero Configuration */}
       <div className="space-y-4 min-w-0">
         {/* Hero Header */}
-        <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="rounded-md border border-[#1f2533] bg-[#10131a] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <PokemonAvatar slug={selectedPokemon.slug} size="lg" />
             <div>
@@ -309,7 +309,7 @@ export function HeroSettingsPage({
         </div>
 
         {/* 1. Rekomendasi Route */}
-        <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4 space-y-2.5">
+        <div className="rounded-md border border-[#1f2533] bg-[#10131a] p-4 space-y-2.5">
           <div>
             <h3 className="font-display font-bold text-sm text-white">Rekomendasi Route</h3>
             <p className="text-xs text-slate-400">
@@ -339,7 +339,7 @@ export function HeroSettingsPage({
         </div>
 
         {/* 2. Default Skill & Build */}
-        <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4 space-y-3">
+        <div className="rounded-md border border-[#1f2533] bg-[#10131a] p-4 space-y-3">
           <div>
             <h3 className="font-display font-bold text-sm text-white">
               Default Skill &amp; Build (Otomatis Terisi Saat Pick)
@@ -358,7 +358,7 @@ export function HeroSettingsPage({
                 id="hero-default-move1"
                 value={effectiveMove1}
                 onChange={(e) => updateHeroOverride({ defaultMove1: e.target.value })}
-                className="w-full h-11 sm:h-9 px-3 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
+                className="w-full h-11 sm:h-9 px-3 rounded bg-[#141821] border border-[#5c6882] text-xs text-[#f8fafc]"
               >
                 <option value="">-- Pilih Skill 1 --</option>
                 {selectedPokemon.moves.slot1.map((m) => (
@@ -376,7 +376,7 @@ export function HeroSettingsPage({
                 id="hero-default-move2"
                 value={effectiveMove2}
                 onChange={(e) => updateHeroOverride({ defaultMove2: e.target.value })}
-                className="w-full h-11 sm:h-9 px-3 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
+                className="w-full h-11 sm:h-9 px-3 rounded bg-[#141821] border border-[#5c6882] text-xs text-[#f8fafc]"
               >
                 <option value="">-- Pilih Skill 2 --</option>
                 {selectedPokemon.moves.slot2.map((m) => (
@@ -406,7 +406,7 @@ export function HeroSettingsPage({
                     nextItems[idx] = e.target.value;
                     updateHeroOverride({ defaultHeldItems: nextItems });
                   }}
-                  className="w-full h-11 sm:h-9 px-2.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
+                  className="w-full h-11 sm:h-9 px-2.5 rounded bg-[#141821] border border-[#5c6882] text-xs text-[#f8fafc]"
                 >
                   <option value="">-- Item {idx + 1} --</option>
                   {HELD_ITEMS.map((it) => (
@@ -426,7 +426,7 @@ export function HeroSettingsPage({
                 id="hero-battle-item"
                 value={effectiveBattleItem}
                 onChange={(e) => updateHeroOverride({ defaultBattleItem: e.target.value })}
-                className="w-full h-11 sm:h-9 px-2.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
+                className="w-full h-11 sm:h-9 px-2.5 rounded bg-[#141821] border border-[#5c6882] text-xs text-[#f8fafc]"
               >
                 {BATTLE_ITEMS.map((bi) => (
                   <option key={bi} value={bi}>
@@ -439,7 +439,7 @@ export function HeroSettingsPage({
         </div>
 
         {/* 3. Archetype Sinergi */}
-        <div className="rounded-xl border border-[#232836] bg-[#13161d] p-4 space-y-2.5">
+        <div className="rounded-md border border-[#1f2533] bg-[#10131a] p-4 space-y-2.5">
           <div>
             <h3 className="font-display font-bold text-sm text-white">
               Archetype Sinergi &amp; Kombo
@@ -475,7 +475,7 @@ export function HeroSettingsPage({
           {activeArchKey && (() => {
             const meta = ALL_ARCHETYPES.find((a) => a.key === activeArchKey);
             return meta ? (
-              <p className="text-[11px] text-slate-300 bg-[#0c0e12] border border-[#252b3b] rounded-lg px-3 py-2">
+              <p className="text-[11px] text-[#d4dce8] bg-[#141821] border border-[#1f2533] rounded px-3 py-2">
                 <strong className="text-emerald-300">{meta.label}:</strong> {meta.desc}
               </p>
             ) : null;
@@ -483,7 +483,7 @@ export function HeroSettingsPage({
         </div>
 
         {/* 4. 14 Trait Analisis */}
-        <div className="rounded-xl border border-[#252b3b] bg-[#13161d] p-4 space-y-2.5">
+        <div className="rounded-md border border-[#1f2533] bg-[#10131a] p-4 space-y-2.5">
           <div>
             <h3 className="font-display font-bold text-sm text-white">
               {ALL_TRAITS.length} Trait Analisis Tim ({effectiveTraits.length} aktif)
@@ -519,7 +519,7 @@ export function HeroSettingsPage({
           {activeTraitKey && (() => {
             const meta = ALL_TRAITS.find((t) => t.key === activeTraitKey);
             return meta ? (
-              <p className="text-[11px] text-slate-300 bg-[#0c0e12] border border-[#252b3b] rounded-lg px-3 py-2">
+              <p className="text-[11px] text-[#d4dce8] bg-[#141821] border border-[#1f2533] rounded px-3 py-2">
                 <strong className="text-purple-300">{meta.label}:</strong> {meta.desc}
               </p>
             ) : null;

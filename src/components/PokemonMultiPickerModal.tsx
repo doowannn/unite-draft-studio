@@ -69,7 +69,7 @@ export function PokemonMultiPickerModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-t-2xl sm:rounded-xl bg-[#13161d] border-t sm:border border-[#3a4459] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-5 max-h-[90dvh] sm:max-h-[85vh] flex flex-col"
+        className="w-full max-w-2xl rounded-t-md sm:rounded-md bg-[#10131a] border-t sm:border border-[#5c6882] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-5 max-h-[90dvh] sm:max-h-[85vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-3 border-b border-[#252b3b]">
@@ -99,7 +99,7 @@ export function PokemonMultiPickerModal({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama atau nomor Pokédex..."
               autoFocus
-              className="w-full h-10 sm:h-auto pl-8 pr-3 py-1.5 rounded-lg bg-[#0c0e12] border border-[#3a4459] text-xs text-white"
+              className="w-full h-10 sm:h-auto pl-8 pr-3 py-1.5 rounded bg-[#141821] border border-[#5c6882] text-xs text-[#f8fafc]"
             />
           </div>
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar sm:flex-wrap">
@@ -108,10 +108,10 @@ export function PokemonMultiPickerModal({
                 key={r}
                 type="button"
                 onClick={() => setRole(r)}
-                className={`min-h-[36px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-lg text-[11px] font-medium border shrink-0 ${
+                className={`min-h-[36px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded text-[11px] font-medium border shrink-0 ${
                   role === r
-                    ? 'bg-[#232938] border-slate-400 text-white'
-                    : 'bg-[#0c0e12] border-[#252b3b] text-slate-300 hover:text-white'
+                    ? 'bg-[#1b212e] border-[#64748b] text-[#f8fafc]'
+                    : 'bg-[#141821] border-[#1f2533] text-[#9aa5b8] hover:text-[#f8fafc]'
                 }`}
               >
                 {r === 'All' ? 'Semua' : r}
@@ -158,7 +158,7 @@ export function PokemonMultiPickerModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:w-auto h-11 sm:h-auto px-5 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-semibold text-white"
+            className="w-full sm:w-auto h-11 sm:h-auto px-5 py-2 rounded bg-[#6d3be8] hover:bg-[#7b4df0] text-xs font-semibold text-white"
           >
             Selesai
           </button>

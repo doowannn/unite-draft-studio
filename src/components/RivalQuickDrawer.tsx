@@ -74,7 +74,7 @@ export function RivalQuickDrawer({ team, onClose, draftContext }: RivalQuickDraw
           type="button"
           onClick={() => draftContext.onSelectPokemon(slug)}
           title={`Klik untuk ${actionVerb} ${name} (${draftContext.activeSlotLabel})`}
-          className={`group flex items-center gap-1.5 rounded-md bg-[#13161d] border border-[#2a3142] hover:border-purple-400 hover:bg-[#1a2030] text-xs text-slate-100 cursor-pointer transition ${
+          className={`group flex items-center gap-1.5 rounded bg-[#141821] border border-[#5c6882] hover:border-[#b794ff] hover:bg-[#1b212e] text-xs text-[#f8fafc] transition-colors ${
             compact ? 'pr-1.5 py-0.5 pl-0.5' : 'pr-2 py-0.5 pl-0.5'
           }`}
         >
@@ -99,9 +99,9 @@ export function RivalQuickDrawer({ team, onClose, draftContext }: RivalQuickDraw
       <div
         key={slug}
         title={status !== 'available' ? `${name} (${status.toUpperCase()})` : name}
-        className={`flex items-center gap-1.5 rounded-md bg-[#13161d] border border-[#232836] text-xs ${
+        className={`flex items-center gap-1.5 rounded bg-[#141821] border border-[#1f2533] text-xs ${
           compact ? 'pr-1.5 py-0.5 pl-0.5' : 'pr-2 py-0.5 pl-0.5'
-        } ${status !== 'available' ? 'opacity-50 grayscale-[35%]' : 'text-slate-200'}`}
+        } ${status !== 'available' ? 'opacity-50 grayscale-[35%]' : 'text-[#d4dce8]'}`}
       >
         <PokemonAvatar slug={slug} size="xs" />
         <span className={compact ? 'text-[11px] text-slate-300' : 'text-xs text-slate-200'}>
@@ -120,7 +120,7 @@ export function RivalQuickDrawer({ team, onClose, draftContext }: RivalQuickDraw
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-[#13161d] border-l border-[#232836] h-full overflow-y-auto p-5 pb-20 sm:pb-5 space-y-4"
+        className="w-full max-w-lg bg-[#10131a] border-l border-[#1f2533] h-full overflow-y-auto p-5 pb-20 sm:pb-5 space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-[#232836] pb-3">
@@ -149,7 +149,7 @@ export function RivalQuickDrawer({ team, onClose, draftContext }: RivalQuickDraw
                 ? draftContext.activePhase === 'ban'
                   ? 'bg-red-950/25 border-red-500/40 text-red-200'
                   : 'bg-purple-950/25 border-purple-500/40 text-purple-200'
-                : 'bg-[#0c0e12] border-[#232836] text-slate-400'
+                : 'bg-[#141821] border-[#1f2533] text-[#9aa5b8]'
             }`}
           >
             <div className="flex items-center gap-2 min-w-0">
@@ -171,28 +171,28 @@ export function RivalQuickDrawer({ team, onClose, draftContext }: RivalQuickDraw
         )}
 
         <div className="grid grid-cols-1 gap-2.5">
-          <div className="p-3 rounded-lg bg-[#0c0e12] border border-purple-500/35">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-purple-400 mb-2">
+          <div className="p-3 rounded bg-[#141821] border border-[#6d3be8]/45">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#b794ff] mb-2">
               <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" /> Target Bans: First Pick (Ungu)
             </div>
             <div className="flex flex-wrap gap-1.5">
               {(team.firstPickBans || []).length > 0 ? (
                 team.firstPickBans.map((slug) => renderHeroChip(slug))
               ) : (
-                <span className="text-xs text-slate-400">Belum diatur.</span>
+                <span className="text-xs text-[#9aa5b8]">Belum diatur.</span>
               )}
             </div>
           </div>
 
-          <div className="p-3 rounded-lg bg-[#0c0e12] border border-orange-500/35">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-orange-400 mb-2">
+          <div className="p-3 rounded bg-[#141821] border border-[#e58632]/45">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#f2a866] mb-2">
               <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" /> Target Bans: Second Pick (Oren)
             </div>
             <div className="flex flex-wrap gap-1.5">
               {(team.secondPickBans || []).length > 0 ? (
                 team.secondPickBans.map((slug) => renderHeroChip(slug))
               ) : (
-                <span className="text-xs text-slate-400">Belum diatur.</span>
+                <span className="text-xs text-[#9aa5b8]">Belum diatur.</span>
               )}
             </div>
           </div>
@@ -206,7 +206,7 @@ export function RivalQuickDrawer({ team, onClose, draftContext }: RivalQuickDraw
             {team.players.map((pl) => (
               <div
                 key={pl.id}
-                className="p-2.5 rounded-lg bg-[#0c0e12] border border-[#232836] space-y-1.5"
+                className="p-2.5 rounded bg-[#141821] border border-[#1f2533] space-y-1.5"
               >
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-white">
@@ -246,33 +246,33 @@ export function RivalQuickDrawer({ team, onClose, draftContext }: RivalQuickDraw
 
         <div className="space-y-2.5 text-xs">
           {team.firstPickPlan && (
-            <div className="p-3 rounded-lg bg-[#0c0e12] border border-purple-500/35">
-              <div className="font-semibold text-purple-400 mb-1">Gameplan First Pick (Ungu)</div>
-              <p className="text-slate-300 whitespace-pre-line">{team.firstPickPlan}</p>
+            <div className="p-3 rounded bg-[#141821] border border-[#6d3be8]/45">
+              <div className="font-semibold text-[#b794ff] mb-1">Gameplan First Pick (Ungu)</div>
+              <p className="text-[#d4dce8] whitespace-pre-line">{team.firstPickPlan}</p>
             </div>
           )}
           {team.secondPickPlan && (
-            <div className="p-3 rounded-lg bg-[#0c0e12] border border-orange-500/35">
-              <div className="font-semibold text-orange-400 mb-1">Gameplan Second Pick (Oren)</div>
-              <p className="text-slate-300 whitespace-pre-line">{team.secondPickPlan}</p>
+            <div className="p-3 rounded bg-[#141821] border border-[#e58632]/45">
+              <div className="font-semibold text-[#f2a866] mb-1">Gameplan Second Pick (Oren)</div>
+              <p className="text-[#d4dce8] whitespace-pre-line">{team.secondPickPlan}</p>
             </div>
           )}
           {team.draftHabits && (
-            <div className="p-3 rounded-lg bg-[#0c0e12] border border-[#232836]">
-              <div className="font-semibold text-slate-200 mb-1">Habit saat Draft</div>
-              <p className="text-slate-400 whitespace-pre-line">{team.draftHabits}</p>
+            <div className="p-3 rounded bg-[#141821] border border-[#1f2533]">
+              <div className="font-semibold text-[#f8fafc] mb-1">Habit saat Draft</div>
+              <p className="text-[#9aa5b8] whitespace-pre-line">{team.draftHabits}</p>
             </div>
           )}
           {team.inGameHabits && (
-            <div className="p-3 rounded-lg bg-[#0c0e12] border border-[#232836]">
-              <div className="font-semibold text-slate-200 mb-1">Habit saat In-Game</div>
-              <p className="text-slate-400 whitespace-pre-line">{team.inGameHabits}</p>
+            <div className="p-3 rounded bg-[#141821] border border-[#1f2533]">
+              <div className="font-semibold text-[#f8fafc] mb-1">Habit saat In-Game</div>
+              <p className="text-[#9aa5b8] whitespace-pre-line">{team.inGameHabits}</p>
             </div>
           )}
           {team.counterPlan && (
-            <div className="p-3 rounded-lg bg-[#0c0e12] border border-emerald-500/35">
-              <div className="font-semibold text-emerald-400 mb-1">Counter Plan</div>
-              <p className="text-slate-300 whitespace-pre-line">{team.counterPlan}</p>
+            <div className="p-3 rounded bg-[#141821] border border-[#4ade80]/40">
+              <div className="font-semibold text-[#4ade80] mb-1">Counter Plan</div>
+              <p className="text-[#d4dce8] whitespace-pre-line">{team.counterPlan}</p>
             </div>
           )}
         </div>
