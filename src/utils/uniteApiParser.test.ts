@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildUniteApiUrl,
+  classifyPlayerQuery,
   extractUniteApiId,
   parseUniteApiMetaHtml,
+  parseUniteApiSearchHtml,
   parseUniteApiSmartPaste,
   resolvePokemonSlugFromText,
   suggestPoolTiersFromStats,
@@ -104,5 +106,165 @@ describe('uniteApiParser', () => {
     expect(tiers.mustBan).toEqual(['blaziken', 'zacian']);
     expect(tiers.primary).toEqual(['mimikyu', 'urshifu', 'raichu']);
     expect(tiers.comfort).toEqual(['umbreon']);
+  });
+
+  it('parses UniteAPI Season Pokémon cards without % sign plus header & breakdown rows', () => {
+    const sample = `
+      GUILD 4-Leaf-Clover
+      13x Master
+      2,561 MP
+      FAVORITE Zoroark
+      SEASON POKEMON
+      Zoroark
+      Games Win%
+      49 81.6
+      SEASON 49 BATTLES 40 WINS 9 LOSSES 46 MVP
+      ALL TIME 1027 BATTLES 695 WINS 332 LOSSES 740 MVP
+      2
+      Galarian Rapidash
+      Games
+      28
+      Win%
+      60.7
+    `;
+    const parsed = parseUniteApiSmartPaste(sample);
+    expect(parsed.profilePatch.guild).toBe('4-Leaf-Clover');
+    expect(parsed.profilePatch.rankSubtitle).toBe('13x Master');
+    expect(parsed.profilePatch.masterPoints).toBe(2561);
+    expect(parsed.profilePatch.favoritePokemonSlug).toBe('zoroark');
+    expect(parsed.pokemonStats).toHaveLength(2);
+    expect(parsed.pokemonStats[0]).toMatchObject({
+      slug: 'zoroark',
+      games: 49,
+      winRate: 81.6,
+      wins: 40,
+      losses: 9,
+      mvps: 46,
+      allTimeGames: 1027,
+      allTimeWins: 695,
+      allTimeLosses: 332,
+      allTimeMvps: 740,
+    });
+    expect(parsed.pokemonStats[1]).toMatchObject({
+      slug: 'rapidash',
+      games: 28,
+      winRate: 60.7,
+    });
+  });
+
+  it('parses UniteAPI multi-line Match History blocks with defaultMode fallback and explicit override', () => {
+    const sample = `
+      5 days ago
+      Theia Sky Ruins
+      5-stack
+      Surrendered
+      Galarian Rapidash
+      366 vs 627
+      12 / 12 / 0
+      147k 39% DMG
+      86k 29% TKN
+      12k 7% HEAL
+      6 days ago
+      Theia Sky Ruins
+      5-stack
+      Quick Play
+      Zoroark
+      473 vs 52
+      16 / 4 / 0
+      95k 28% DMG
+      34k 14% TKN
+      18k 21% HEAL
+    `;
+    const parsed = parseUniteApiSmartPaste(sample, 'Tournament');
+    expect(parsed.matches).toHaveLength(2);
+    expect(parsed.matches[0]).toMatchObject({
+      mode: 'Tournament',
+      result: 'loss',
+      pokemonSlug: 'rapidash',
+      arena: 'Theia Sky Ruins',
+      queueType: '5-stack',
+      surrendered: true,
+      allyScore: 366,
+      enemyScore: 627,
+      kills: 12,
+      assists: 12,
+      interrupts: 0,
+      damageDealt: 147000,
+      damageDealtPct: 39,
+      damageTaken: 86000,
+      damageTakenPct: 29,
+      healing: 12000,
+      healingPct: 7,
+      playedAt: '5 days ago',
+    });
+    // Explicit "Quick Play" overrides defaultMode
+    expect(parsed.matches[1]).toMatchObject({
+      mode: 'Quick',
+      result: 'win',
+      pokemonSlug: 'zoroark',
+      allyScore: 473,
+      enemyScore: 52,
+    });
+  });
+
+  it('classifies numeric ID, UniteAPI URL, short UID, IGN, and rejects non-UniteAPI URLs', () => {
+    expect(classifyPlayerQuery('10144190353600969420')).toEqual({
+      kind: 'direct_id',
+      trainerId: '10144190353600969420',
+    });
+    expect(classifyPlayerQuery('https://uniteapi.dev/en/p/10144190353600969420')).toEqual({
+      kind: 'direct_id',
+      trainerId: '10144190353600969420',
+    });
+    expect(classifyPlayerQuery('#qkrrhe0')).toEqual({
+      kind: 'search',
+      query: 'QKRRHE0',
+      shortUid: 'QKRRHE0',
+    });
+    expect(classifyPlayerQuery('QKRRHE0')).toEqual({
+      kind: 'search',
+      query: 'QKRRHE0',
+      shortUid: 'QKRRHE0',
+    });
+    expect(classifyPlayerQuery('CrisHeroes')).toEqual({
+      kind: 'search',
+      query: 'CrisHeroes',
+    });
+    expect(classifyPlayerQuery('氷Ƥɴɪx・oƤツ')).toEqual({
+      kind: 'search',
+      query: '氷Ƥɴɪx・oƤツ',
+    });
+    expect(classifyPlayerQuery('https://evil.example/en/p/123').kind).toBe('invalid');
+    expect(classifyPlayerQuery('../../etc/passwd').kind).toBe('invalid');
+  });
+
+  it('parses UniteAPI public search HTML into deduplicated player candidates', () => {
+    const html = `
+      <a href="/en/p/10144190353600969420">
+        <div><p class="font-medium truncate">氷Ƥɴɪx・oƤツ</p><p>Level <!-- -->92</p></div>
+        <div><span class="text-sm font-medium tabular-nums">2,561</span></div>
+      </a>
+      <a href="/en/p/10144190353600969420">duplicate</a>
+      <a href="/en/p/11802581043204784289">
+        <div><p>CrisHeroes</p><p>Level <!-- -->142</p></div>
+        <div><span>523</span></div>
+      </a>
+    `;
+    const candidates = parseUniteApiSearchHtml(html);
+    expect(candidates).toHaveLength(2);
+    expect(candidates[0]).toEqual({
+      trainerId: '10144190353600969420',
+      ign: '氷Ƥɴɪx・oƤツ',
+      level: 92,
+      masterPoints: 2561,
+      profileUrl: 'https://uniteapi.dev/en/p/10144190353600969420',
+    });
+    expect(candidates[1]).toEqual({
+      trainerId: '11802581043204784289',
+      ign: 'CrisHeroes',
+      level: 142,
+      masterPoints: 523,
+      profileUrl: 'https://uniteapi.dev/en/p/11802581043204784289',
+    });
   });
 });

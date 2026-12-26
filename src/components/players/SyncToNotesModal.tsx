@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { POKEMON_BY_SLUG } from '../../data/pokemonCatalog';
 import type { ScoutedPlayerProfile } from '../../types/player';
 import type { RivalTeam } from '../../types/rival';
+import { derivePoolStatsForSync } from '../../utils/playerMetrics';
 import { suggestPoolTiersFromStats } from '../../utils/uniteApiParser';
 import { PokemonAvatar } from '../PokemonAvatar';
 
@@ -37,8 +38,9 @@ export function SyncToNotesModal({
         ? profile.linkedPlayerId
         : selectedTeam.players[0]?.id || ''
   );
+  const effectiveStats = useMemo(() => derivePoolStatsForSync(profile), [profile]);
   const [syncIgn, setSyncIgn] = useState(true);
-  const [syncPool, setSyncPool] = useState(profile.pokemonStats.length > 0);
+  const [syncPool, setSyncPool] = useState(effectiveStats.length > 0);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -49,8 +51,8 @@ export function SyncToNotesModal({
   }, [onClose]);
 
   const suggested = useMemo(
-    () => suggestPoolTiersFromStats(profile.pokemonStats),
-    [profile.pokemonStats]
+    () => suggestPoolTiersFromStats(effectiveStats),
+    [effectiveStats]
   );
 
   return (
@@ -139,16 +141,16 @@ export function SyncToNotesModal({
             <label className="flex items-center gap-2 text-xs text-[#d4dce8]">
               <input
                 type="checkbox"
-                disabled={profile.pokemonStats.length === 0}
-                checked={syncPool && profile.pokemonStats.length > 0}
+                disabled={effectiveStats.length === 0}
+                checked={syncPool && effectiveStats.length > 0}
                 onChange={(e) => setSyncPool(e.target.checked)}
                 className="accent-[#6d3be8]"
               />
-              Sinkronkan Pool otomatis dari Pokemon Stats ({profile.pokemonStats.length} hero)
+              Sinkronkan Pool otomatis dari {profile.pokemonStats.length > 0 ? 'Season Pokemon' : '20 Match Terakhir'} ({effectiveStats.length} hero)
             </label>
           </div>
 
-          {syncPool && profile.pokemonStats.length > 0 && (
+          {syncPool && effectiveStats.length > 0 && (
             <div className="p-3 rounded bg-[#141821] border border-[#1f2533] space-y-2">
               {(
                 [
@@ -193,7 +195,7 @@ export function SyncToNotesModal({
           <button
             type="button"
             onClick={() => {
-              onConfirm({ teamId, playerId, syncIgn, syncPool: syncPool && profile.pokemonStats.length > 0 });
+              onConfirm({ teamId, playerId, syncIgn, syncPool: syncPool && effectiveStats.length > 0 });
               onClose();
             }}
             className="min-h-[38px] px-4 py-1.5 rounded bg-[#6d3be8] hover:bg-[#7b4df0] text-xs font-semibold text-white"

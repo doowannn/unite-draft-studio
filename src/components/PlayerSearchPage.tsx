@@ -1,16 +1,25 @@
-import { AlertTriangle, ExternalLink, Search, UserSearch } from 'lucide-react';
+import { AlertTriangle, ExternalLink, Search, UserSearch, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SavedDraft } from '../types/draft';
-import type { PlayerMatchEntry, PlayerPokemonStat, ScoutedPlayerProfile } from '../types/player';
+import type {
+  MatchModeFilter,
+  PlayerMatchEntry,
+  PlayerPokemonStat,
+  PlayerSearchCandidate,
+  ScoutedPlayerProfile,
+} from '../types/player';
 import type { RivalTeam } from '../types/rival';
 import { lookupUniteApiPlayer } from '../utils/playerLookup';
+import { computeModeRecentSummary, derivePoolStatsForSync } from '../utils/playerMetrics';
 import {
+  buildUniteApiSearchUrl,
   buildUniteApiUrl,
-  extractUniteApiId,
+  classifyPlayerQuery,
   suggestPoolTiersFromStats,
   type SmartPasteResult,
 } from '../utils/uniteApiParser';
 import { PlayerMatchHistoryColumn } from './players/PlayerMatchHistoryColumn';
+import { PlayerOverviewStrip, type OverviewScope } from './players/PlayerOverviewStrip';
 import { PlayerPokemonStatsColumn } from './players/PlayerPokemonStatsColumn';
 import { PlayerProfileHeader } from './players/PlayerProfileHeader';
 import { SmartPasteModal } from './players/SmartPasteModal';
@@ -44,6 +53,20 @@ interface LookupNotice {
   profileUrl?: string;
 }
 
+interface SearchCandidatesState {
+  query: string;
+  searchUrl: string;
+  candidates: PlayerSearchCandidate[];
+}
+
+function getInitials(name: string): string {
+  const clean = name.trim();
+  if (!clean) return 'UN';
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase();
+  return Array.from(clean).slice(0, 2).join('').toUpperCase();
+}
+
 export function PlayerSearchPage({
   myTeam,
   rivalTeams,
@@ -59,9 +82,14 @@ export function PlayerSearchPage({
 }: PlayerSearchPageProps) {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string>(() => scoutedPlayers[0]?.id || '');
+  const [activeMode, setActiveMode] = useState<MatchModeFilter>('All');
+  const [overviewScope, setOverviewScope] = useState<OverviewScope>('recent20');
+  const [selectedHeroSlug, setSelectedHeroSlug] = useState<string | null>(null);
+  const [showAddMatchForm, setShowAddMatchForm] = useState(false);
   const [searching, setSearching] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState<LookupNotice | null>(null);
+  const [searchResults, setSearchResults] = useState<SearchCandidatesState | null>(null);
   const [mobileSection, setMobileSection] = useState<'stats' | 'matches'>('stats');
   const [showSmartPaste, setShowSmartPaste] = useState(false);
   const [showSyncModal, setShowSyncModal] = useState(false);
@@ -73,6 +101,31 @@ export function PlayerSearchPage({
     () => scoutedPlayers.find((p) => p.id === selectedId) || scoutedPlayers[0] || null,
     [scoutedPlayers, selectedId]
   );
+
+  const handleChangeMode = useCallback((mode: MatchModeFilter) => {
+    setActiveMode(mode);
+    setSelectedHeroSlug(null);
+  }, []);
+
+  const handleSelectProfile = useCallback((id: string) => {
+    setSelectedId(id);
+    setSelectedHeroSlug(null);
+    setNotice(null);
+  }, []);
+
+  const recentSummary = useMemo(
+    () => computeModeRecentSummary(activeProfile?.matches || [], activeMode, 20),
+    [activeProfile?.matches, activeMode]
+  );
+
+  const favoriteSlug = useMemo(() => {
+    if (!activeProfile) return undefined;
+    return (
+      activeProfile.favoritePokemonSlug ||
+      recentSummary.mostUsedPokemon[0]?.slug ||
+      activeProfile.pokemonStats[0]?.slug
+    );
+  }, [activeProfile, recentSummary.mostUsedPokemon]);
 
   const linkedTeam = useMemo(
     () =>
@@ -131,10 +184,10 @@ export function PlayerSearchPage({
   }, [allTeams, query]);
 
   const savedMatches = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim().toLowerCase().replace(/^#/, '');
     if (!q) return scoutedPlayers;
     return scoutedPlayers.filter((p) =>
-      `${p.ign} ${p.trainerId} ${p.rank || ''}`.toLowerCase().includes(q)
+      `${p.ign} ${p.trainerId} ${p.shortUid || ''} ${p.rank || ''}`.toLowerCase().includes(q)
     );
   }, [scoutedPlayers, query]);
 
@@ -157,75 +210,57 @@ export function PlayerSearchPage({
         teamId?: string;
         playerId?: string;
         fallbackIgn?: string;
+        masterPointsHint?: number;
         isRefresh?: boolean;
       }
     ) => {
       const cleaned = rawQuery.trim();
       if (!cleaned) return;
-      const extractedId = extractUniteApiId(cleaned);
+      const classified = classifyPlayerQuery(cleaned);
 
-      if (!extractedId) {
-        const localHit = scoutedPlayers.find(
-          (p) =>
-            p.ign.toLowerCase().includes(cleaned.toLowerCase()) ||
-            p.trainerId.toLowerCase().includes(cleaned.toLowerCase())
-        );
-        if (localHit) {
-          setSelectedId(localHit.id);
-          setNotice(null);
-          return;
-        }
-        if (opts?.teamId && opts?.playerId) {
-          const stubId = `sp-local-${opts.teamId}-${opts.playerId}`;
-          const existing = scoutedPlayers.find((p) => p.id === stubId);
-          const profile: ScoutedPlayerProfile = existing || {
-            id: stubId,
-            trainerId: '',
-            ign: opts.fallbackIgn || cleaned,
-            linkedTeamId: opts.teamId,
-            linkedPlayerId: opts.playerId,
-            pokemonStats: [],
-            matches: [],
-            notes: '',
-            updatedAt: new Date().toISOString(),
-          };
-          upsertProfile(profile);
-          setNotice({
-            type: 'info',
-            message:
-              'Pemain ini belum memiliki Trainer ID UniteAPI. Tambahkan ID di Notes Tim LCQ atau ketik ID/link UniteAPI di kolom pencarian.',
-          });
-          return;
-        }
-        setNotice({
-          type: 'warning',
-          message:
-            'Tidak ditemukan di daftar lokal. Untuk lookup UniteAPI, masukkan Trainer ID angka (contoh: 10144190353600969420) atau link uniteapi.dev/en/p/{id}.',
-        });
+      if (classified.kind === 'invalid') {
+        setNotice({ type: 'warning', message: classified.message });
         return;
       }
 
       if (opts?.isRefresh) setRefreshing(true);
       else setSearching(true);
       setNotice(null);
+      if (!opts?.isRefresh) setSearchResults(null);
 
-      const res = await lookupUniteApiPlayer(extractedId);
+      const res = await lookupUniteApiPlayer(cleaned);
       setSearching(false);
       setRefreshing(false);
 
-      const existing = scoutedPlayers.find(
-        (p) =>
-          p.trainerId === extractedId ||
-          (opts?.playerId && p.linkedPlayerId === opts.playerId && p.linkedTeamId === opts.teamId)
-      );
+      if (res.ok && res.mode === 'candidates') {
+        setSearchResults({
+          query: res.query,
+          searchUrl: res.searchUrl,
+          candidates: res.candidates,
+        });
+        return;
+      }
 
-      if (res.ok) {
+      if (res.ok && res.mode === 'profile') {
+        setSearchResults(null);
+        const existing = scoutedPlayers.find(
+          (p) =>
+            p.trainerId === res.profile.trainerId ||
+            (opts?.playerId &&
+              p.linkedPlayerId === opts.playerId &&
+              p.linkedTeamId === opts.teamId)
+        );
         const merged: ScoutedPlayerProfile = {
           id: existing?.id || `sp-${res.profile.trainerId}`,
           trainerId: res.profile.trainerId,
+          shortUid: res.profile.shortUid ?? existing?.shortUid,
           ign: res.profile.ign,
+          guild: existing?.guild,
           level: res.profile.level,
           rank: res.profile.rank,
+          rankSubtitle: existing?.rankSubtitle,
+          masterPoints: res.profile.masterPoints ?? opts?.masterPointsHint ?? existing?.masterPoints,
+          favoritePokemonSlug: existing?.favoritePokemonSlug,
           battles: res.profile.battles,
           wins: res.profile.wins,
           winRate: res.profile.winRate,
@@ -239,27 +274,69 @@ export function PlayerSearchPage({
         };
         upsertProfile(merged);
         onNotify(`Profil ${merged.ign} dimuat dari UniteAPI.`);
-      } else {
-        const fallbackProfile: ScoutedPlayerProfile = existing || {
-          id: `sp-${extractedId}`,
-          trainerId: extractedId,
-          ign: opts?.fallbackIgn || `Trainer ${extractedId.slice(0, 8)}`,
-          linkedTeamId: opts?.teamId,
-          linkedPlayerId: opts?.playerId,
-          pokemonStats: [],
-          matches: [],
-          notes: '',
-          updatedAt: new Date().toISOString(),
-        };
-        if (res.reason !== 'not_found' || existing) {
-          upsertProfile(fallbackProfile);
-        }
-        setNotice({
-          type: 'warning',
-          message: res.message,
-          profileUrl: res.profileUrl || buildUniteApiUrl(extractedId),
-        });
+        return;
       }
+
+      if (classified.kind === 'direct_id') {
+        const existing = scoutedPlayers.find(
+          (p) =>
+            p.trainerId === classified.trainerId ||
+            (opts?.playerId &&
+              p.linkedPlayerId === opts.playerId &&
+              p.linkedTeamId === opts.teamId)
+        );
+        if (res.reason !== 'not_found' || existing) {
+          upsertProfile(
+            existing || {
+              id: `sp-${classified.trainerId}`,
+              trainerId: classified.trainerId,
+              ign: opts?.fallbackIgn || `Trainer ${classified.trainerId.slice(0, 8)}`,
+              linkedTeamId: opts?.teamId,
+              linkedPlayerId: opts?.playerId,
+              pokemonStats: [],
+              matches: [],
+              notes: '',
+              updatedAt: new Date().toISOString(),
+            }
+          );
+        }
+      } else {
+        const localHit = scoutedPlayers.find(
+          (p) =>
+            p.ign.toLowerCase().includes(cleaned.toLowerCase()) ||
+            (p.shortUid && p.shortUid.toLowerCase() === cleaned.replace(/^#/, '').toLowerCase())
+        );
+        if (localHit) {
+          setSelectedId(localHit.id);
+        } else if (opts?.teamId && opts?.playerId) {
+          const stubId = `sp-local-${opts.teamId}-${opts.playerId}`;
+          const existing = scoutedPlayers.find((p) => p.id === stubId);
+          upsertProfile(
+            existing || {
+              id: stubId,
+              trainerId: '',
+              ign: opts.fallbackIgn || cleaned,
+              linkedTeamId: opts.teamId,
+              linkedPlayerId: opts.playerId,
+              pokemonStats: [],
+              matches: [],
+              notes: '',
+              updatedAt: new Date().toISOString(),
+            }
+          );
+        }
+      }
+
+      setNotice({
+        type: 'warning',
+        message: res.message,
+        profileUrl:
+          res.searchUrl ||
+          res.profileUrl ||
+          (classified.kind === 'direct_id'
+            ? buildUniteApiUrl(classified.trainerId)
+            : buildUniteApiSearchUrl(classified.query)),
+      });
     },
     [scoutedPlayers, upsertProfile, onNotify]
   );
@@ -291,8 +368,14 @@ export function PlayerSearchPage({
 
     const nextProfile: ScoutedPlayerProfile = {
       ...activeProfile,
+      shortUid: result.profilePatch.shortUid ?? activeProfile.shortUid,
+      guild: result.profilePatch.guild ?? activeProfile.guild,
       level: result.profilePatch.level ?? activeProfile.level,
       rank: result.profilePatch.rank ?? activeProfile.rank,
+      rankSubtitle: result.profilePatch.rankSubtitle ?? activeProfile.rankSubtitle,
+      masterPoints: result.profilePatch.masterPoints ?? activeProfile.masterPoints,
+      favoritePokemonSlug:
+        result.profilePatch.favoritePokemonSlug ?? activeProfile.favoritePokemonSlug,
       battles: result.profilePatch.battles ?? activeProfile.battles,
       wins: result.profilePatch.wins ?? activeProfile.wins,
       winRate: result.profilePatch.winRate ?? activeProfile.winRate,
@@ -333,6 +416,17 @@ export function PlayerSearchPage({
     });
   };
 
+  const handleToggleMatchResult = (matchId: string) => {
+    if (!activeProfile) return;
+    upsertProfile({
+      ...activeProfile,
+      matches: activeProfile.matches.map((m) =>
+        m.id === matchId ? { ...m, result: m.result === 'win' ? 'loss' : 'win' } : m
+      ),
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
   const handleRemoveMatch = (matchId: string) => {
     if (!activeProfile) return;
     upsertProfile({
@@ -358,7 +452,8 @@ export function PlayerSearchPage({
     syncPool: boolean;
   }) => {
     if (!activeProfile) return;
-    const tiers = suggestPoolTiersFromStats(activeProfile.pokemonStats);
+    const sourceStats = derivePoolStatsForSync(activeProfile);
+    const tiers = suggestPoolTiersFromStats(sourceStats);
     const patchTeam = (team: RivalTeam): RivalTeam => ({
       ...team,
       updatedAt: new Date().toISOString(),
@@ -397,18 +492,23 @@ export function PlayerSearchPage({
     onNotify(`Profil ${activeProfile.ign} ditautkan ke ${targetName}.`);
   };
 
+  const handleQuickAddMatch = () => {
+    setMobileSection('matches');
+    setShowAddMatchForm(true);
+  };
+
   return (
-    <div className="max-w-[1520px] mx-auto px-3 sm:px-4 py-3 sm:py-5 space-y-4">
+    <div className="max-w-[1140px] mx-auto px-3 sm:px-4 py-3 sm:py-5 space-y-4">
       {/* UniteAPI-style Search Bar */}
       <section className="rounded-md border border-[#1f2533] bg-[#10131a] p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="font-display font-bold text-xl text-[#f8fafc] flex items-center gap-2">
               <UserSearch className="w-5 h-5 text-[#b794ff]" aria-hidden="true" />
-              Cari Pemain (UniteAPI Lookup &amp; Scouting)
+              Cari Pemain (UniteAPI Layout &amp; Scouting)
             </h1>
             <p className="text-xs text-[#9aa5b8]">
-              Masukkan Trainer ID angka, link uniteapi.dev/en/p/id, atau nama pemain dari Notes Tim LCQ.
+              Cari berdasarkan nama pemain (IGN), UID Trainer (#QKRRHE0), ID angka, atau link uniteapi.dev/en/p/id.
             </p>
           </div>
         </div>
@@ -427,10 +527,10 @@ export function PlayerSearchPage({
             />
             <input
               type="text"
-              aria-label="Trainer ID, URL UniteAPI, atau nama pemain"
+              aria-label="Nama pemain, UID, Trainer ID, atau URL UniteAPI"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Contoh: 10144190353600969420 atau https://uniteapi.dev/en/p/10144190353600969420"
+              placeholder="Contoh: CrisHeroes, #QKRRHE0, 10144190353600969420, atau link UniteAPI"
               className="w-full h-11 pl-9 pr-3 rounded bg-[#141821] border border-[#5c6882] text-sm text-[#f8fafc]"
             />
           </div>
@@ -443,50 +543,110 @@ export function PlayerSearchPage({
           </button>
         </form>
 
-        {/* Quick Chips: Saved Profiles & LCQ Players */}
         {(savedMatches.length > 0 || rosterMatches.length > 0) && (
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {savedMatches.map((p) => {
-                const active = activeProfile?.id === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedId(p.id);
-                      setNotice(null);
-                    }}
-                    className={`px-2.5 py-1 rounded-[3px] text-[11px] font-semibold border transition-colors ${
-                      active
-                        ? 'bg-[#6d3be8]/20 border-[#b794ff] text-[#f8fafc]'
-                        : 'bg-[#141821] border-[#1f2533] text-[#d4dce8] hover:border-[#5c6882]'
-                    }`}
-                  >
-                    {p.ign}
-                    {p.winRate !== undefined && (
-                      <span className="ml-1.5 text-[#4ade80] tabular-nums">{p.winRate.toFixed(1)}%</span>
-                    )}
-                  </button>
-                );
-              })}
-
-              {rosterMatches.map((rm) => (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {savedMatches.map((p) => {
+              const active = activeProfile?.id === p.id;
+              return (
                 <button
-                  key={rm.key}
+                  key={p.id}
+                  type="button"
+                  onClick={() => handleSelectProfile(p.id)}
+                  className={`px-2.5 py-1 rounded-[3px] text-[11px] font-semibold border transition-colors ${
+                    active
+                      ? 'bg-[#6d3be8]/20 border-[#b794ff] text-[#f8fafc]'
+                      : 'bg-[#141821] border-[#1f2533] text-[#d4dce8] hover:border-[#5c6882]'
+                  }`}
+                >
+                  {p.ign}
+                  {p.winRate !== undefined && (
+                    <span className="ml-1.5 text-[#4ade80] tabular-nums">{p.winRate.toFixed(1)}%</span>
+                  )}
+                </button>
+              );
+            })}
+
+            {rosterMatches.map((rm) => (
+              <button
+                key={rm.key}
+                type="button"
+                onClick={() => {
+                  const target = rm.uniteApiId || rm.playerName;
+                  setQuery(target);
+                  void performLookup(target, {
+                    teamId: rm.team.id,
+                    playerId: rm.playerId,
+                    fallbackIgn: rm.playerName,
+                  });
+                }}
+                className="px-2.5 py-1 rounded-[3px] bg-[#141821] hover:bg-[#1b212e] border border-[#1f2533] text-[11px] text-[#9aa5b8] hover:text-[#f8fafc]"
+              >
+                [{rm.team.tag}] {rm.playerName}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {searchResults && (
+          <div className="p-3 rounded border border-[#5c6882] bg-[#141821] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-semibold text-[#f8fafc]">
+                Hasil Pencarian UniteAPI untuk &quot;{searchResults.query}&quot; ({searchResults.candidates.length})
+              </div>
+              <div className="flex items-center gap-1.5">
+                <a
+                  href={searchResults.searchUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[3px] bg-[#10131a] hover:bg-[#1b212e] border border-[#5c6882] text-[11px] font-medium text-[#d4dce8]"
+                >
+                  <ExternalLink className="w-3 h-3" aria-hidden="true" /> Buka di UniteAPI
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setSearchResults(null)}
+                  aria-label="Tutup hasil pencarian"
+                  className="p-1.5 rounded-[3px] bg-[#10131a] border border-[#1f2533] text-[#9aa5b8] hover:text-[#f8fafc]"
+                >
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-0.5">
+              {searchResults.candidates.map((cand) => (
+                <button
+                  key={cand.trainerId}
                   type="button"
                   onClick={() => {
-                    const target = rm.uniteApiId || rm.playerName;
-                    setQuery(target);
-                    void performLookup(target, {
-                      teamId: rm.team.id,
-                      playerId: rm.playerId,
-                      fallbackIgn: rm.playerName,
+                    setQuery(cand.trainerId);
+                    void performLookup(cand.trainerId, {
+                      masterPointsHint: cand.masterPoints,
                     });
                   }}
-                  className="px-2.5 py-1 rounded-[3px] bg-[#141821] hover:bg-[#1b212e] border border-[#1f2533] text-[11px] text-[#9aa5b8] hover:text-[#f8fafc]"
+                  className="w-full text-left p-2.5 rounded bg-[#10131a] hover:bg-[#1b212e] border border-[#1f2533] hover:border-[#b794ff] flex items-center gap-2.5 min-w-0 transition-colors"
                 >
-                  [{rm.team.tag}] {rm.playerName}
+                  <div className="relative w-10 h-10 rounded bg-[#141821] border border-[#5c6882] flex items-center justify-center shrink-0">
+                    <span className="font-display font-bold text-sm text-[#f8fafc]">
+                      {getInitials(cand.ign)}
+                    </span>
+                    {cand.level !== undefined && (
+                      <span className="absolute -bottom-1 -right-1 px-1 rounded-[2px] bg-[#6d3be8] text-white text-[9px] font-bold tabular-nums leading-tight">
+                        {cand.level}
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-[#f8fafc] truncate">{cand.ign}</div>
+                    <div className="font-mono text-[10px] text-[#9aa5b8] truncate">
+                      ID: {cand.trainerId}
+                    </div>
+                  </div>
+                  {cand.masterPoints !== undefined && (
+                    <span className="px-1.5 py-0.5 rounded-[3px] bg-[#f5b951]/15 border border-[#f5b951]/45 text-[#f5b951] text-[10px] font-bold tabular-nums shrink-0">
+                      {cand.masterPoints.toLocaleString('id-ID')} MP
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -530,7 +690,7 @@ export function PlayerSearchPage({
             Belum Ada Profil Pemain Dipilih
           </h2>
           <p className="text-xs text-[#9aa5b8] max-w-md mx-auto leading-relaxed">
-            Masukkan Trainer ID atau tempel URL UniteAPI di kolom pencarian untuk melihat ringkasan akun, menyalin statistik Pokemon via Smart Paste, lalu mengirim hero pool ke Notes Tim LCQ.
+            Masukkan Trainer ID atau tempel URL UniteAPI untuk melihat profil, ringkasan 8 statistik, Most Used Pokemon 20 match terakhir per mode (Ranked, Tournament, Quick, Custom), dan match history.
           </p>
           <button
             type="button"
@@ -539,15 +699,17 @@ export function PlayerSearchPage({
               setQuery(sampleId);
               void performLookup(sampleId);
             }}
-            className="mt-2 inline-flex items-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded bg-[#141821] hover:bg-[#1b212e] border border-[#5c6882] text-xs font-semibold text-[#d4dce8]"
+            className="mt-2 inline-flex items-center gap-1.5 min-h-[40px] px-4 py-1.5 rounded bg-[#141821] hover:bg-[#1b212e] border border-[#5c6882] text-xs font-semibold text-[#d4dce8]"
           >
             Coba ID Contoh: 10144190353600969420
           </button>
         </section>
       ) : (
         <div className="space-y-4">
+          {/* 1. UniteAPI Profile Header Banner */}
           <PlayerProfileHeader
             profile={activeProfile}
+            favoriteSlug={favoriteSlug}
             linkedTeam={linkedTeam}
             linkedPlayer={linkedPlayer}
             refreshing={refreshing}
@@ -565,6 +727,16 @@ export function PlayerSearchPage({
             onNotify={onNotify}
           />
 
+          {/* 2. UniteAPI Filter Bar + 8-KPI Overview Strip + Streaks */}
+          <PlayerOverviewStrip
+            profile={activeProfile}
+            summary={recentSummary}
+            scope={overviewScope}
+            activeMode={activeMode}
+            onChangeScope={setOverviewScope}
+            onChangeMode={handleChangeMode}
+          />
+
           {/* Mobile Section Switcher */}
           <div
             role="tablist"
@@ -576,47 +748,63 @@ export function PlayerSearchPage({
               role="tab"
               aria-selected={mobileSection === 'stats'}
               onClick={() => setMobileSection('stats')}
-              className={`min-h-[40px] rounded-[3px] text-xs font-semibold ${
+              className={`min-h-[44px] rounded-[3px] text-xs font-semibold ${
                 mobileSection === 'stats'
                   ? 'bg-[#1b212e] border border-[#5c6882] text-[#f8fafc]'
                   : 'text-[#9aa5b8]'
               }`}
             >
-              Pokemon Stats ({activeProfile.pokemonStats.length})
+              Most Used 20 ({recentSummary.mostUsedPokemon.length})
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={mobileSection === 'matches'}
               onClick={() => setMobileSection('matches')}
-              className={`min-h-[40px] rounded-[3px] text-xs font-semibold ${
+              className={`min-h-[44px] rounded-[3px] text-xs font-semibold ${
                 mobileSection === 'matches'
                   ? 'bg-[#1b212e] border border-[#5c6882] text-[#f8fafc]'
                   : 'text-[#9aa5b8]'
               }`}
             >
-              Match History ({activeProfile.matches.length})
+              Match History ({recentSummary.modeCounts[activeMode] || 0})
             </button>
           </div>
 
-          {/* Desktop 2-Column UniteAPI Layout */}
+          {/* 3. UniteAPI 2-Column Section: Left Most Used (20 Match) | Right Match History */}
           <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-4 items-start">
             <div className={`min-w-0 ${mobileSection === 'stats' ? 'block' : 'hidden lg:block'}`}>
               <PlayerPokemonStatsColumn
-                stats={activeProfile.pokemonStats}
+                recentSummary={recentSummary}
+                activeMode={activeMode}
+                allTimeStats={activeProfile.pokemonStats}
                 linkedPlayer={linkedPlayer}
+                selectedHeroSlug={selectedHeroSlug}
+                onSelectHero={(slug) => {
+                  setSelectedHeroSlug(slug);
+                  if (slug) setMobileSection('matches');
+                }}
                 onAddStat={handleAddStat}
                 onRemoveStat={handleRemoveStat}
                 onOpenSmartPaste={() => setShowSmartPaste(true)}
+                onOpenQuickAddMatch={handleQuickAddMatch}
               />
             </div>
 
             <div className={`min-w-0 ${mobileSection === 'matches' ? 'block' : 'hidden lg:block'}`}>
               <PlayerMatchHistoryColumn
+                profileKey={activeProfile.id}
                 matches={activeProfile.matches}
+                activeMode={activeMode}
+                onChangeMode={handleChangeMode}
+                selectedHeroSlug={selectedHeroSlug}
+                onClearHeroFilter={() => setSelectedHeroSlug(null)}
                 linkedTeam={linkedTeam}
                 savedDrafts={savedDrafts}
+                showAddForm={showAddMatchForm}
+                onSetShowAddForm={setShowAddMatchForm}
                 onAddMatch={handleAddMatch}
+                onToggleMatchResult={handleToggleMatchResult}
                 onRemoveMatch={handleRemoveMatch}
                 onOpenDraftInSimulator={onOpenDraftInSimulator}
                 onOpenSmartPaste={() => setShowSmartPaste(true)}
@@ -624,7 +812,7 @@ export function PlayerSearchPage({
             </div>
           </div>
 
-          {/* Scout Notes for this player */}
+          {/* 4. Scouting Notes */}
           <section className="rounded-md border border-[#1f2533] bg-[#10131a] p-3.5 sm:p-4 space-y-1.5">
             <label
               htmlFor="scouted-player-notes"
@@ -653,6 +841,7 @@ export function PlayerSearchPage({
       {showSmartPaste && activeProfile && (
         <SmartPasteModal
           playerIgn={activeProfile.ign}
+          defaultMode={activeMode === 'All' ? 'Ranked' : activeMode}
           onApply={handleApplySmartPaste}
           onClose={() => setShowSmartPaste(false)}
         />

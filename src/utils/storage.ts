@@ -3,7 +3,7 @@ import seedRivals from '../data/rivalTeams.json';
 import { POKEMON_BY_SLUG, POKEMON_LIST } from '../data/pokemonCatalog';
 import type { ActiveDraftState, DraftMode, DraftSet, PickSetup, SavedDraft, TeamSide } from '../types/draft';
 import type { PokemonOverridesMap } from '../types/pokemon';
-import type { PlayerMatchEntry, PlayerPokemonStat, ScoutedPlayerProfile } from '../types/player';
+import type { MatchMode, PlayerMatchEntry, PlayerPokemonStat, ScoutedPlayerProfile } from '../types/player';
 import type { PlayerRole, RivalPlayer, RivalTeam } from '../types/rival';
 import type { GoalZoneId, ScoreMatchState, TeamScoreState } from '../types/score';
 import { TIER_ORDER, type CustomTierList } from '../types/tierlist';
@@ -306,6 +306,24 @@ export function saveSavedDrafts(drafts: SavedDraft[]): void {
   safeSetItem(KEYS.DRAFTS, JSON.stringify(drafts));
 }
 
+const VALID_MATCH_MODES = new Set<MatchMode>([
+  'Ranked',
+  'Tournament',
+  'Quick',
+  'Custom',
+  'Casual',
+]);
+
+function optFiniteNum(val: unknown): number | undefined {
+  return typeof val === 'number' && Number.isFinite(val) ? val : undefined;
+}
+
+function optTrimStr(val: unknown): string | undefined {
+  if (typeof val !== 'string') return undefined;
+  const trimmed = val.trim();
+  return trimmed || undefined;
+}
+
 export function normalizeScoutedPlayer(
   raw: Partial<ScoutedPlayerProfile> | null | undefined
 ): ScoutedPlayerProfile | null {
@@ -330,6 +348,17 @@ export function normalizeScoutedPlayer(
           games: Math.round(s.games),
           winRate: Number(Math.max(0, Math.min(100, s.winRate)).toFixed(1)),
           ribbon: s.ribbon === 'gold' || s.ribbon === 'blue' || s.ribbon === 'green' ? s.ribbon : undefined,
+          wins: optFiniteNum(s.wins),
+          losses: optFiniteNum(s.losses),
+          mvps: optFiniteNum(s.mvps),
+          allTimeGames: optFiniteNum(s.allTimeGames),
+          allTimeWins: optFiniteNum(s.allTimeWins),
+          allTimeLosses: optFiniteNum(s.allTimeLosses),
+          allTimeMvps: optFiniteNum(s.allTimeMvps),
+          battleItem: optTrimStr(s.battleItem),
+          heldItems: Array.isArray(s.heldItems)
+            ? s.heldItems.filter((it): it is string => typeof it === 'string' && Boolean(it.trim())).slice(0, 3)
+            : undefined,
         }))
     : [];
 
@@ -343,18 +372,53 @@ export function normalizeScoutedPlayer(
             typeof m.pokemonSlug === 'string' &&
             Boolean(POKEMON_BY_SLUG[m.pokemonSlug])
         )
+        .map((m) => ({
+          id: m.id,
+          result: m.result,
+          mode: VALID_MATCH_MODES.has(m.mode) ? m.mode : 'Ranked',
+          pokemonSlug: m.pokemonSlug,
+          endLevel: optFiniteNum(m.endLevel),
+          arena: optTrimStr(m.arena),
+          queueType: optTrimStr(m.queueType),
+          surrendered: typeof m.surrendered === 'boolean' ? m.surrendered : undefined,
+          allyScore: optFiniteNum(m.allyScore),
+          enemyScore: optFiniteNum(m.enemyScore),
+          move1: optTrimStr(m.move1),
+          move2: optTrimStr(m.move2),
+          battleItem: optTrimStr(m.battleItem),
+          score: optFiniteNum(m.score),
+          kills: optFiniteNum(m.kills),
+          assists: optFiniteNum(m.assists),
+          interrupts: optFiniteNum(m.interrupts),
+          damageDealt: optFiniteNum(m.damageDealt),
+          damageDealtPct: optFiniteNum(m.damageDealtPct),
+          damageTaken: optFiniteNum(m.damageTaken),
+          damageTakenPct: optFiniteNum(m.damageTakenPct),
+          healing: optFiniteNum(m.healing),
+          healingPct: optFiniteNum(m.healingPct),
+          playedAt: optTrimStr(m.playedAt),
+          note: optTrimStr(m.note),
+          source: m.source === 'paste' ? ('paste' as const) : ('manual' as const),
+        }))
         .slice(0, 100)
     : [];
+
+  const favoriteSlug = optTrimStr(raw.favoritePokemonSlug);
 
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : `sp-${trainerId || Date.now()}`,
     trainerId,
+    shortUid: optTrimStr(raw.shortUid),
     ign: ign || trainerId,
-    level: typeof raw.level === 'number' && Number.isFinite(raw.level) ? raw.level : undefined,
-    rank: typeof raw.rank === 'string' && raw.rank.trim() ? raw.rank.trim() : undefined,
-    battles: typeof raw.battles === 'number' && Number.isFinite(raw.battles) ? raw.battles : undefined,
-    wins: typeof raw.wins === 'number' && Number.isFinite(raw.wins) ? raw.wins : undefined,
-    winRate: typeof raw.winRate === 'number' && Number.isFinite(raw.winRate) ? raw.winRate : undefined,
+    guild: optTrimStr(raw.guild),
+    level: optFiniteNum(raw.level),
+    rank: optTrimStr(raw.rank),
+    rankSubtitle: optTrimStr(raw.rankSubtitle),
+    masterPoints: optFiniteNum(raw.masterPoints),
+    favoritePokemonSlug: favoriteSlug && POKEMON_BY_SLUG[favoriteSlug] ? favoriteSlug : undefined,
+    battles: optFiniteNum(raw.battles),
+    wins: optFiniteNum(raw.wins),
+    winRate: optFiniteNum(raw.winRate),
     linkedTeamId: typeof raw.linkedTeamId === 'string' ? raw.linkedTeamId : undefined,
     linkedPlayerId: typeof raw.linkedPlayerId === 'string' ? raw.linkedPlayerId : undefined,
     pokemonStats,
