@@ -2,12 +2,14 @@ import { POKEMON_BY_SLUG, POKEMON_LIST } from '../../data/pokemonCatalog';
 import {
   BIG_UNITE_SLUGS,
   BLIND_SAFE_SLUGS,
+  computeTeamPowerCurve,
   CORE_POKE_KITE_SLUGS,
   COUNTER_PRONE_CARRY_SLUGS,
   ELITE_POKE_KITE_SLUGS,
   evaluateHeroMatchup,
   evaluatePairSynergy,
   FRONTLINE_LANE_BRUISER_SLUGS,
+  getPowerSpikeProfile,
   getTeamPickConflicts,
   HARD_DIVE_SLUGS,
   isTeamHealer,
@@ -18,11 +20,14 @@ import {
 import type { PickSetup } from '../../types/draft';
 import type { PokemonData, PokemonRole, PokemonTrait, RouteName } from '../../types/pokemon';
 import { TIER_META } from '../../types/tierlist';
+import { predictEnemyRemainingPicks } from './enemyPredictor';
+import { computeFearlessScarcity } from './fearlessScarcity';
 import { analyzeMatchupAgainst } from './matchupAudit';
 import { isCarryDedicatedJungle, solveCarrySlots, TOP_FLEX_ATTACKER_SLUGS, TOP_PREF_CARRY_SLUGS } from './routes';
 import { analyzeTeam } from './teamScoring';
 import {
   buildTierLookup,
+  type DoublePickPairRecommendation,
   type DraftHelperContext,
   type DraftPickPhaseInfo,
   type HelperRecommendation,
@@ -214,6 +219,37 @@ export function getDraftHelperRecommendations(
   }
 
   const tierLookup = buildTierLookup(context?.tierList);
+  const scarcity = computeFearlessScarcity({
+    draftMode: context?.draftMode,
+    activeSetIdx: context?.activeSetIdx,
+    unavailableSlugs,
+    tierList: context?.tierList,
+    pokemonOverrides: context?.pokemonOverrides,
+  });
+  const scarceBucketLabels = new Map<string, { label: string; remaining: number }>();
+  for (const b of scarcity.buckets) {
+    scarceBucketLabels.set(b.key, { label: b.label, remaining: b.remaining });
+  }
+  const allyPowerCurve = computeTeamPowerCurve(
+    allyAnalysis.pokemon,
+    context?.allySetupsBySlug,
+    context?.pokemonOverrides
+  );
+  const enemyNextPickCount = context?.enemyNextPickCount ?? 0;
+  const imminentEnemyStealSlugs = new Set<string>();
+  if (context?.enemyRival && enemyNextPickCount >= 1) {
+    const preds = predictEnemyRemainingPicks(
+      context.enemyRival,
+      enemyAnalysis,
+      unavailableSlugs,
+      context.pokemonOverrides
+    );
+    for (const pred of preds) {
+      for (const c of pred.candidates.slice(0, 2)) {
+        imminentEnemyStealSlugs.add(c.slug);
+      }
+    }
+  }
   const topMetaCount = context?.tierList
     ? (context.tierList['S+']?.length || 0) +
       (context.tierList.S?.length || 0) +
@@ -645,6 +681,65 @@ export function getDraftHelperRecommendations(
         : 0.0;
       score += tierBoost;
     }
+
+    const candSpike = getPowerSpikeProfile(p, undefined, context?.pokemonOverrides);
+    if (allyPowerCurve.lv9Count >= 2) {
+      if (candSpike.expHunger === 'high') {
+        score -= 1.8;
+        reasons.push('Beban EXP Lv 9 berlebih -1.8');
+      } else if (candSpike.spikeLevel <= 5 || candSpike.expHunger === 'share') {
+        score += 1.1;
+        reasons.push(`Penyeimbang EXP (Lv ${candSpike.spikeLevel}) +1.1`);
+      }
+    } else if (
+      allyAnalysis.pokemon.length >= 2 &&
+      allyPowerCurve.early < 55 &&
+      candSpike.early >= 76
+    ) {
+      score += 0.8;
+      reasons.push(`Jaga Tempo Early (Lv ${candSpike.spikeLevel}) +0.8`);
+    }
+
+    if (scarcity.active) {
+      const slugBuckets = scarcity.scarceSlugMap.get(p.slug) || [];
+      const allyBigUnite = allyAnalysis.pokemon.filter((a) => BIG_UNITE_SLUGS.has(a.slug)).length;
+      if (slugBuckets.includes('healer') && !allyAnalysis.hasTeamHealer) {
+        const info = scarceBucketLabels.get('healer');
+        score += 1.35;
+        reasons.push(`Pool Healer Tipis (Sisa ${info?.remaining ?? 0}) +1.35`);
+        tags.add('pool-scarce');
+      } else if (slugBuckets.includes('frontline') && !phaseInfo.frontlineFilled) {
+        const info = scarceBucketLabels.get('frontline');
+        score += 1.25;
+        reasons.push(`Pool Frontline Tipis (Sisa ${info?.remaining ?? 0}) +1.25`);
+        tags.add('pool-scarce');
+      } else if (slugBuckets.includes('big-unite') && allyBigUnite === 0) {
+        const info = scarceBucketLabels.get('big-unite');
+        score += 0.95;
+        reasons.push(`Pool Big Unite Tipis (Sisa ${info?.remaining ?? 0}) +0.95`);
+        tags.add('pool-scarce');
+      } else if (slugBuckets.includes('meta-top')) {
+        const info = scarceBucketLabels.get('meta-top');
+        score += 0.85;
+        reasons.push(`Pool S+/S Tipis (Sisa ${info?.remaining ?? 0}) +0.85`);
+        tags.add('pool-scarce');
+      }
+    }
+
+    const fitsOurComp =
+      tags.has('my-pool') ||
+      tags.has('synergy') ||
+      tags.has('slot-fill') ||
+      customTier === 'S+' ||
+      customTier === 'S' ||
+      customTier === 'A+';
+    if (enemyNextPickCount >= 1 && imminentEnemyStealSlugs.has(p.slug) && fitsOurComp) {
+      const stealBoost = enemyNextPickCount >= 2 ? 1.4 : 1.0;
+      score += stealBoost;
+      reasons.push(`Curi Lawan: Target Pick Berikutnya +${stealBoost.toFixed(1)}`);
+      tags.add('steal-enemy');
+    }
+
     score += (p.stats.teamfight + p.stats.objectives) / 300;
 
     return {
@@ -756,4 +851,94 @@ export function getDraftHelperRecommendations(
     });
 
   return [...combined, ...extraFallback].slice(0, limit).map((x) => x.rec);
+}
+
+export function getDoublePickPairRecommendation(
+  allySlugs: (string | null)[],
+  enemySlugs: (string | null)[],
+  unavailableSlugs: Set<string>,
+  context?: DraftHelperContext
+): DoublePickPairRecommendation | null {
+  const singles = getDraftHelperRecommendations(
+    allySlugs,
+    enemySlugs,
+    unavailableSlugs,
+    'All',
+    'All',
+    10,
+    context
+  );
+  if (singles.length < 2) return null;
+
+  const existingAlly = allySlugs
+    .filter((s): s is string => Boolean(s))
+    .map((s) => POKEMON_BY_SLUG[s])
+    .filter((p): p is PokemonData => Boolean(p));
+  const isTankSupp = (p: PokemonData) =>
+    p.role === 'Defender' || p.role === 'Supporter' || UTILITY_SUPPORT_FLEX_SLUGS.has(p.slug);
+  const existingSupports = existingAlly.filter((p) => p.role === 'Supporter').length;
+  const existingTankSupp = existingAlly.filter(isTankSupp).length;
+  const existingHasFrontline = existingAlly.some((p) => p.traits.includes('Frontline durability'));
+
+  let best: DoublePickPairRecommendation | null = null;
+
+  for (let i = 0; i < singles.length; i++) {
+    for (let j = i + 1; j < singles.length; j++) {
+      const a = singles[i];
+      const b = singles[j];
+      const pa = a.pokemon;
+      const pb = b.pokemon;
+
+      if (getTeamPickConflicts(pb.slug, [...allySlugs, pa.slug], enemySlugs).length > 0) continue;
+      if (existingSupports + (pa.role === 'Supporter' ? 1 : 0) + (pb.role === 'Supporter' ? 1 : 0) >= 2) {
+        continue;
+      }
+      if (existingTankSupp + (isTankSupp(pa) ? 1 : 0) + (isTankSupp(pb) ? 1 : 0) > 2) continue;
+      if (isCarryDedicatedJungle(pa) && isCarryDedicatedJungle(pb)) continue;
+
+      const syn = evaluatePairSynergy(
+        pa,
+        pb,
+        undefined,
+        undefined,
+        context?.pokemonOverrides
+      );
+      const aFront = pa.traits.includes('Frontline durability');
+      const bFront = pb.traits.includes('Frontline durability');
+      const aCarry = !isTankSupp(pa);
+      const bCarry = !isTankSupp(pb);
+      const complementaryFrontlineCarry =
+        !existingHasFrontline && ((aFront && bCarry) || (bFront && aCarry));
+      const mixedPhysSpec =
+        aCarry && bCarry && pa.damageType !== pb.damageType;
+
+      const combinedScore = Number(
+        (
+          a.score +
+          b.score +
+          (syn ? syn.score * 1.35 : 0) +
+          (complementaryFrontlineCarry ? 1.2 : 0) +
+          (mixedPhysSpec ? 0.5 : 0)
+        ).toFixed(2)
+      );
+
+      if (!best || combinedScore > best.combinedScore) {
+        const synergyReason = syn
+          ? syn.reason
+          : complementaryFrontlineCarry
+          ? 'Frontline + Carry seimbang untuk 2-pick'
+          : mixedPhysSpec
+          ? 'Kombo damage Physical + Special'
+          : 'Dua pick nilai tertinggi tanpa bentrok lane';
+        best = {
+          first: pa,
+          second: pb,
+          combinedScore,
+          synergyReason,
+        };
+      }
+    }
+  }
+
+  return best;
 }

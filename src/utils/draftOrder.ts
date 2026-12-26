@@ -124,3 +124,41 @@ export function getFearlessLockedSlugs(sets: DraftSet[], activeSetIndex: number)
   }
   return locked;
 }
+
+export function getUpcomingEnemyPickCount(
+  set: DraftSet,
+  banCount: BanCount,
+  ourSide: 'left' | 'right'
+): number {
+  const order = buildDraftOrder(banCount);
+  const isUnfilled = (turn: DraftTurn) => {
+    const arr =
+      turn.phase === 'ban'
+        ? turn.side === 'left'
+          ? set.leftBans
+          : set.rightBans
+        : turn.side === 'left'
+        ? set.leftPicks
+        : set.rightPicks;
+    return !arr[turn.index];
+  };
+
+  let idx = order.findIndex(isUnfilled);
+  if (idx < 0) return 0;
+
+  // Skip our own active pick/ban batch to inspect the opponent's immediately following turn.
+  const firstPhase = order[idx].phase;
+  while (idx < order.length && order[idx].phase === firstPhase && order[idx].side === ourSide) {
+    idx++;
+  }
+  if (idx >= order.length || order[idx].phase !== 'pick' || order[idx].side === ourSide) {
+    return 0;
+  }
+
+  let count = 0;
+  while (idx < order.length && order[idx].phase === 'pick' && order[idx].side !== ourSide) {
+    if (isUnfilled(order[idx])) count++;
+    idx++;
+  }
+  return count;
+}

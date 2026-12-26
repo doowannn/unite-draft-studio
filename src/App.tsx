@@ -266,7 +266,7 @@ export function App() {
     [applyCloudData, notify, snapshotCurrentAsSynced]
   );
 
-  // Initial mount hydration (safe under React StrictMode — never triggers userEditedBeforeHydrateRef!)
+  // Initial mount hydration (safe under React StrictMode: never triggers userEditedBeforeHydrateRef)
   useEffect(() => {
     let cancelled = false;
     void (async () => {

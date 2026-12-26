@@ -7,8 +7,10 @@ import type { RivalTeam } from '../../types/rival';
 import { TIER_META } from '../../types/tierlist';
 import type {
   BanStrategyGuidance,
+  DoublePickPairRecommendation,
   DraftPickPhaseInfo,
   EnemyRolePrediction,
+  FearlessScarcitySummary,
   HelperRecommendation,
 } from '../../utils/analyzer';
 import { PokemonAvatar } from '../PokemonAvatar';
@@ -21,6 +23,8 @@ export interface PreviewComparisonData {
   routes: Record<RouteName, PokemonData[]>;
   newSynergies: SynergyMatch[];
   reasons: string[];
+  spikeLevel?: 4 | 5 | 7 | 9;
+  expLoad?: 'Ringan' | 'Seimbang' | 'Berat';
 }
 
 interface LiveDraftHelperProps {
@@ -46,6 +50,9 @@ interface LiveDraftHelperProps {
   activePreviewSlug: string | null;
   onTogglePreviewSlug: (slug: string | null) => void;
   previewComparison: PreviewComparisonData | null;
+  doublePickPair?: DoublePickPairRecommendation | null;
+  fearlessScarcity?: FearlessScarcitySummary | null;
+  activeSetIdx?: number;
   onSelectPokemon: (slug: string) => void;
 }
 
@@ -54,6 +61,8 @@ function buildPickMetaLine(rec: HelperRecommendation, teamTag: string): { primar
   const parts: string[] = [];
 
   if (rec.tags.includes('hard-counter')) primaryAlert = 'Hard Counter';
+  else if (rec.tags.includes('steal-enemy')) primaryAlert = 'Curi Lawan';
+  if (rec.tags.includes('pool-scarce')) parts.push('Pool Tipis');
   if (rec.tags.includes('flex-3lane')) parts.push('Flex 3 Lane');
   else if (rec.tags.includes('blind-safe')) parts.push('Blind Safe');
   if (rec.tags.includes('synergy')) parts.push('Sinergi');
@@ -87,6 +96,9 @@ export function LiveDraftHelper({
   activePreviewSlug,
   onTogglePreviewSlug,
   previewComparison,
+  doublePickPair,
+  fearlessScarcity,
+  activeSetIdx = 0,
   onSelectPokemon,
 }: LiveDraftHelperProps) {
   return (
@@ -202,12 +214,24 @@ export function LiveDraftHelper({
                   </span>
                 )}
               </div>
-              <div
-                className="text-[10px] text-[#d4dce8] leading-snug sm:leading-tight sm:truncate"
-                title={pickAdviceText}
-              >
-                {pickAdviceText}
-              </div>
+              {doublePickPair ? (
+                <div
+                  className="text-[10px] text-[#d4dce8] leading-snug sm:leading-tight sm:truncate"
+                  title={`Kombo 2-Pick: ${doublePickPair.first.displayName} + ${doublePickPair.second.displayName} (${doublePickPair.synergyReason})`}
+                >
+                  <strong className="text-[#f8fafc]">
+                    Kombo 2-Pick: {doublePickPair.first.displayName} + {doublePickPair.second.displayName}
+                  </strong>{' '}
+                  <span className="text-[#9aa5b8]">({doublePickPair.synergyReason})</span>
+                </div>
+              ) : (
+                <div
+                  className="text-[10px] text-[#d4dce8] leading-snug sm:leading-tight sm:truncate"
+                  title={pickAdviceText}
+                >
+                  {pickAdviceText}
+                </div>
+              )}
             </div>
           </div>
 
@@ -225,18 +249,18 @@ export function LiveDraftHelper({
                 return (
                   <div
                     key={rec.pokemon.slug}
-                    className={`min-h-[54px] sm:h-[48px] flex items-center gap-1.5 px-2 py-1.5 sm:py-1 rounded bg-[#141821] border transition-colors overflow-hidden ${
+                    className={`min-h-[54px] sm:h-[48px] flex items-center gap-1 px-1.5 py-1.5 sm:py-1 rounded bg-[#141821] border transition-colors overflow-hidden ${
                       isPreviewed
                         ? 'border-[#38bdf8]'
                         : 'border-[#1f2533] hover:border-[#5c6882]'
                     }`}
                   >
-                    <button
-                      type="button"
-                      title={rec.reasons.join(' · ')}
-                      onClick={() => onSelectPokemon(rec.pokemon.slug)}
-                      className="flex items-center gap-2 min-w-0 flex-1 text-left"
-                    >
+                      <button
+                        type="button"
+                        title={rec.reasons.join(' · ')}
+                        onClick={() => onSelectPokemon(rec.pokemon.slug)}
+                        className="flex items-center gap-1.5 min-w-0 flex-1 text-left"
+                      >
                       <PokemonAvatar slug={rec.pokemon.slug} size="sm" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1">
@@ -276,13 +300,13 @@ export function LiveDraftHelper({
                       aria-label={`Simulasi What-If ${rec.pokemon.displayName}`}
                       onClick={() => onTogglePreviewSlug(isPreviewed ? null : rec.pokemon.slug)}
                       title="Simulasi What-If (Cek dampak skor, route, & sinergi sebelum pilih)"
-                      className={`shrink-0 flex items-center gap-0.5 min-h-[34px] sm:min-h-0 px-2 sm:px-1.5 py-1 sm:py-0.5 rounded-[3px] text-[10px] sm:text-[9px] leading-none font-semibold border transition-colors ${
+                      className={`shrink-0 flex items-center gap-0.5 min-h-[34px] sm:min-h-0 px-2 sm:px-1 py-1 sm:py-0.5 rounded-[3px] text-[10px] sm:text-[9px] leading-none font-semibold border transition-colors ${
                         isPreviewed
                           ? 'bg-[#38bdf8]/15 border-[#38bdf8] text-[#38bdf8]'
                           : 'bg-[#10131a] border-[#5c6882] text-[#d4dce8] hover:text-[#f8fafc]'
                       }`}
                     >
-                      <Eye className="w-3 h-3 sm:w-2.5 sm:h-2.5" aria-hidden="true" />
+                      <Eye className="w-3 h-3 sm:hidden" aria-hidden="true" />
                       Cek
                     </button>
                   </div>
@@ -351,6 +375,26 @@ export function LiveDraftHelper({
                 </span>
               </div>
 
+              {previewComparison.spikeLevel && previewComparison.expLoad && (
+                <div className="text-[10px] text-[#d4dce8]">
+                  <strong className="text-[#9aa5b8]">Spike:</strong> Lv {previewComparison.spikeLevel}{' '}
+                  <span className="text-[#5c6882]">|</span>{' '}
+                  <strong className="text-[#9aa5b8]">EXP Tim:</strong>{' '}
+                  <span
+                    className={
+                      previewComparison.expLoad === 'Berat' ? 'text-[#f5b951] font-semibold' : 'text-[#d4dce8]'
+                    }
+                  >
+                    {previewComparison.expLoad}
+                  </span>
+                </div>
+              )}
+              {doublePickPair && (
+                <div className="text-[10px] text-[#b794ff]">
+                  <strong>Kombo 2-Pick:</strong> {doublePickPair.first.displayName} +{' '}
+                  {doublePickPair.second.displayName} ({doublePickPair.synergyReason})
+                </div>
+              )}
               {previewComparison.newSynergies.length > 0 && (
                 <div className="text-[10px] text-[#4ade80]">
                   <strong>Kombo Baru:</strong>{' '}
@@ -427,6 +471,7 @@ export function LiveDraftHelper({
               {banHelperRecs.map((rec) => {
                 const isTrimSPlus = rec.reasons.some((r) => r.includes('Wajib Ban 1 S+'));
                 const metaParts: string[] = [];
+                if (rec.tags.includes('choke-pool')) metaParts.push('Choke Pool');
                 if (rec.tags.includes('target-ban')) metaParts.push('Target Lawan');
                 if (!isTrimSPlus && rec.tags.includes('tier-meta')) metaParts.push('Prioritas Meta');
                 return (
@@ -482,6 +527,21 @@ export function LiveDraftHelper({
 
       {showHelper && showEnemyPredictions && (
         <div className="mt-2 pt-2 border-t border-[#1f2533] space-y-1.5">
+          {fearlessScarcity?.active && fearlessScarcity.buckets.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px] pb-1.5 border-b border-[#1f2533]">
+              <span className="font-semibold uppercase tracking-wider text-[#f5b951]">
+                Scarcity Fearless (Set {activeSetIdx + 1}):
+              </span>
+              {fearlessScarcity.buckets.map((b) => (
+                <span
+                  key={b.key}
+                  className="px-1.5 py-0.5 rounded-[3px] bg-[#141821] border border-[#f5b951]/45 text-[#d4dce8] tabular-nums"
+                >
+                  {b.label}: <strong className="text-[#f5b951]">{b.remaining}</strong>
+                </span>
+              ))}
+            </div>
+          )}
           {!opponentTeam ? (
             <p className="text-[11px] text-[#9aa5b8]">
               Pilih Tim LCQ lawan pada dropdown tim untuk melihat prediksi pool hero lawan yang tersisa.

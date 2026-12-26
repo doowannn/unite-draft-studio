@@ -1,6 +1,7 @@
 import { ALL_TRAITS, POKEMON_BY_SLUG } from '../../data/pokemonCatalog';
 import {
   BIG_UNITE_SLUGS,
+  computeTeamPowerCurve,
   CORE_PICKOFF_SLUGS,
   CORE_POKE_KITE_SLUGS,
   detectTeamSynergies,
@@ -385,6 +386,17 @@ export function analyzeTeam(
   const hasTeamHealer = pokemon.some((p) =>
     isTeamHealer(p, options?.setupsBySlug?.[p.slug], options?.overrides)
   );
+  const powerCurve = computeTeamPowerCurve(pokemon, options?.setupsBySlug, options?.overrides);
+  const hasLateWeakness = weaknesses.some((w) => w.title.includes('Terlalu Berat di Late Game'));
+  if (pokemon.length >= 4 && powerCurve.lv9Count >= 3 && !hasLateWeakness) {
+    weaknesses.push({
+      title: `Beban EXP Terlalu Berat (${powerCurve.lv9Count} Carry Lv 9)`,
+      explanation:
+        'Terlalu banyak hero scaling Lv 9 berebut EXP dari jungle dan farm lane, sehingga tim rawan kalah tempo di Regi pertama (7:00) sebelum power spike aktif.',
+      suggestion:
+        'Ganti salah satu carry Lv 9 dengan hero spike Lv 4-5 (Pikachu, Espeon, Leafeon, Zacian, Urshifu) atau pasangkan Exp. Share.',
+    });
+  }
   const activeSynergies = detectTeamSynergies(pokemon, options?.setupsBySlug, options?.overrides);
   const tierLookup = buildTierLookup(options?.tierList);
 
@@ -479,6 +491,7 @@ export function analyzeTeam(
     const doubleRoleWeaknessSkip =
       (roleCounts.Supporter === 2 ? 1 : 0) +
       (hasTacticalOnlyNoHealer ? 1 : 0) +
+      (weaknesses.some((w) => w.title.includes('Beban EXP Terlalu Berat')) ? 1 : 0) +
       (weaknesses.some((w) => w.title.includes('Terlalu Banyak Supporter')) ? 1 : 0) +
       (weaknesses.some((w) => w.title.includes('Terlalu Banyak Defender')) ? 1 : 0) +
       (weaknesses.some((w) => w.title.includes('Terlalu Banyak Tank/Support')) ? 1 : 0) +
@@ -557,5 +570,6 @@ export function analyzeTeam(
     missingElements: Array.from(new Set(missingElements)),
     activeSynergies,
     hasTeamHealer,
+    powerCurve,
   };
 }

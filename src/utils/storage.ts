@@ -460,13 +460,13 @@ export function formatDraftForDiscord(params: {
 
   lines.push(
     '',
-    `**${leftTeamName} (Ungu / First Pick)** — Skor ${leftAnalysis.overallScore}/100 (${leftAnalysis.ratingLabel})`,
+    `**${leftTeamName} (Ungu / First Pick)** | Skor ${leftAnalysis.overallScore}/100 (${leftAnalysis.ratingLabel})`,
     `- Bans: ${leftBans.map(pName).join(', ')}`,
     `- Picks: ${leftPicks.map((s, i) => formatPickWithBuild(s, 'left', i, setups)).join(' | ')}`,
     `- Routes: ${formatRouteLine(leftAnalysis)}`,
     `- Style: ${leftAnalysis.meleeCount} Melee / ${leftAnalysis.rangedCount} Ranged | ${leftAnalysis.physicalCount} Physical / ${leftAnalysis.specialCount} Special`,
     '',
-    `**${rightTeamName} (Oren / Second Pick)** — Skor ${rightAnalysis.overallScore}/100 (${rightAnalysis.ratingLabel})`,
+    `**${rightTeamName} (Oren / Second Pick)** | Skor ${rightAnalysis.overallScore}/100 (${rightAnalysis.ratingLabel})`,
     `- Bans: ${rightBans.map(pName).join(', ')}`,
     `- Picks: ${rightPicks.map((s, i) => formatPickWithBuild(s, 'right', i, setups)).join(' | ')}`,
     `- Routes: ${formatRouteLine(rightAnalysis)}`,

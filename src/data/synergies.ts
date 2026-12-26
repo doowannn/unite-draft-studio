@@ -50,3 +50,11 @@ export {
   ZONING_PEEL_FOR_POKE_SLUGS,
 } from './engine/metaRegistries';
 export { detectTeamSynergies, evaluatePairSynergy, type SynergyMatch } from './engine/pairSynergy';
+export {
+  computeTeamPowerCurve,
+  getPowerSpikeProfile,
+  type ExpHunger,
+  type PowerSpikeProfile,
+  type SpikeLevel,
+  type TeamPowerCurve,
+} from './engine/powerSpikes';

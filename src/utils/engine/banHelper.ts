@@ -1,8 +1,10 @@
 import { POKEMON_BY_SLUG } from '../../data/pokemonCatalog';
-import { applyPokemonOverride } from '../../data/synergies';
+import { applyPokemonOverride, isTeamHealer } from '../../data/synergies';
+import type { DraftMode } from '../../types/draft';
 import type { PokemonOverridesMap, RouteName } from '../../types/pokemon';
 import type { RivalTeam } from '../../types/rival';
 import { TIER_META, type CustomTierList } from '../../types/tierlist';
+import { computeFearlessScarcity } from './fearlessScarcity';
 import { buildTierLookup, type BanStrategyGuidance, type HelperRecommendation } from './types';
 
 export function getBanStrategyGuidance(
@@ -120,8 +122,13 @@ export function getBanHelperRecommendations(
   remainingOurBans = 3,
   routeFilter?: RouteName | 'All',
   pokemonOverrides?: PokemonOverridesMap | null,
-  activeTeamName = 'Tim Kita',
-  myTeam?: RivalTeam | null
+  helperTeamName = 'Tim Kita',
+  myTeam?: RivalTeam | null,
+  options?: {
+    draftMode?: DraftMode;
+    activeSetIdx?: number;
+    enemyPicks?: (string | null)[];
+  }
 ): HelperRecommendation[] {
   const tierLookup = buildTierLookup(tierList);
   const strategy = getBanStrategyGuidance(
@@ -129,7 +136,7 @@ export function getBanHelperRecommendations(
     tierList,
     unavailableSlugs,
     remainingOurBans,
-    activeTeamName
+    helperTeamName
   );
   const openSPlusSet = new Set(strategy.openSPlusSlugs);
 
@@ -218,7 +225,7 @@ export function getBanHelperRecommendations(
             prev.tags.add('tier-meta');
             prev.reasons = [
               label,
-              ...(isOwnSig ? [`Pool ${activeTeamName} (Prioritas Lebih Rendah)`] : []),
+              ...(isOwnSig ? [`Pool ${helperTeamName} (Prioritas Lebih Rendah)`] : []),
               ...prev.reasons.filter((r) => r !== label),
             ];
             scoreMap.set(slug, prev);
@@ -229,7 +236,7 @@ export function getBanHelperRecommendations(
             strategy.openSPlusSlugs.length >= 2 && !isA3TwoLeft ? 3.2 : 0.8;
           const fpWeight = isOwnSig ? Math.min(baseFpWeight, 0.6) : baseFpWeight;
           const label = isOwnSig
-            ? `Simpan untuk ${activeTeamName} (Pool S+)`
+            ? `Simpan untuk ${helperTeamName} (Pool S+)`
             : isA3TwoLeft
             ? 'Hindari Ban S+ di A3 (Jaga 1 S+)'
             : 'Acuan Umum: Tier S+';
@@ -242,6 +249,40 @@ export function getBanHelperRecommendations(
     }
     for (const slug of tierList['A+'] || []) {
       addReason(slug, TIER_META['A+'].banBonus, 'Acuan Umum: Tier A+', 'tier-meta');
+    }
+  }
+
+  const scarcity = computeFearlessScarcity({
+    draftMode: options?.draftMode,
+    activeSetIdx: options?.activeSetIdx,
+    unavailableSlugs,
+    tierList,
+    pokemonOverrides,
+  });
+  if (scarcity.active && scarcity.buckets.length > 0) {
+    const enemyPickedData = (options?.enemyPicks || [])
+      .filter((s): s is string => Boolean(s))
+      .map((s) => POKEMON_BY_SLUG[s])
+      .filter((p): p is NonNullable<typeof p> => Boolean(p));
+    const enemyHasHealer = enemyPickedData.some((p) => isTeamHealer(p, undefined, pokemonOverrides));
+    const enemyHasFrontline = enemyPickedData.some(
+      (p) => p.role === 'Defender' || p.traits.includes('Frontline durability')
+    );
+
+    for (const bucket of scarcity.buckets) {
+      if (bucket.key === 'healer' && !enemyHasHealer) {
+        for (const slug of bucket.openSlugs) {
+          addReason(slug, 1.6, `Choke Pool Fearless (Sisa ${bucket.remaining} Healer)`, 'choke-pool');
+        }
+      } else if (bucket.key === 'meta-top') {
+        for (const slug of bucket.openSlugs) {
+          addReason(slug, 1.5, `Choke Pool Fearless (Sisa ${bucket.remaining} S+/S)`, 'choke-pool');
+        }
+      } else if (bucket.key === 'frontline' && !enemyHasFrontline) {
+        for (const slug of bucket.openSlugs) {
+          addReason(slug, 1.2, `Choke Pool Fearless (Sisa ${bucket.remaining} Frontline)`, 'choke-pool');
+        }
+      }
     }
   }
 

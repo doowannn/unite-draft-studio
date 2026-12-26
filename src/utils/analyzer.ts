@@ -1,11 +1,22 @@
 export { getBanHelperRecommendations, getBanStrategyGuidance } from './engine/banHelper';
-export { getDraftHelperRecommendations, getDraftPickPhaseInfo } from './engine/draftHelper';
+export {
+  getDoublePickPairRecommendation,
+  getDraftHelperRecommendations,
+  getDraftPickPhaseInfo,
+} from './engine/draftHelper';
 export { predictEnemyRemainingPicks } from './engine/enemyPredictor';
+export {
+  computeFearlessScarcity,
+  type FearlessScarcitySummary,
+  type ScarcityBucket,
+  type ScarcityBucketKey,
+} from './engine/fearlessScarcity';
 export { analyzeLaneMatchups, analyzeMatchupAgainst, getMatchupItemAudit } from './engine/matchupAudit';
 export { assignRoutes } from './engine/routes';
 export { analyzeTeam } from './engine/teamScoring';
 export type {
   BanStrategyGuidance,
+  DoublePickPairRecommendation,
   DraftHelperContext,
   DraftPickPhaseInfo,
   EnemyRolePrediction,

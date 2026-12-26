@@ -1,5 +1,5 @@
-import type { SynergyMatch } from '../../data/synergies';
-import type { PickSetup } from '../../types/draft';
+import type { SynergyMatch, TeamPowerCurve } from '../../data/synergies';
+import type { DraftMode, PickSetup } from '../../types/draft';
 import type {
   PokemonData,
   PokemonOverridesMap,
@@ -81,6 +81,7 @@ export interface TeamAnalysis {
   missingElements: string[];
   activeSynergies: SynergyMatch[];
   hasTeamHealer: boolean;
+  powerCurve: TeamPowerCurve;
 }
 
 export interface MatchupInsight {
@@ -123,9 +124,20 @@ export interface HelperRecommendation {
     | 'blind-safe'
     | 'flex-3lane'
     | 'slot-fill'
+    | 'pair-combo'
+    | 'steal-enemy'
+    | 'pool-scarce'
+    | 'choke-pool'
   )[];
   customTier?: TierRank;
   slotHint?: string;
+}
+
+export interface DoublePickPairRecommendation {
+  first: PokemonData;
+  second: PokemonData;
+  combinedScore: number;
+  synergyReason: string;
 }
 
 export interface DraftPickPhaseInfo {
@@ -162,6 +174,9 @@ export interface DraftHelperContext {
   pokemonOverrides?: PokemonOverridesMap | null;
   allySetupsBySlug?: Record<string, PickSetup | undefined>;
   enemySetupsBySlug?: Record<string, PickSetup | undefined>;
+  draftMode?: DraftMode;
+  activeSetIdx?: number;
+  enemyNextPickCount?: number;
 }
 
 export function buildTierLookup(tierList?: CustomTierList | null): Map<string, TierRank> {

@@ -13,11 +13,14 @@ import type {
 } from '../types/pokemon';
 import type { RivalTeam } from '../types/rival';
 import type { CustomTierList } from '../types/tierlist';
+import { getPowerSpikeProfile } from '../data/synergies';
 import {
   analyzeTeam,
+  computeFearlessScarcity,
   computeWinConditions,
   getBanHelperRecommendations,
   getBanStrategyGuidance,
+  getDoublePickPairRecommendation,
   getDraftHelperRecommendations,
   getDraftPickPhaseInfo,
   predictEnemyRemainingPicks,
@@ -28,6 +31,7 @@ import {
   getFearlessLockedSlugs,
   getNextDraftTurn,
   getTakenInSet,
+  getUpcomingEnemyPickCount,
 } from '../utils/draftOrder';
 import {
   formatDraftForDiscord,
@@ -380,6 +384,11 @@ export function DraftBoard({
     return set;
   }, [takenInSet, fearlessLocked, activeSet.leftPicks, activeSet.rightPicks]);
 
+  const enemyNextPickCount = useMemo(
+    () => getUpcomingEnemyPickCount(activeSet, banCount, helperSide),
+    [activeSet, banCount, helperSide]
+  );
+
   const helperRecs = useMemo(() => {
     const ally = helperSide === 'left' ? activeSet.leftPicks : activeSet.rightPicks;
     const enemy = helperSide === 'left' ? activeSet.rightPicks : activeSet.leftPicks;
@@ -398,6 +407,9 @@ export function DraftBoard({
         pokemonOverrides,
         allySetupsBySlug: helperSide === 'left' ? leftSetupsBySlug : rightSetupsBySlug,
         enemySetupsBySlug: helperSide === 'left' ? rightSetupsBySlug : leftSetupsBySlug,
+        draftMode: mode,
+        activeSetIdx,
+        enemyNextPickCount,
       }
     );
   }, [
@@ -411,7 +423,58 @@ export function DraftBoard({
     pokemonOverrides,
     leftSetupsBySlug,
     rightSetupsBySlug,
+    mode,
+    activeSetIdx,
+    enemyNextPickCount,
   ]);
+
+  const doublePickPair = useMemo(() => {
+    const isDoubleTurn =
+      activeTurnBatch.length === 2 &&
+      activeTurnBatch[0].phase === 'pick' &&
+      activeTurnBatch[0].side === helperSide;
+    if (!isDoubleTurn) return null;
+    const ally = helperSide === 'left' ? activeSet.leftPicks : activeSet.rightPicks;
+    const enemy = helperSide === 'left' ? activeSet.rightPicks : activeSet.leftPicks;
+    return getDoublePickPairRecommendation(ally, enemy, unavailableInSetAndFearless, {
+      myTeam: helperActiveTeamNotes,
+      enemyRival: helperEnemyTeamNotes,
+      ourSide: helperSide,
+      tierList,
+      pokemonOverrides,
+      allySetupsBySlug: helperSide === 'left' ? leftSetupsBySlug : rightSetupsBySlug,
+      enemySetupsBySlug: helperSide === 'left' ? rightSetupsBySlug : leftSetupsBySlug,
+      draftMode: mode,
+      activeSetIdx,
+      enemyNextPickCount,
+    });
+  }, [
+    activeTurnBatch,
+    helperSide,
+    activeSet,
+    unavailableInSetAndFearless,
+    helperActiveTeamNotes,
+    helperEnemyTeamNotes,
+    tierList,
+    pokemonOverrides,
+    leftSetupsBySlug,
+    rightSetupsBySlug,
+    mode,
+    activeSetIdx,
+    enemyNextPickCount,
+  ]);
+
+  const fearlessScarcity = useMemo(
+    () =>
+      computeFearlessScarcity({
+        draftMode: mode,
+        activeSetIdx,
+        unavailableSlugs: unavailableInSetAndFearless,
+        tierList,
+        pokemonOverrides,
+      }),
+    [mode, activeSetIdx, unavailableInSetAndFearless, tierList, pokemonOverrides]
+  );
 
   const remainingOurBans = useMemo(() => {
     const arr = helperSide === 'left' ? activeSet.leftBans : activeSet.rightBans;
@@ -462,6 +525,7 @@ export function DraftBoard({
   );
 
   const banHelperRecs = useMemo(() => {
+    const enemyPicks = helperSide === 'left' ? activeSet.rightPicks : activeSet.leftPicks;
     return getBanHelperRecommendations(
       helperEnemyTeamNotes,
       helperSide,
@@ -472,17 +536,26 @@ export function DraftBoard({
       'All',
       pokemonOverrides,
       helperTeamLabel,
-      helperActiveTeamNotes
+      helperActiveTeamNotes,
+      {
+        draftMode: mode,
+        activeSetIdx,
+        enemyPicks,
+      }
     );
   }, [
     helperEnemyTeamNotes,
     helperSide,
+    activeSet.leftPicks,
+    activeSet.rightPicks,
     unavailableInSetAndFearless,
     tierList,
     remainingOurBans,
     pokemonOverrides,
     helperTeamLabel,
     helperActiveTeamNotes,
+    mode,
+    activeSetIdx,
   ]);
 
   const enemyPredictions = useMemo(() => {
@@ -546,6 +619,7 @@ export function DraftBoard({
       (s) => !baseSynergyKeys.has(`${s.fromSlug}+${s.toSlug}`)
     );
     const recMatch = helperRecs.find((r) => r.pokemon.slug === activePreviewSlug);
+    const spike = getPowerSpikeProfile(p, simSetups[activePreviewSlug], pokemonOverrides);
 
     return {
       pokemon: p,
@@ -555,6 +629,8 @@ export function DraftBoard({
       routes: simAnalysis.routes,
       newSynergies,
       reasons: recMatch?.reasons || [],
+      spikeLevel: spike.spikeLevel,
+      expLoad: simAnalysis.powerCurve.expLoad,
     };
   }, [
     activePreviewSlug,
@@ -1037,6 +1113,9 @@ export function DraftBoard({
             activePreviewSlug={activePreviewSlug}
             onTogglePreviewSlug={setPreviewSlug}
             previewComparison={previewComparison}
+            doublePickPair={doublePickPair}
+            fearlessScarcity={fearlessScarcity}
+            activeSetIdx={activeSetIdx}
             onSelectPokemon={handleSelectPokemon}
           />
 

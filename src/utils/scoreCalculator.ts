@@ -279,10 +279,10 @@ export function getLeftTeamAdvice(state: ScoreMatchState): LeftTeamAdvice {
       detail: state.isFinalStretch
         ? safeFromMaxDunks >= 1
           ? `Aman dari ${safeFromMaxDunks} dunk @100 (2x); jaga goal agar tidak kebobolan ${safeFromMaxDunks + 1} dunk @100.`
-          : 'Keunggulan tipis — belum aman dari 1 dunk @100 di fase 2x Final Stretch.'
+          : 'Keunggulan tipis: belum aman dari 1 dunk @100 di fase 2x Final Stretch.'
         : safeFromMaxDunks >= 1
         ? `Unggul stabil (${safeFromMaxDunks} dunk @50 di 1x); tetap jaga lead menjelang Final Stretch 2x.`
-        : 'Keunggulan tipis — jaga T1/T2 agar tidak tersalip 1 dunk @50 sebelum 2:00.',
+        : 'Keunggulan tipis: jaga T1/T2 agar tidak tersalip 1 dunk @50 sebelum 2:00.',
     };
   }
 

@@ -23,9 +23,11 @@ import {
   analyzeLaneMatchups,
   analyzeMatchupAgainst,
   analyzeTeam,
+  computeFearlessScarcity,
   computeWinConditions,
   getBanHelperRecommendations,
   getBanStrategyGuidance,
+  getDoublePickPairRecommendation,
   getDraftHelperRecommendations,
   getDraftPickPhaseInfo,
   getMatchupItemAudit,
@@ -125,7 +127,7 @@ describe('analyzer & draft helper', () => {
       players: [
         {
           id: 'p1',
-          slotNumber: 1,
+          slotNumber: 1 as const,
           ign: 'SkjTank',
           role: 'Defender',
           priorityPicks: { mustBan: ['slowbro'], primary: ['ho-oh'], comfort: [] },
@@ -153,7 +155,7 @@ describe('analyzer & draft helper', () => {
       players: [
         {
           id: 'b1',
-          slotNumber: 1,
+          slotNumber: 1 as const,
           ign: 'BocSupp',
           role: 'Supporter',
           priorityPicks: { mustBan: ['blissey'], primary: ['eldegoss'], comfort: [] },
@@ -1300,7 +1302,7 @@ describe('analyzer & draft helper', () => {
       players: [
         {
           id: 'rp1',
-          slotNumber: 1,
+          slotNumber: 1 as const,
           ign: 'R1',
           role: 'Top Lane',
           priorityPicks: { mustBan: ['miraidon'], primary: [], comfort: [] },
@@ -1325,7 +1327,7 @@ describe('analyzer & draft helper', () => {
       players: [
         {
           id: 'mp1',
-          slotNumber: 1,
+          slotNumber: 1 as const,
           ign: 'Ace',
           role: 'Top Lane',
           priorityPicks: { mustBan: ['zacian'], primary: [], comfort: [] },
@@ -1437,7 +1439,7 @@ describe('analyzer & draft helper', () => {
       players: [
         {
           id: 'p1',
-          slotNumber: 1,
+          slotNumber: 1 as const,
           ign: 'SkjTop',
           role: 'Top Lane',
           priorityPicks: { mustBan: ['zacian'], primary: [], comfort: [] },
@@ -1456,7 +1458,7 @@ describe('analyzer & draft helper', () => {
       players: [
         {
           id: 'e1',
-          slotNumber: 1,
+          slotNumber: 1 as const,
           ign: 'BocSupp',
           role: 'Supporter',
           priorityPicks: { mustBan: ['umbreon'], primary: [], comfort: [] },
@@ -1529,5 +1531,164 @@ describe('analyzer & draft helper', () => {
       6
     );
     expect(recsPick5).toHaveLength(6);
+  });
+
+  it('Engine v4: computes EXP power curve, penalizes 3rd Lv 9 carry, recommends valid Double-Pick pair, anticipates enemy steals, and detects Fearless scarcity', () => {
+    const heavyExp = analyzeTeam(['tyranitar', 'garchomp', 'gardevoir', 'snorlax', 'blissey']);
+    expect(heavyExp.powerCurve.lv9Count).toBe(3);
+    expect(heavyExp.powerCurve.expLoad).toBe('Berat');
+    expect(
+      heavyExp.weaknesses.some(
+        (w) =>
+          w.title.includes('Beban EXP Terlalu Berat') ||
+          w.title.includes('Terlalu Berat di Late Game')
+      )
+    ).toBe(true);
+
+    const earlyExp = analyzeTeam(['pikachu', 'espeon', 'leafeon', 'umbreon', 'eldegoss'], {
+      setupsBySlug: {
+        umbreon: { heldItems: ['Exp. Share', 'Aeos Cookie', 'Resonant Guard'] },
+        eldegoss: { heldItems: ['Exp. Share', 'Muscle Band', 'Rapid-Fire Scarf'] },
+      },
+    });
+    expect(earlyExp.powerCurve.expLoad).toBe('Ringan');
+    expect(earlyExp.powerCurve.early).toBeGreaterThan(earlyExp.powerCurve.late);
+
+    const recAfter2Lv9 = getDraftHelperRecommendations(
+      ['tyranitar', 'gardevoir'],
+      ['umbreon'],
+      new Set(['tyranitar', 'gardevoir', 'umbreon']),
+      'All',
+      'All',
+      15
+    );
+    const garchompRec = recAfter2Lv9.find((r) => r.pokemon.slug === 'garchomp');
+    if (garchompRec) {
+      expect(garchompRec.reasons.some((r) => r.includes('Beban EXP Lv 9'))).toBe(true);
+    }
+
+    const pair = getDoublePickPairRecommendation(
+      ['zacian'],
+      ['snorlax'],
+      new Set(['zacian', 'snorlax']),
+      {
+        tierList: {
+          'S+': ['blissey', 'blaziken'],
+          S: ['umbreon', 'raichu', 'espeon'],
+          'A+': [],
+          A: [],
+          B: [],
+          C: [],
+        },
+      }
+    );
+    expect(pair).not.toBeNull();
+    expect(pair!.first.slug).not.toBe(pair!.second.slug);
+    expect(pair!.synergyReason.length).toBeGreaterThan(5);
+
+    const enemyNotes = {
+      id: 'rival-steal-test',
+      name: 'Test Rival',
+      tag: 'TST',
+      stage: 'LCQ',
+      threatLevel: 'High' as const,
+      targetBans: [],
+      firstPickBans: [],
+      secondPickBans: [],
+      draftHabits: '',
+      inGameHabits: '',
+      firstPickPlan: '',
+      secondPickPlan: '',
+      counterPlan: '',
+      updatedAt: '',
+      players: [
+        {
+          id: 'p1',
+          slotNumber: 1 as const,
+          ign: 'RivalSupp',
+          role: 'Supporter' as const,
+          priorityPicks: { mustBan: ['blissey'], primary: ['eldegoss'], comfort: [] },
+          playerNotes: '',
+        },
+      ],
+    };
+    const stealRecs = getDraftHelperRecommendations(
+      ['zacian'],
+      ['snorlax'],
+      new Set(['zacian', 'snorlax']),
+      'All',
+      'All',
+      6,
+      {
+        enemyRival: enemyNotes,
+        enemyNextPickCount: 2,
+        tierList: { 'S+': ['blissey'], S: ['eldegoss'], 'A+': [], A: [], B: [], C: [] },
+      }
+    );
+    expect(
+      stealRecs.some((r) => r.pokemon.slug === 'blissey' && r.tags.includes('steal-enemy'))
+    ).toBe(true);
+
+    const lockedHealers = new Set([
+      'blissey',
+      'clefable',
+      'eldegoss',
+      'comfey',
+      'hoopa',
+      'alcremie',
+      'vaporeon',
+    ]);
+    expect(
+      computeFearlessScarcity({
+        draftMode: 'fearless',
+        activeSetIdx: 0,
+        unavailableSlugs: lockedHealers,
+      }).active
+    ).toBe(false);
+    expect(
+      computeFearlessScarcity({
+        draftMode: 'normal',
+        activeSetIdx: 2,
+        unavailableSlugs: lockedHealers,
+      }).active
+    ).toBe(false);
+
+    const scarce = computeFearlessScarcity({
+      draftMode: 'fearless',
+      activeSetIdx: 1,
+      unavailableSlugs: lockedHealers,
+    });
+    expect(scarce.active).toBe(true);
+    expect(scarce.buckets.some((b) => b.key === 'healer')).toBe(true);
+
+    const scarcePickRecs = getDraftHelperRecommendations(
+      ['zacian'],
+      ['snorlax'],
+      lockedHealers,
+      'All',
+      'All',
+      10,
+      { draftMode: 'fearless', activeSetIdx: 1 }
+    );
+    expect(
+      scarcePickRecs.some(
+        (r) => (r.pokemon.slug === 'umbreon' || r.pokemon.slug === 'meganium') && r.tags.includes('pool-scarce')
+      )
+    ).toBe(true);
+
+    const scarceBanRecs = getBanHelperRecommendations(
+      null,
+      'left',
+      lockedHealers,
+      10,
+      { 'S+': [], S: [], 'A+': [], A: [], B: [], C: [] },
+      2,
+      'All',
+      null,
+      'Singkong Keju',
+      null,
+      { draftMode: 'fearless', activeSetIdx: 1, enemyPicks: ['snorlax'] }
+    );
+    expect(scarceBanRecs.some((r) => r.tags.includes('choke-pool'))).toBe(true);
   });
 });
