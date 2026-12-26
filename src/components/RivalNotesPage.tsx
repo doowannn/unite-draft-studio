@@ -22,6 +22,7 @@ interface RivalNotesPageProps {
   savedDrafts: SavedDraft[];
   onChangeTeams: (next: RivalTeam[]) => void;
   onOpenDraftInSimulator: (draft: SavedDraft) => void;
+  onOpenPlayerProfile?: (player: RivalPlayer, team: RivalTeam) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -65,6 +66,7 @@ export function RivalNotesPage({
   savedDrafts,
   onChangeTeams,
   onOpenDraftInSimulator,
+  onOpenPlayerProfile,
   onNotify,
 }: RivalNotesPageProps) {
   const [selectedId, setSelectedId] = useState<string>(() => myTeam.id);
@@ -330,6 +332,7 @@ export function RivalNotesPage({
             onOpenPlayerPicker={(playerId, tier, title) =>
               setPickerTarget({ kind: 'player', playerId, tier, title })
             }
+            onOpenPlayerProfile={onOpenPlayerProfile}
           />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

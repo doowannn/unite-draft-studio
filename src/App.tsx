@@ -4,8 +4,9 @@ import { DraftBoard } from './components/DraftBoard';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Navbar, type ActiveTab } from './components/Navbar';
 import type { SavedDraft } from './types/draft';
+import type { ScoutedPlayerProfile } from './types/player';
 import type { PokemonOverridesMap } from './types/pokemon';
-import type { RivalTeam } from './types/rival';
+import type { RivalPlayer, RivalTeam } from './types/rival';
 import type { ScoreMatchState } from './types/score';
 import type { CustomTierList } from './types/tierlist';
 import {
@@ -23,9 +24,11 @@ import {
   loadPokemonOverrides,
   loadRivalTeams,
   loadSavedDrafts,
+  loadScoutedPlayers,
   loadScoreMatch,
   loadTierList,
   normalizeRivalTeam,
+  normalizeScoutedPlayer,
   normalizeScoreMatch,
   normalizeTierList,
   saveActiveDraft,
@@ -33,12 +36,16 @@ import {
   savePokemonOverrides,
   saveRivalTeams,
   saveSavedDrafts,
+  saveScoutedPlayers,
   saveScoreMatch,
   saveTierList,
 } from './utils/storage';
 
 const RivalNotesPage = lazy(() =>
   import('./components/RivalNotesPage').then((m) => ({ default: m.RivalNotesPage }))
+);
+const PlayerSearchPage = lazy(() =>
+  import('./components/PlayerSearchPage').then((m) => ({ default: m.PlayerSearchPage }))
 );
 const TierListPage = lazy(() =>
   import('./components/TierListPage').then((m) => ({ default: m.TierListPage }))
@@ -77,7 +84,17 @@ export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('draft');
   const [myTeam, setMyTeam] = useState<RivalTeam>(() => loadMyTeam());
   const [rivalTeams, setRivalTeams] = useState<RivalTeam[]>(() => loadRivalTeams());
+  const [scoutedPlayers, setScoutedPlayers] = useState<ScoutedPlayerProfile[]>(() =>
+    loadScoutedPlayers()
+  );
   const [savedDrafts, setSavedDrafts] = useState<SavedDraft[]>(() => loadSavedDrafts());
+  const [pendingPlayerLookup, setPendingPlayerLookup] = useState<{
+    query: string;
+    teamId?: string;
+    playerId?: string;
+    ign?: string;
+    nonce: number;
+  } | null>(null);
   const [scoreMatch, setScoreMatch] = useState<ScoreMatchState>(() => loadScoreMatch());
   const [tierList, setTierList] = useState<CustomTierList>(() => loadTierList());
   const [pokemonOverrides, setPokemonOverrides] = useState<PokemonOverridesMap>(() =>
@@ -101,6 +118,7 @@ export function App() {
   const latestStateRef = useRef<CloudStudioState>({
     myTeam,
     rivalTeams,
+    scoutedPlayers,
     savedDrafts,
     scoreMatch,
     tierList,
@@ -144,6 +162,14 @@ export function App() {
         setRivalTeams(normalized);
         saveRivalTeams(normalized);
         latestStateRef.current.rivalTeams = normalized;
+      }
+      if (Array.isArray(data.scoutedPlayers)) {
+        const normalized = data.scoutedPlayers
+          .map((item) => normalizeScoutedPlayer(item))
+          .filter((item): item is ScoutedPlayerProfile => Boolean(item));
+        setScoutedPlayers(normalized);
+        saveScoutedPlayers(normalized);
+        latestStateRef.current.scoutedPlayers = normalized;
       }
       if (Array.isArray(data.savedDrafts)) {
         setSavedDrafts(data.savedDrafts);
@@ -330,6 +356,28 @@ export function App() {
     [markSectionEdited, scheduleCloudPush]
   );
 
+  const handleChangeScoutedPlayers = useCallback(
+    (next: ScoutedPlayerProfile[]) => {
+      setScoutedPlayers(next);
+      latestStateRef.current.scoutedPlayers = next;
+      markSectionEdited('players');
+      saveScoutedPlayers(next);
+      scheduleCloudPush();
+    },
+    [markSectionEdited, scheduleCloudPush]
+  );
+
+  const handleOpenPlayerFromNotes = useCallback((player: RivalPlayer, team: RivalTeam) => {
+    setPendingPlayerLookup({
+      query: player.uniteApiId?.trim() || player.ign,
+      teamId: team.id,
+      playerId: player.id,
+      ign: player.ign,
+      nonce: Date.now(),
+    });
+    setActiveTab('players');
+  }, []);
+
   const handleChangeTierList = useCallback(
     (next: CustomTierList) => {
       setTierList(next);
@@ -461,6 +509,7 @@ export function App() {
     const currentLocalState: CloudStudioState = {
       myTeam,
       rivalTeams,
+      scoutedPlayers,
       savedDrafts,
       scoreMatch,
       tierList,
@@ -473,6 +522,7 @@ export function App() {
     myTeam,
     pokemonOverrides,
     rivalTeams,
+    scoutedPlayers,
     savedDrafts,
     scoreMatch,
     tierList,
@@ -565,7 +615,7 @@ export function App() {
           </div>
         )}
 
-        <main id="main-content" tabIndex={-1} className="flex-1 pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-12">
+        <main id="main-content" tabIndex={-1} className="flex-1 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-12">
           {activeTab === 'draft' && (
             <DraftBoard
               key={draftSessionKey}
@@ -588,6 +638,25 @@ export function App() {
                 teams={rivalTeams}
                 savedDrafts={savedDrafts}
                 onChangeTeams={handleChangeRivalTeams}
+                onOpenDraftInSimulator={handleOpenDraftFromRival}
+                onOpenPlayerProfile={handleOpenPlayerFromNotes}
+                onNotify={notify}
+              />
+            </Suspense>
+          )}
+
+          {activeTab === 'players' && (
+            <Suspense fallback={<TabFallback />}>
+              <PlayerSearchPage
+                myTeam={myTeam}
+                rivalTeams={rivalTeams}
+                scoutedPlayers={scoutedPlayers}
+                savedDrafts={savedDrafts}
+                pendingLookup={pendingPlayerLookup}
+                onClearPendingLookup={() => setPendingPlayerLookup(null)}
+                onChangeScoutedPlayers={handleChangeScoutedPlayers}
+                onChangeMyTeam={handleChangeMyTeam}
+                onChangeRivalTeams={handleChangeRivalTeams}
                 onOpenDraftInSimulator={handleOpenDraftFromRival}
                 onNotify={notify}
               />
@@ -630,7 +699,7 @@ export function App() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-50 px-3.5 py-2.5 rounded bg-[#141821] text-[#f8fafc] text-xs font-medium border border-[#5c6882] shadow-lg text-center sm:text-left"
+            className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-50 px-3.5 py-2.5 rounded bg-[#141821] text-[#f8fafc] text-xs font-medium border border-[#5c6882] shadow-lg text-center sm:text-left"
           >
             {toast}
           </div>

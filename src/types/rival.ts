@@ -13,6 +13,7 @@ export interface RivalPlayer {
   slotNumber: 1 | 2 | 3 | 4 | 5;
   ign: string;
   role: PlayerRole;
+  uniteApiId?: string;
   priorityPicks: {
     mustBan: string[];  // Priority S / Wajib Ban (slug)
     primary: string[];  // Priority Pick Utama (slug)

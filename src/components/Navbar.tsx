@@ -7,11 +7,12 @@ import {
   RefreshCw,
   SlidersHorizontal,
   Swords,
+  UserSearch,
 } from 'lucide-react';
 import type { CloudSyncStatus } from '../utils/cloudSync';
 import { UniteStudioLogo } from './BrandAssets';
 
-export type ActiveTab = 'draft' | 'rivals' | 'tierlist' | 'heroes' | 'score';
+export type ActiveTab = 'draft' | 'rivals' | 'players' | 'tierlist' | 'heroes' | 'score';
 
 interface NavbarProps {
   activeTab: ActiveTab;
@@ -31,6 +32,7 @@ export function Navbar({
   const tabs: { id: ActiveTab; label: string; shortLabel: string; icon: typeof Swords; badge?: number }[] = [
     { id: 'draft', label: 'Simulasi Draft', shortLabel: 'Draft', icon: Swords },
     { id: 'rivals', label: 'Notes Tim LCQ', shortLabel: 'Notes', icon: ClipboardList, badge: rivalCount },
+    { id: 'players', label: 'Cari Pemain', shortLabel: 'Pemain', icon: UserSearch },
     { id: 'tierlist', label: 'Tier List', shortLabel: 'Tier', icon: Layers },
     { id: 'heroes', label: 'Setting Hero', shortLabel: 'Hero', icon: SlidersHorizontal },
     { id: 'score', label: 'Kalkulator Score', shortLabel: 'Score', icon: Calculator },
@@ -53,7 +55,7 @@ export function Navbar({
           </div>
 
           <div className="flex items-center gap-2">
-            <nav aria-label="Navigasi Utama" className="hidden md:flex items-center gap-1">
+            <nav aria-label="Navigasi Utama" className="hidden lg:flex items-center gap-1">
               {tabs.map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.id;
@@ -63,7 +65,7 @@ export function Navbar({
                     type="button"
                     aria-current={active ? 'page' : undefined}
                     onClick={() => onChangeTab(t.id)}
-                    className={`relative flex items-center gap-2 px-3 py-1.5 rounded text-xs lg:text-sm font-medium transition-colors ${
+                    className={`relative flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded text-xs xl:text-[13px] font-medium whitespace-nowrap transition-colors ${
                       active
                         ? 'bg-[#141821] text-[#f8fafc] border border-[#5c6882]'
                         : 'text-[#9aa5b8] hover:text-[#f8fafc] hover:bg-[#10131a] border border-transparent'
@@ -119,9 +121,9 @@ export function Navbar({
 
       <nav
         aria-label="Navigasi Utama Mobile"
-        className="md:hidden fixed bottom-0 inset-x-0 z-50 border-t border-[#1f2533] bg-[#090b0f] pb-[env(safe-area-inset-bottom)]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-50 border-t border-[#1f2533] bg-[#090b0f] pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-5 h-[58px]">
+        <div className="grid grid-cols-6 h-[58px]">
           {tabs.map((t) => {
             const Icon = t.icon;
             const active = activeTab === t.id;

@@ -1,13 +1,15 @@
 import type { SavedDraft } from '../types/draft';
+import type { ScoutedPlayerProfile } from '../types/player';
 import type { PokemonOverridesMap } from '../types/pokemon';
 import type { RivalTeam } from '../types/rival';
 import type { ScoreMatchState } from '../types/score';
 import type { CustomTierList } from '../types/tierlist';
 
-export type CloudModuleKey = 'notes' | 'tierlist' | 'heroes' | 'drafts' | 'score';
+export type CloudModuleKey = 'notes' | 'players' | 'tierlist' | 'heroes' | 'drafts' | 'score';
 
 export const CLOUD_MODULES: { key: CloudModuleKey; label: string }[] = [
   { key: 'notes', label: 'Notes Tim' },
+  { key: 'players', label: 'Profil Pemain' },
   { key: 'tierlist', label: 'Tier List' },
   { key: 'heroes', label: 'Setting Hero' },
   { key: 'drafts', label: 'Riwayat Draft' },
@@ -17,6 +19,7 @@ export const CLOUD_MODULES: { key: CloudModuleKey; label: string }[] = [
 export interface CloudStudioState {
   myTeam: RivalTeam;
   rivalTeams: RivalTeam[];
+  scoutedPlayers?: ScoutedPlayerProfile[];
   savedDrafts: SavedDraft[];
   scoreMatch: ScoreMatchState;
   tierList: CustomTierList;
@@ -43,6 +46,8 @@ function serializeModule(state: Partial<CloudStudioState> | null | undefined, ke
         myTeam: state.myTeam ?? null,
         rivalTeams: state.rivalTeams ?? [],
       });
+    case 'players':
+      return JSON.stringify(state.scoutedPlayers ?? []);
     case 'tierlist':
       return JSON.stringify(state.tierList ?? null);
     case 'heroes':
@@ -179,7 +184,24 @@ export function mergeCloudStates(
     }
   }
 
-  // 2. Saved Drafts (record-level merge by id & updatedAt)
+  // 2. Scouted Players (record-level merge by id & updatedAt)
+  let mergedPlayers = local.scoutedPlayers ?? [];
+  const playersDiff = diffs.get('players');
+  if (playersDiff && Array.isArray(remote.scoutedPlayers)) {
+    if (playersDiff.changedRemotely && !playersDiff.changedLocally) {
+      mergedPlayers = remote.scoutedPlayers;
+    } else if (playersDiff.changedLocally && !playersDiff.changedRemotely) {
+      mergedPlayers = local.scoutedPlayers ?? [];
+    } else {
+      mergedPlayers = mergeByIdAndUpdatedAt(
+        local.scoutedPlayers ?? [],
+        remote.scoutedPlayers,
+        base?.scoutedPlayers
+      );
+    }
+  }
+
+  // 3. Saved Drafts (record-level merge by id & updatedAt)
   let mergedDrafts = local.savedDrafts;
   const draftsDiff = diffs.get('drafts');
   if (draftsDiff && Array.isArray(remote.savedDrafts)) {
@@ -247,6 +269,7 @@ export function mergeCloudStates(
   return {
     myTeam: mergedMyTeam,
     rivalTeams: mergedRivals,
+    scoutedPlayers: mergedPlayers,
     savedDrafts: mergedDrafts,
     scoreMatch: mergedScoreMatch,
     tierList: mergedTierList,

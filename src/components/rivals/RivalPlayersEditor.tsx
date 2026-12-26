@@ -1,4 +1,4 @@
-import { Plus, X } from 'lucide-react';
+import { Plus, UserSearch, X } from 'lucide-react';
 import { POKEMON_BY_SLUG } from '../../data/pokemonCatalog';
 import type { PlayerRole, RivalPlayer, RivalTeam } from '../../types/rival';
 import { PokemonAvatar } from '../PokemonAvatar';
@@ -17,6 +17,7 @@ interface RivalPlayersEditorProps {
   isMyTeam: boolean;
   onUpdatePlayer: (playerId: string, updater: (p: RivalPlayer) => RivalPlayer) => void;
   onOpenPlayerPicker: (playerId: string, tier: 'mustBan' | 'primary' | 'comfort', title: string) => void;
+  onOpenPlayerProfile?: (player: RivalPlayer, team: RivalTeam) => void;
 }
 
 export function RivalPlayersEditor({
@@ -24,6 +25,7 @@ export function RivalPlayersEditor({
   isMyTeam,
   onUpdatePlayer,
   onOpenPlayerPicker,
+  onOpenPlayerProfile,
 }: RivalPlayersEditorProps) {
   const tiers = isMyTeam
     ? ([
@@ -75,6 +77,29 @@ export function RivalPlayersEditor({
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                aria-label={`UniteAPI ID Player ${pl.slotNumber}`}
+                value={pl.uniteApiId || ''}
+                onChange={(e) =>
+                  onUpdatePlayer(pl.id, (p) => ({ ...p, uniteApiId: e.target.value }))
+                }
+                placeholder="UniteAPI ID / Link (opsional)..."
+                className="flex-1 min-w-0 h-9 px-2.5 rounded bg-[#10131a] border border-[#5c6882] text-[11px] text-[#d4dce8] font-mono"
+              />
+              {onOpenPlayerProfile && (
+                <button
+                  type="button"
+                  onClick={() => onOpenPlayerProfile(pl, team)}
+                  aria-label={`Buka profil ${pl.ign || `Player ${pl.slotNumber}`} di Cari Pemain`}
+                  className="flex items-center gap-1 h-9 px-2.5 rounded bg-[#10131a] hover:bg-[#1b212e] border border-[#5c6882] text-[11px] font-medium text-[#b794ff] shrink-0"
+                >
+                  <UserSearch className="w-3.5 h-3.5" aria-hidden="true" /> Profil
+                </button>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -181,6 +206,29 @@ export function RivalPlayersEditor({
                       </option>
                     ))}
                   </select>
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="text"
+                      aria-label={`UniteAPI ID Player ${pl.slotNumber}`}
+                      value={pl.uniteApiId || ''}
+                      onChange={(e) =>
+                        onUpdatePlayer(pl.id, (p) => ({ ...p, uniteApiId: e.target.value }))
+                      }
+                      placeholder="UniteAPI ID..."
+                      className="w-full min-w-0 px-2 py-1 rounded bg-[#141821] border border-[#5c6882] text-[10px] font-mono text-[#d4dce8]"
+                    />
+                    {onOpenPlayerProfile && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenPlayerProfile(pl, team)}
+                        title="Cari di Profil Pemain"
+                        aria-label={`Buka profil ${pl.ign || `Player ${pl.slotNumber}`} di Cari Pemain`}
+                        className="p-1.5 rounded bg-[#141821] hover:bg-[#1b212e] border border-[#5c6882] text-[#b794ff] shrink-0"
+                      >
+                        <UserSearch className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
                 </td>
 
                 <td className="py-3 px-3">

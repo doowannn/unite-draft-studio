@@ -3,6 +3,7 @@ import seedRivals from '../data/rivalTeams.json';
 import { POKEMON_BY_SLUG, POKEMON_LIST } from '../data/pokemonCatalog';
 import type { ActiveDraftState, DraftMode, DraftSet, PickSetup, SavedDraft, TeamSide } from '../types/draft';
 import type { PokemonOverridesMap } from '../types/pokemon';
+import type { PlayerMatchEntry, PlayerPokemonStat, ScoutedPlayerProfile } from '../types/player';
 import type { PlayerRole, RivalPlayer, RivalTeam } from '../types/rival';
 import type { GoalZoneId, ScoreMatchState, TeamScoreState } from '../types/score';
 import { TIER_ORDER, type CustomTierList } from '../types/tierlist';
@@ -17,6 +18,7 @@ const KEYS = {
   SCORE: 'uds_score_match_v2',
   TIER_LIST: 'uds_custom_tierlist_v1',
   HERO_OVERRIDES: 'uds_hero_overrides_v1',
+  PLAYERS: 'uds_scouted_players_v1',
 };
 
 const DEFAULT_ROLE_SLOTS: PlayerRole[] = [
@@ -237,6 +239,7 @@ export function normalizeRivalTeam(raw: Partial<RivalTeam> | null | undefined): 
       slotNumber: slotNum,
       ign: typeof matched.ign === 'string' ? matched.ign : `Player ${idx + 1}`,
       role: resolvedRole,
+      uniteApiId: typeof matched.uniteApiId === 'string' ? matched.uniteApiId : undefined,
       priorityPicks: {
         mustBan: sanitizeSlugArray(pp.mustBan),
         primary: sanitizeSlugArray(pp.primary),
@@ -301,6 +304,83 @@ export function loadSavedDrafts(): SavedDraft[] {
 
 export function saveSavedDrafts(drafts: SavedDraft[]): void {
   safeSetItem(KEYS.DRAFTS, JSON.stringify(drafts));
+}
+
+export function normalizeScoutedPlayer(
+  raw: Partial<ScoutedPlayerProfile> | null | undefined
+): ScoutedPlayerProfile | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const trainerId = typeof raw.trainerId === 'string' ? raw.trainerId.trim() : '';
+  const ign = typeof raw.ign === 'string' ? raw.ign.trim() : '';
+  if (!trainerId && !ign) return null;
+
+  const pokemonStats: PlayerPokemonStat[] = Array.isArray(raw.pokemonStats)
+    ? raw.pokemonStats
+        .filter(
+          (s): s is PlayerPokemonStat =>
+            Boolean(s) &&
+            typeof s.slug === 'string' &&
+            Boolean(POKEMON_BY_SLUG[s.slug]) &&
+            typeof s.games === 'number' &&
+            s.games > 0 &&
+            typeof s.winRate === 'number'
+        )
+        .map((s) => ({
+          slug: s.slug,
+          games: Math.round(s.games),
+          winRate: Number(Math.max(0, Math.min(100, s.winRate)).toFixed(1)),
+          ribbon: s.ribbon === 'gold' || s.ribbon === 'blue' || s.ribbon === 'green' ? s.ribbon : undefined,
+        }))
+    : [];
+
+  const matches: PlayerMatchEntry[] = Array.isArray(raw.matches)
+    ? raw.matches
+        .filter(
+          (m): m is PlayerMatchEntry =>
+            Boolean(m) &&
+            typeof m.id === 'string' &&
+            (m.result === 'win' || m.result === 'loss') &&
+            typeof m.pokemonSlug === 'string' &&
+            Boolean(POKEMON_BY_SLUG[m.pokemonSlug])
+        )
+        .slice(0, 100)
+    : [];
+
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : `sp-${trainerId || Date.now()}`,
+    trainerId,
+    ign: ign || trainerId,
+    level: typeof raw.level === 'number' && Number.isFinite(raw.level) ? raw.level : undefined,
+    rank: typeof raw.rank === 'string' && raw.rank.trim() ? raw.rank.trim() : undefined,
+    battles: typeof raw.battles === 'number' && Number.isFinite(raw.battles) ? raw.battles : undefined,
+    wins: typeof raw.wins === 'number' && Number.isFinite(raw.wins) ? raw.wins : undefined,
+    winRate: typeof raw.winRate === 'number' && Number.isFinite(raw.winRate) ? raw.winRate : undefined,
+    linkedTeamId: typeof raw.linkedTeamId === 'string' ? raw.linkedTeamId : undefined,
+    linkedPlayerId: typeof raw.linkedPlayerId === 'string' ? raw.linkedPlayerId : undefined,
+    pokemonStats,
+    matches,
+    notes: typeof raw.notes === 'string' ? raw.notes : '',
+    lastFetchedAt: typeof raw.lastFetchedAt === 'string' ? raw.lastFetchedAt : undefined,
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
+  };
+}
+
+export function loadScoutedPlayers(): ScoutedPlayerProfile[] {
+  try {
+    const raw = localStorage.getItem(KEYS.PLAYERS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((item) => normalizeScoutedPlayer(item as Partial<ScoutedPlayerProfile>))
+      .filter((item): item is ScoutedPlayerProfile => Boolean(item));
+  } catch {
+    return [];
+  }
+}
+
+export function saveScoutedPlayers(players: ScoutedPlayerProfile[]): void {
+  safeSetItem(KEYS.PLAYERS, JSON.stringify(players));
 }
 
 export function normalizeScoreMatch(raw: Partial<ScoreMatchState> | null | undefined): ScoreMatchState {

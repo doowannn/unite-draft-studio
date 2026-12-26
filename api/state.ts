@@ -99,6 +99,7 @@ export async function PUT(request: Request): Promise<Response> {
     const payload = {
       myTeam: isPlainObject(body.myTeam) ? body.myTeam : null,
       rivalTeams: Array.isArray(body.rivalTeams) ? body.rivalTeams : [],
+      scoutedPlayers: Array.isArray(body.scoutedPlayers) ? body.scoutedPlayers : [],
       savedDrafts: Array.isArray(body.savedDrafts) ? body.savedDrafts : [],
       scoreMatch: isPlainObject(body.scoreMatch) ? body.scoreMatch : null,
       tierList: isPlainObject(body.tierList) ? body.tierList : null,
